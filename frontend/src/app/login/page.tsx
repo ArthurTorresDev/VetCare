@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/index';
 import { registerUser } from '../../services/auth.service';
+import { VetCareLogo } from '../../components/ui/VetCareLogo';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -87,29 +88,7 @@ export default function LoginPage() {
               <span className="text-xs font-semibold text-slate-500">Acesso da equipe</span>
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0a5f7a] to-[#00ba7c] text-white shadow-lg">
-                <span className="material-symbols-outlined text-[26px]" aria-hidden="true">
-                  pets
-                </span>
-              </div>
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-2xl font-bold tracking-tight text-slate-900">
-                    Vet<span className="text-[#00ba7c]">Care</span>
-                  </span>
-                  <span
-                    className="material-symbols-outlined text-sm font-bold text-[#0a5f7a]"
-                    aria-hidden="true"
-                  >
-                    add
-                  </span>
-                </div>
-                <p className="-mt-0.5 text-[11px] font-semibold uppercase tracking-widest text-slate-400">
-                  Gestão Veterinária
-                </p>
-              </div>
-            </div>
+            <VetCareLogo size="medium" subtitle="Gestão Veterinária" />
           </div>
 
           <div className="my-auto py-6">
@@ -139,7 +118,9 @@ export default function LoginPage() {
                         className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400"
                         aria-hidden="true"
                       >
-                        <span className="material-symbols-outlined text-[19px] leading-none">person</span>
+                        <span className="material-symbols-outlined text-[19px] leading-none">
+                          person
+                        </span>
                       </div>
                       <input
                         id="register-name"
@@ -166,7 +147,9 @@ export default function LoginPage() {
                         className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400"
                         aria-hidden="true"
                       >
-                        <span className="material-symbols-outlined text-[19px] leading-none">call</span>
+                        <span className="material-symbols-outlined text-[19px] leading-none">
+                          call
+                        </span>
                       </div>
                       <input
                         id="register-phone"
@@ -219,12 +202,12 @@ export default function LoginPage() {
                     Senha de acesso <span className="text-rose-500">*</span>
                   </label>
                   {!isRegisterMode && (
-                  <Link
-                    href="/login/recuperar"
-                    className="text-xs font-semibold text-[#0a5f7a] transition-colors hover:text-[#00ba7c]"
-                  >
-                    Esqueceu sua senha?
-                  </Link>
+                    <Link
+                      href="/login/recuperar"
+                      className="text-xs font-semibold text-[#0a5f7a] transition-colors hover:text-[#00ba7c]"
+                    >
+                      Esqueceu sua senha?
+                    </Link>
                   )}
                 </div>
                 <div className="relative">
@@ -269,17 +252,14 @@ export default function LoginPage() {
                 >
                   {isRegisterMode ? 'Já possui conta? Fazer login' : 'Não tem conta? Cadastre-se'}
                 </button>
-                <span className="rounded-full border border-slate-200/60 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-400">
-                  Ambiente Seguro
-                </span>
               </div>
               {notice && (
                 <p
                   role="status"
                   aria-live="polite"
                   className={`rounded-lg border p-3 text-xs ${isError
-                    ? 'border-rose-200 bg-rose-50 text-rose-800'
-                    : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      ? 'border-rose-200 bg-rose-50 text-rose-800'
+                      : 'border-emerald-200 bg-emerald-50 text-emerald-800'
                     }`}
                 >
                   {notice}
@@ -292,7 +272,13 @@ export default function LoginPage() {
                   disabled={isSubmitting}
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0a5f7a] to-[#00ba7c] px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/30 transition-all hover:opacity-95 active:scale-[0.985] focus:outline-none focus:ring-4 focus:ring-[#0a5f7a]/25 disabled:opacity-50"
                 >
-                  <span>{isSubmitting ? 'Processando...' : isRegisterMode ? 'Cadastrar Conta' : 'Entrar no Sistema'}</span>
+                  <span>
+                    {isSubmitting
+                      ? 'Processando...'
+                      : isRegisterMode
+                        ? 'Cadastrar Conta'
+                        : 'Entrar no Sistema'}
+                  </span>
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     arrow_forward
                   </span>

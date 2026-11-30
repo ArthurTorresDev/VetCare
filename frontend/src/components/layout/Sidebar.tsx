@@ -4,6 +4,7 @@
 import React from 'react';
 import { CalendarCheck, CalendarX } from '@phosphor-icons/react';
 import { TabType } from '../../types/index';
+import { VetCareLogo } from '../ui/VetCareLogo';
 
 interface SidebarProps {
   activeTab: TabType;
@@ -27,12 +28,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside className="sidebar fixed top-0 left-0 h-screen bg-slate-900 text-white shadow-xl flex flex-col justify-between py-6 overflow-hidden z-50">
       <div>
-        <div className="px-6 mb-8 flex items-center gap-4 text-emerald-400">
-          <i className="ph-fill ph-paw-print text-3xl shrink-0"></i>
-          <span className="sidebar-text font-bold text-xl tracking-wide">
-            VetCare
-          </span>
-        </div>
+        <VetCareLogo
+          size="sidebar"
+          onDarkBackground
+          className="px-6 mb-8"
+          wordmarkClassName="sidebar-text tracking-wide"
+        />
 
         <nav className="flex flex-col gap-1.5 px-3">
           {NAV_ITEMS.map(([tab, icon, label]) => {
@@ -43,8 +44,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 key={tab}
                 onClick={() => setActiveTab(tab)}
                 className={`w-full flex items-center gap-4 px-3 py-2.5 rounded-lg transition-colors text-left ${isActive
-                    ? 'bg-emerald-500/10 text-emerald-400 font-semibold'
-                    : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200 font-medium'
+                  ? 'bg-emerald-500/10 text-emerald-400 font-semibold'
+                  : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200 font-medium'
                   }`}
               >
                 {tab === 'CONSULTAS_REALIZADAS' ? (

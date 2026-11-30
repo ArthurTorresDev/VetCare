@@ -1,4 +1,5 @@
-﻿import type { ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { VetCareLogo } from '../ui/VetCareLogo';
 
 interface RecoveryShellProps {
   step: 1 | 2 | 3;
@@ -19,14 +20,7 @@ export function RecoveryShell({ step, children }: RecoveryShellProps) {
           className="flex items-center gap-2.5"
           aria-label="VetCare - voltar ao login"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#0a5f7a] to-[#00ba7c] text-white shadow-sm">
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              pets
-            </span>
-          </span>
-          <span className="text-[17px] font-bold tracking-tight text-slate-900">
-            Med<span className="text-[#00ba7c]">Pet</span>
-          </span>
+          <VetCareLogo size="small" />
         </a>
       </header>
 
@@ -36,9 +30,8 @@ export function RecoveryShell({ step, children }: RecoveryShellProps) {
             {[1, 2, 3].map((item) => (
               <span
                 key={item}
-                className={`h-1.5 flex-1 rounded-full ${
-                  item <= step ? 'bg-[#00ba7c]' : 'bg-slate-200'
-                }`}
+                className={`h-1.5 flex-1 rounded-full ${item <= step ? 'bg-[#00ba7c]' : 'bg-slate-200'
+                  }`}
               />
             ))}
             <span className="ml-1 shrink-0 text-[11px] font-semibold text-slate-500">
