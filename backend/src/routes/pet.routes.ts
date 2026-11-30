@@ -1,9 +1,12 @@
 import { Router } from 'express';
 import { PetController } from '../controllers/pet.controller.js';
 import { uploadPetFotoMiddleware } from '../middleware/upload.middleware.js';
+import { optionalAuthenticateToken } from '../middleware/auth.middleware.js';
 
 const router = Router();
 const controller = new PetController();
+
+router.use(optionalAuthenticateToken);
 
 router.get('/pets', controller.list);
 router.post('/pets', controller.create);

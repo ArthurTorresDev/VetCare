@@ -15,7 +15,7 @@ import {
 } from '../modals/ProfileModal';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { useAuth } from '../../context/index';
-import { updateCurrentUser } from '../../services/auth.service';
+import { updateCurrentUser, fetchFotoPerfil } from '../../services/auth.service';
 
 interface HeaderProps {
   activeTab: TabType;
@@ -67,18 +67,35 @@ export const Header: React.FC<HeaderProps> = ({
     role: getRoleLabel(user?.role),
     email: user?.email || '',
     phone: user?.phone || '',
+    fotoPerfil: null,
   });
 
+  // Sincroniza dados do usuário sem apagar a foto já carregada
   useEffect(() => {
     if (user) {
-      setProfile({
+      setProfile((prev) => ({
+        ...prev,
         name: user.name,
         role: getRoleLabel(user.role),
         email: user.email,
         phone: user.phone || '',
-      });
+      }));
     }
   }, [user]);
+
+  // Carrega a foto de perfil do banco assim que o usuário estiver autenticado
+  useEffect(() => {
+    if (!user) return;
+    fetchFotoPerfil()
+      .then((foto) => {
+        if (foto) {
+          setProfile((prev) => ({ ...prev, fotoPerfil: foto }));
+        }
+      })
+      .catch(() => {
+        // Silencioso — continua exibindo iniciais
+      });
+  }, [user?.id]);
 
   return (
     <>
@@ -159,8 +176,18 @@ export const Header: React.FC<HeaderProps> = ({
             aria-controls="profile-menu"
             className="flex items-center gap-3 hover:bg-slate-50 p-1.5 rounded-full pr-4 border border-transparent hover:border-slate-200 transition-all cursor-pointer"
           >
-            <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center border-2 border-emerald-500 uppercase text-sm">
-              {profile.name ? profile.name.slice(0, 2) : <i className="ph ph-user text-base"></i>}
+            <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center border-2 border-emerald-500 uppercase text-sm overflow-hidden">
+              {profile.fotoPerfil ? (
+                <img
+                  src={profile.fotoPerfil}
+                  alt="Foto de perfil"
+                  className="w-full h-full object-cover"
+                />
+              ) : profile.name ? (
+                profile.name.slice(0, 2)
+              ) : (
+                <i className="ph ph-user text-base" />
+              )}
             </div>
 
             <div className="text-left hidden md:block">
@@ -181,13 +208,24 @@ export const Header: React.FC<HeaderProps> = ({
               className="absolute right-0 mt-2 w-64 bg-white border border-slate-100 rounded-xl shadow-xl py-2 z-50"
             >
               <div className="px-4 py-3 border-b border-slate-100">
-                <p className="text-sm font-semibold text-slate-800 leading-tight">
-                  {profile.name}
-                </p>
-                <p className="text-xs text-slate-500 truncate mt-0.5">
-                  {profile.email}
-                </p>
-                <span className="inline-block mt-1.5 px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded text-[11px] font-medium border border-emerald-200">
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center border-2 border-emerald-400 uppercase text-xs overflow-hidden flex-shrink-0">
+                    {profile.fotoPerfil ? (
+                      <img src={profile.fotoPerfil} alt="Foto de perfil" className="w-full h-full object-cover" />
+                    ) : (
+                      profile.name.slice(0, 2)
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-800 leading-tight truncate">
+                      {profile.name}
+                    </p>
+                    <p className="text-xs text-slate-500 truncate mt-0.5">
+                      {profile.email}
+                    </p>
+                  </div>
+                </div>
+                <span className="inline-block px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded text-[11px] font-medium border border-emerald-200">
                   {profile.role}
                 </span>
               </div>
@@ -254,11 +292,12 @@ export const Header: React.FC<HeaderProps> = ({
               phone: updatedProfile.phone,
             });
             await refreshUser();
-          } catch (err) {
-            console.warn('[Header Profile Update]', err);
+            setProfile(updatedProfile);
+            setIsProfileModalOpen(false);
+          } catch (err: any) {
+            console.error('[Header Profile Update Error]', err);
+            throw new Error(err?.message || 'Falha ao atualizar dados do perfil');
           }
-          setProfile(updatedProfile);
-          setIsProfileModalOpen(false);
         }}
       />
 

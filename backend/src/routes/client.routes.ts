@@ -1,8 +1,11 @@
 import { Router } from 'express';
 import { ClientController } from '../controllers/client.controller.js';
+import { optionalAuthenticateToken } from '../middleware/auth.middleware.js';
 
 const router = Router();
 const controller = new ClientController();
+
+router.use(optionalAuthenticateToken);
 
 router.get('/clientes', controller.list);
 router.post('/clientes', controller.create);

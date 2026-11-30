@@ -12,42 +12,59 @@ export class AppointmentRepository {
     this.store = store;
   }
 
-  getClients() {
+  getClients(userId?: string) {
+    if (userId) return this.store.clientes.filter((c) => !c.userId || c.userId === userId);
     return this.store.clientes;
   }
 
-  getPets() {
+  getPets(userId?: string) {
+    if (userId) return this.store.pets.filter((p) => !p.userId || p.userId === userId);
     return this.store.pets;
   }
 
-  getServices() {
+  getServices(userId?: string) {
+    if (userId) return this.store.services.filter((s) => !s.userId || s.userId === userId);
     return this.store.services;
   }
 
-  findAll(): Appointment[] {
+  findAll(userId?: string): Appointment[] {
+    if (userId) {
+      return this.store.appointments.filter(
+        (a) => !a.userId || a.userId === userId || a.createdByUser === userId,
+      );
+    }
     return this.store.appointments;
   }
 
-  findById(id: string): Appointment | undefined {
-    return this.store.appointments.find((a) => a.id === id);
+  findById(id: string, userId?: string): Appointment | undefined {
+    return this.store.appointments.find(
+      (a) => a.id === id && (!userId || !a.userId || a.userId === userId || a.createdByUser === userId),
+    );
   }
 
-  findDetailedById(id: string): AppointmentDetailedView | undefined {
-    const appt = this.findById(id);
-    return appt ? this.toDetailedView(appt) : undefined;
+  findDetailedById(id: string, userId?: string): AppointmentDetailedView | undefined {
+    const appt = this.findById(id, userId);
+    return appt ? this.toDetailedView(appt, userId) : undefined;
   }
 
-  findAllDetailed(): AppointmentDetailedView[] {
-    return this.store.appointments.map((a) => this.toDetailedView(a));
+  findAllDetailed(userId?: string): AppointmentDetailedView[] {
+    return this.findAll(userId).map((a) => this.toDetailedView(a, userId));
   }
 
-  create(appointment: Appointment): AppointmentDetailedView {
-    this.store.appointments.push(appointment);
-    return this.toDetailedView(appointment);
+  create(appointment: Appointment, userId?: string): AppointmentDetailedView {
+    const enriched: Appointment = {
+      ...appointment,
+      userId: userId || appointment.userId,
+      createdByUser: userId || appointment.createdByUser,
+    };
+    this.store.appointments.push(enriched);
+    return this.toDetailedView(enriched, userId);
   }
 
-  update(id: string, updates: Partial<Appointment>): AppointmentDetailedView | undefined {
-    const index = this.store.appointments.findIndex((a) => a.id === id);
+  update(id: string, updates: Partial<Appointment>, userId?: string): AppointmentDetailedView | undefined {
+    const index = this.store.appointments.findIndex(
+      (a) => a.id === id && (!userId || !a.userId || a.userId === userId || a.createdByUser === userId),
+    );
     if (index === -1) return undefined;
 
     this.store.appointments[index] = {
@@ -56,17 +73,26 @@ export class AppointmentRepository {
       updatedAt: new Date().toISOString(),
     };
 
-    return this.toDetailedView(this.store.appointments[index]);
+    return this.toDetailedView(this.store.appointments[index], userId);
   }
 
-  updateStatus(id: string, status: AppointmentStatus): AppointmentDetailedView | undefined {
-    return this.update(id, { status });
+  updateStatus(id: string, status: AppointmentStatus, userId?: string): AppointmentDetailedView | undefined {
+    return this.update(id, { status }, userId);
   }
 
-  toDetailedView(appt: Appointment): AppointmentDetailedView {
-    const client = this.store.clientes.find((c) => c.id === appt.clientId);
-    const pet = this.store.pets.find((p) => p.id === appt.petId);
-    const service = this.store.services.find((s) => s.id === appt.serviceId);
+  delete(id: string, userId?: string): boolean {
+    const index = this.store.appointments.findIndex(
+      (a) => a.id === id && (!userId || !a.userId || a.userId === userId || a.createdByUser === userId),
+    );
+    if (index === -1) return false;
+    this.store.appointments.splice(index, 1);
+    return true;
+  }
+
+  toDetailedView(appt: Appointment, userId?: string): AppointmentDetailedView {
+    const client = this.getClients(userId).find((c) => c.id === appt.clientId);
+    const pet = this.getPets(userId).find((p) => p.id === appt.petId);
+    const service = this.getServices(userId).find((s) => s.id === appt.serviceId);
 
     return {
       ...appt,
@@ -83,3 +109,4 @@ export class AppointmentRepository {
     };
   }
 }
+

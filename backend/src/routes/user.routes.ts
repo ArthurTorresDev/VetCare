@@ -32,4 +32,18 @@ userRoutes.patch('/users/me/password', authenticateToken, userController.changeP
  */
 userRoutes.delete('/users/me', authenticateToken, userController.deleteMe);
 
+/**
+ * @route   GET /users/me/foto
+ * @desc    Retorna a foto de perfil em base64 do usuário autenticado
+ * @access  Protegido (Bearer Token)
+ */
+userRoutes.get('/users/me/foto', authenticateToken, userController.getFotoPerfil);
+
+/**
+ * @route   PATCH /users/me/foto
+ * @desc    Salva ou remove a foto de perfil em base64 (campo foto_perfil na tabela atendente)
+ * @access  Protegido (Bearer Token)
+ */
+userRoutes.patch('/users/me/foto', authenticateToken, userController.updateFotoPerfil);
+
 export default userRoutes;

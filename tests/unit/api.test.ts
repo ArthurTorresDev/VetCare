@@ -5,7 +5,34 @@ import {
 } from '../../packages/shared/src/index';
 
 describe('Gestão de Agendamentos e Repositório Clínico', () => {
-  it('deve gerenciar agendamentos no repositório e montar visualização detalhada com tutor e pet', () => {
+  it('deve gerenciar agendamentos no repositório e montar visualização detalhada com tutor e pet', async () => {
+    const store = (await import('../../backend/src/models/in-memory.store.js')).InMemoryStore.getInstance();
+    store.clientes.push({
+      id: 'c1',
+      name: 'Cliente Teste',
+      phone: '11999999999',
+      email: 'teste@email.com',
+      createdAt: new Date().toISOString(),
+    });
+    store.pets.push({
+      id: 'p1',
+      clientId: 'c1',
+      name: 'Pet Teste',
+      species: 'Cão',
+    });
+    store.services.push({
+      id: 's1',
+      name: 'Consulta Geral',
+      category: 'CONSULTA',
+      durationMinutes: 30,
+      price: 100,
+      colorHex: '#0284c7',
+      isActive: true,
+      requiredProfessional: 'Vet',
+      requiredResource: 'Sala',
+      instructions: 'Instruções',
+    });
+
     const repo = new AppointmentRepository();
     const clientes = repo.getClients();
     const pets = repo.getPets();

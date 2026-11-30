@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @vetcare/shared - Modelos de Domínio, Entidades e DTOs
  */
 
@@ -24,6 +24,7 @@ export type AtendimentoStatus =
 
 export interface Veterinario {
   id: string;
+  userId?: string;
   nome: string;
   crmv: string;
   telefone?: string;
@@ -33,6 +34,7 @@ export interface Veterinario {
 
 export interface Atendente {
   id: string;
+  userId?: string;
   nome: string;
   email: string;
   telefone?: string;
@@ -41,6 +43,7 @@ export interface Atendente {
 
 export interface Atendimento {
   id: string;
+  userId?: string;
   petId: string;
   veterinarioId: string;
   atendenteId: string;
@@ -80,6 +83,7 @@ export interface DateCheckResult {
 
 export interface Client {
   id: string;
+  userId?: string;
   name: string;
   phone: string;
   email: string;
@@ -91,6 +95,7 @@ export interface Client {
 
 export interface Pet {
   id: string;
+  userId?: string;
   clientId: string;
   name: string;
   species: 'Cão' | 'Gato' | 'Ave' | 'Outro' | string;
@@ -113,6 +118,7 @@ export type ServiceCategory =
 
 export interface ClinicService {
   id: string;
+  userId?: string;
   name: string;
   category: ServiceCategory;
   durationMinutes: number;
@@ -127,6 +133,7 @@ export interface ClinicService {
 
 export interface Appointment {
   id: string;
+  userId?: string;
   clientId: string;
   petId: string;
   serviceId: string;
@@ -182,6 +189,7 @@ export interface AppointmentDetailedView extends Appointment {
 
 export interface AuditLogEntry {
   id: string;
+  userId?: string;
   timestamp: string;
   action: 'CREATE' | 'UPDATE_STATUS' | 'RESCHEDULE' | 'CANCEL' | 'SYNC_GCAL' | 'REGISTER' | 'LOGIN' | 'LOGOUT' | 'PASSWORD_CHANGE' | 'ACCOUNT_DELETE';
   targetId: string;
@@ -264,6 +272,7 @@ export type NotificationType =
 
 export interface EmailNotification {
   id: string;
+  userId?: string;
   appointmentId: string;
   type: NotificationType;
   recipientEmail: string;

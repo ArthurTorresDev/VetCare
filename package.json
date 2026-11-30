@@ -37,6 +37,7 @@
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
+    "@supabase/supabase-js": "^2.119.2",
     "exceljs": "^4.4.0"
   }
 }

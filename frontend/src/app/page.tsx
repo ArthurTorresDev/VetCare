@@ -8,13 +8,14 @@ import VetCareDashboard from '../components/VetCareDashboard';
 
 export default function Page() {
   const router = useRouter();
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const { user, isAuthenticated, isLoading, isSessionTerminated } = useAuth();
 
   useEffect(() => {
-    if (!isLoading && (!isAuthenticated || !user)) {
+    // Redireciona apenas se não estiver carregando, não autenticado E o modal explicativo não estiver ativo
+    if (!isLoading && (!isAuthenticated || !user) && !isSessionTerminated) {
       router.replace('/login');
     }
-  }, [isAuthenticated, isLoading, user, router]);
+  }, [isAuthenticated, isLoading, user, isSessionTerminated, router]);
 
   const redirecting = !isLoading && (!isAuthenticated || !user);
 

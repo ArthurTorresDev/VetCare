@@ -8,20 +8,27 @@ export class ServiceRepository {
     this.store = store;
   }
 
-  findAll(onlyActive = false): ClinicService[] {
-    if (onlyActive) {
-      return this.store.services.filter((s) => s.isActive);
+  findAll(onlyActive = false, userId?: string): ClinicService[] {
+    let list = this.store.services;
+    if (userId) {
+      list = list.filter((s) => !s.userId || s.userId === userId);
     }
-    return this.store.services;
+    if (onlyActive) {
+      return list.filter((s) => s.isActive);
+    }
+    return list;
   }
 
-  findById(id: string): ClinicService | undefined {
-    return this.store.services.find((s) => s.id === id);
+  findById(id: string, userId?: string): ClinicService | undefined {
+    return this.store.services.find(
+      (s) => s.id === id && (!userId || !s.userId || s.userId === userId),
+    );
   }
 
-  create(serviceData: Omit<ClinicService, 'id'>): ClinicService {
+  create(serviceData: Omit<ClinicService, 'id'>, userId?: string): ClinicService {
     const newService: ClinicService = {
       id: `s_${Date.now()}`,
+      userId,
       name: serviceData.name.trim(),
       category: serviceData.category,
       durationMinutes: serviceData.durationMinutes,
@@ -37,8 +44,10 @@ export class ServiceRepository {
     return newService;
   }
 
-  update(id: string, updates: Partial<ClinicService>): ClinicService | undefined {
-    const index = this.store.services.findIndex((s) => s.id === id);
+  update(id: string, updates: Partial<ClinicService>, userId?: string): ClinicService | undefined {
+    const index = this.store.services.findIndex(
+      (s) => s.id === id && (!userId || !s.userId || s.userId === userId),
+    );
     if (index === -1) return undefined;
 
     this.store.services[index] = {
@@ -48,9 +57,12 @@ export class ServiceRepository {
     return this.store.services[index];
   }
 
-  delete(id: string): boolean {
+  delete(id: string, userId?: string): boolean {
     const initialLen = this.store.services.length;
-    this.store.services = this.store.services.filter((s) => s.id !== id);
+    this.store.services = this.store.services.filter(
+      (s) => !(s.id === id && (!userId || !s.userId || s.userId === userId)),
+    );
     return this.store.services.length < initialLen;
   }
 }
+

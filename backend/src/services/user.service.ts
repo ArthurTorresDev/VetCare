@@ -47,9 +47,10 @@ export class UserService {
     createdAt: string;
     updatedAt: string;
     lastLoginAt?: string;
-  }): PublicUser {
-    const { id, name, email, role, phone, isActive, createdAt, updatedAt, lastLoginAt } = user;
-    return { id, name, email, role, phone, isActive, createdAt, updatedAt, lastLoginAt };
+    fotoPerfil?: string | null;
+  }): PublicUser & { fotoPerfil?: string | null } {
+    const { id, name, email, role, phone, isActive, createdAt, updatedAt, lastLoginAt, fotoPerfil } = user;
+    return { id, name, email, role, phone, isActive, createdAt, updatedAt, lastLoginAt, fotoPerfil };
   }
 
   /**
@@ -61,6 +62,54 @@ export class UserService {
       throw new AuthenticationError('Usuário não encontrado.', 404);
     }
     return this.toPublicUser(user);
+  }
+
+  /**
+   * Consulta a foto de perfil do usuário autenticado
+   */
+  public async getFotoPerfil(userId: string): Promise<{ fotoPerfil: string | null }> {
+    if (env.isTest) {
+      return { fotoPerfil: null };
+    }
+    const pgRepo = new PostgresUserRepository();
+    const fotoPerfil = await pgRepo.getFotoPerfil(userId);
+    return { fotoPerfil };
+  }
+
+  /**
+   * Salva (ou remove) a foto de perfil em base64 na coluna atendente.foto_perfil
+   */
+  public async updateFotoPerfil(
+    userId: string,
+    fotoPerfil: string | null,
+    context?: { ip?: string },
+  ): Promise<{ fotoPerfil: string | null }> {
+    if (env.isTest) {
+      return { fotoPerfil };
+    }
+
+    // Validação de tamanho: base64 de 2 MB ≈ ~2.73 MB de string; limite conservador de 3 MB
+    if (fotoPerfil && fotoPerfil.length > 3 * 1024 * 1024) {
+      throw new AuthenticationError('A imagem excede o tamanho máximo permitido (2 MB).', 400);
+    }
+
+    // Aceita apenas data URI de imagem
+    if (fotoPerfil && !fotoPerfil.startsWith('data:image/')) {
+      throw new AuthenticationError('Formato de imagem inválido.', 400);
+    }
+
+    const pgRepo = new PostgresUserRepository();
+    await pgRepo.updateFotoPerfil(userId, fotoPerfil);
+
+    this.auditRepo.log({
+      action: 'UPDATE_STATUS',
+      targetId: userId,
+      targetType: 'USER',
+      user: userId,
+      details: `Foto de perfil ${fotoPerfil ? 'atualizada' : 'removida'}. [IP: ${context?.ip || 'local'}]`,
+    });
+
+    return { fotoPerfil };
   }
 
   /**
@@ -207,6 +256,21 @@ export class UserService {
 
     // Excluir a conta do repositório
     await this.userRepo.delete(userId);
+
+    // Limpar isolamento de dados em memória
+    try {
+      const { InMemoryStore } = await import('../models/in-memory.store.js');
+      const store = InMemoryStore.getInstance();
+      store.clientes = store.clientes.filter((c) => c.userId !== userId);
+      store.pets = store.pets.filter((p) => p.userId !== userId);
+      store.appointments = store.appointments.filter((a) => a.userId !== userId && a.createdByUser !== userId);
+      store.services = store.services.filter((s) => s.userId !== userId);
+      store.veterinarios = store.veterinarios.filter((v) => v.userId !== userId);
+      store.atendentes = store.atendentes.filter((a) => a.userId !== userId);
+      store.atendimentos = store.atendimentos.filter((a) => a.userId !== userId);
+    } catch {
+      // Ignora se não carregado
+    }
 
     this.auditRepo.log({
       action: 'CANCEL',

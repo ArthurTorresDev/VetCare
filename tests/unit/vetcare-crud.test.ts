@@ -10,7 +10,55 @@ describe('CRUD das Entidades vetcare.sql (Veterinários, Atendentes e Atendiment
   let atendimentoRepo: AtendimentoRepository;
 
   beforeEach(() => {
-    InMemoryStore.getInstance().reset();
+    const store = InMemoryStore.getInstance();
+    store.reset();
+    store.veterinarios = [
+      {
+        id: 'v1',
+        nome: 'Dra. Camila Rocha',
+        crmv: 'SP-12345',
+        telefone: '(11) 98765-1111',
+        email: 'camila.rocha@vetcare.com',
+        criadoEm: new Date().toISOString(),
+      },
+      {
+        id: 'v2',
+        nome: 'Dr. Carlos Alberto',
+        crmv: 'SP-67890',
+        telefone: '(11) 98765-2222',
+        email: 'carlos.alberto@vetcare.com',
+        criadoEm: new Date().toISOString(),
+      },
+    ];
+    store.atendentes = [
+      {
+        id: 'a1',
+        nome: 'Ana Paula Santos',
+        email: 'ana.santos@vetcare.com',
+        telefone: '(11) 98765-3333',
+        criadoEm: new Date().toISOString(),
+      },
+      {
+        id: 'a2',
+        nome: 'Marcos Vinicius',
+        email: 'marcos.vinicius@vetcare.com',
+        telefone: '(11) 98765-4444',
+        criadoEm: new Date().toISOString(),
+      },
+    ];
+    store.atendimentos = [
+      {
+        id: 'atend-001',
+        petId: 'p1',
+        veterinarioId: 'v1',
+        atendenteId: 'a1',
+        tipoServico: 'Consulta Clínica Geral',
+        dataHora: new Date(Date.now() + 3600000).toISOString(),
+        status: 'Agendado',
+        observacoes: 'Paciente retorno vacinação',
+        criadoEm: new Date().toISOString(),
+      },
+    ];
     vetRepo = new VeterinarioRepository();
     atendenteRepo = new AtendenteRepository();
     atendimentoRepo = new AtendimentoRepository();

@@ -27,6 +27,12 @@ export const env = {
 
   // Banco de Dados
   databaseUrl: process.env.DATABASE_URL,
+  databaseSslCaPath: process.env.DATABASE_SSL_CA_PATH
+    ? resolve(process.cwd(), process.env.DATABASE_SSL_CA_PATH)
+    : [
+      resolve(process.cwd(), 'certs/prod-ca-2021.crt'),
+      resolve(process.cwd(), 'backend/certs/prod-ca-2021.crt'),
+    ].find(existsSync),
 
   // Supabase (Backend & Storage)
   supabaseUrl: process.env.SUPABASE_URL || '',

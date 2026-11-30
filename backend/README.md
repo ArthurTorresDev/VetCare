@@ -52,7 +52,7 @@ Configure `DATABASE_URL` no `.env` da raiz do repositório, por exemplo:
 DATABASE_URL=postgresql://postgres:SUA_SENHA@localhost:5432/seu_banco
 ```
 
-Se a senha contiver caracteres especiais, codifique-os para uso em uma URL. A API carrega esse arquivo automaticamente e só inicia depois de validar a conexão; falhas de autenticação aparecem no terminal, em vez de a API operar silenciosamente em memória.
+Para Supabase, prefira a connection string do **Shared/Session Pooler** exibida em _Project → Connect_ (host `*.pooler.supabase.com`, porta `5432`, usuário `postgres.<project-ref>`). Baixe o certificado raiz em _Database → Settings → SSL Configuration_, salve como `supabase-root.crt` na raiz do repositório e defina `DATABASE_SSL_CA_PATH=../supabase-root.crt` no `.env` (o caminho é relativo à pasta `backend`, onde a API é executada). O backend exige TLS e valida o certificado para conexões Supabase. A conexão direta (`db.<project-ref>.supabase.co`) pode exigir IPv6; em redes IPv4, use o pooler. Se a senha contiver caracteres especiais, codifique-os para uso em uma URL. A API carrega o arquivo `.env` automaticamente e só inicia depois de validar a conexão; falhas de autenticação aparecem no terminal, em vez de a API operar silenciosamente em memória.
 
 No pgAdmin, selecione o banco indicado em `DATABASE_URL` e execute `src/database/schema.sql` (relativo à pasta `backend`) uma vez para criar as tabelas da aplicação. Os endpoints de atendimentos, veterinários e atendentes passam então a persistir no PostgreSQL.
 

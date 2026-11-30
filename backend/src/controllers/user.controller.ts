@@ -104,6 +104,48 @@ export class UserController {
       next(error);
     }
   };
+
+  public getFotoPerfil = async (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: 'Usuário não autenticado.' });
+        return;
+      }
+      const result = await this.userService.getFotoPerfil(req.user.id);
+      res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  public updateFotoPerfil = async (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: 'Usuário não autenticado.' });
+        return;
+      }
+
+      const clientIp =
+        (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
+        req.socket.remoteAddress;
+
+      const { fotoPerfil } = req.body as { fotoPerfil: string | null };
+      const result = await this.userService.updateFotoPerfil(req.user.id, fotoPerfil ?? null, {
+        ip: clientIp,
+      });
+      res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
 }
 
 export const userController = new UserController();

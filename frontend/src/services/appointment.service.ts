@@ -6,6 +6,7 @@ import {
   AppointmentKPIStats,
 } from '@vetcare/shared';
 import { API_URL } from '../config/constants';
+import { apiFetch } from './auth.service';
 
 export async function fetchAppointments(filters?: {
   status?: string;
@@ -22,13 +23,13 @@ export async function fetchAppointments(filters?: {
   if (filters?.petId) params.append('petId', filters.petId);
 
   const url = `${API_URL}/appointments${params.toString() ? `?${params.toString()}` : ''}`;
-  const res = await fetch(url);
+  const res = await apiFetch(url);
   if (!res.ok) throw new Error('Falha ao carregar agendamentos');
   return res.json();
 }
 
 export async function fetchAppointmentKPIStats(): Promise<AppointmentKPIStats> {
-  const res = await fetch(`${API_URL}/appointments/stats/kpi`);
+  const res = await apiFetch(`${API_URL}/appointments/stats/kpi`);
   if (!res.ok) throw new Error('Falha ao carregar métricas');
   return res.json();
 }
@@ -44,7 +45,7 @@ export async function checkScheduleConflict(
   });
   if (ignoreAppointmentId) params.append('ignoreAppointmentId', ignoreAppointmentId);
 
-  const res = await fetch(`${API_URL}/appointments/check-conflict?${params.toString()}`);
+  const res = await apiFetch(`${API_URL}/appointments/check-conflict?${params.toString()}`);
   if (!res.ok) return { hasConflict: false };
   return res.json();
 }
@@ -52,7 +53,7 @@ export async function checkScheduleConflict(
 export async function createAppointment(
   dto: CreateAppointmentDTO,
 ): Promise<AppointmentDetailedView & { warning?: string; conflict?: any }> {
-  const res = await fetch(`${API_URL}/appointments`, {
+  const res = await apiFetch(`${API_URL}/appointments`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(dto),
@@ -70,7 +71,7 @@ export async function updateAppointment(
   id: string,
   dto: UpdateAppointmentDTO,
 ): Promise<AppointmentDetailedView & { warning?: string; conflict?: any }> {
-  const res = await fetch(`${API_URL}/appointments/${id}`, {
+  const res = await apiFetch(`${API_URL}/appointments/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(dto),
@@ -89,7 +90,7 @@ export async function updateAppointmentStatus(
   status: AppointmentStatus,
   user?: string,
 ): Promise<AppointmentDetailedView> {
-  const res = await fetch(`${API_URL}/appointments/${id}/status`, {
+  const res = await apiFetch(`${API_URL}/appointments/${id}/status`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ status, user }),
@@ -104,7 +105,7 @@ export async function updateAppointmentStatus(
 export async function deleteAppointment(
   id: string,
 ): Promise<{ message: string; appointment: AppointmentDetailedView }> {
-  const res = await fetch(`${API_URL}/appointments/${id}`, {
+  const res = await apiFetch(`${API_URL}/appointments/${id}`, {
     method: 'DELETE',
   });
   if (!res.ok) {
