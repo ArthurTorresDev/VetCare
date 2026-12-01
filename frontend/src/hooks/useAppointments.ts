@@ -1,4 +1,4 @@
-﻿import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { AppointmentDetailedView, AppointmentStatus } from '@vetcare/shared';
 import * as appointmentService from '../services/appointment.service';
 import { TabType } from '../types/index';
@@ -35,6 +35,22 @@ export function useAppointments(initialAppointments: AppointmentDetailedView[] =
         alert(err.message || 'Erro ao atualizar situação');
         throw err;
       }
+    },
+    [selectedAppointment],
+  );
+
+  const reschedule = useCallback(
+    async (id: string, startTime: string, durationMinutes?: number) => {
+      const updated = await appointmentService.updateAppointment(id, {
+        startTime,
+        durationMinutes,
+        updatedByUser: 'Recepção (VetCare)',
+      });
+      setAppointments((prev) => prev.map((a) => (a.id === id ? updated : a)));
+      if (selectedAppointment?.id === id) {
+        setSelectedAppointment(updated);
+      }
+      return updated;
     },
     [selectedAppointment],
   );
@@ -90,6 +106,7 @@ export function useAppointments(initialAppointments: AppointmentDetailedView[] =
     error,
     refreshAppointments,
     changeStatus,
+    reschedule,
     cancel,
     getFilteredAppointments,
   };

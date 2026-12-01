@@ -3,7 +3,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   AuditLogEntry,
+  ClinicService,
   EmailNotification,
+  formatDateBR,
 } from '@vetcare/shared';
 import { TabType } from '../types/index';
 import { TAB_LABELS, TAB_SUBTITLES } from '../config/constants';
@@ -37,6 +39,11 @@ import { NewAppointmentModal } from './modals/NewAppointmentModal';
 import { NewTutorModal } from './modals/NewTutorModal';
 import { NewPetModal } from './modals/NewPetModal';
 import { ServiceModal } from './modals/ServiceModal';
+import {
+  RescheduleConfirmModal,
+  PendingReschedule,
+} from './modals/RescheduleConfirmModal';
+import { ToastContainer, ToastMessage } from './ui/Toast';
 
 export default function VetCareDashboard() {
   const [activeTab, setActiveTab] = useState<TabType>('DASHBOARD');
@@ -45,7 +52,18 @@ export default function VetCareDashboard() {
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
   const [notifications, setNotifications] = useState<EmailNotification[]>([]);
   const [isServiceModalOpen, setIsServiceModalOpen] = useState(false);
+  const [editingService, setEditingService] = useState<ClinicService | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
+  const [pendingReschedule, setPendingReschedule] = useState<PendingReschedule | null>(null);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const addToast = useCallback((toast: Omit<ToastMessage, 'id'>) => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [...prev, { ...toast, id }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4500);
+  }, []);
 
   // Hook: Agendamentos
   const {
@@ -54,18 +72,20 @@ export default function VetCareDashboard() {
     selectedAppointment,
     setSelectedAppointment,
     changeStatus,
+    reschedule,
     cancel,
     getFilteredAppointments,
   } = useAppointments();
 
   // Hook: Clientes e Pets
-  const { clientes, setClients, addClient, addPet } = useClients();
+  const { clientes, setClients, addClient, editClient, addPet, editPet } = useClients();
 
   // Hook: Catálogo de Serviços (Req 3.3)
   const {
     services,
     setServices,
     addService,
+    editService,
     toggleServiceActive,
   } = useServiceCatalog();
 
@@ -100,22 +120,43 @@ export default function VetCareDashboard() {
     loadData();
   }, [loadData]);
 
-  // Hook: Formulário de Agendamento
-  const scheduleForm = useScheduleForm(clientes, services, async (created) => {
-    setAppointments((prev) => [created, ...prev]);
+  // Hook: Formulário de Agendamento (Criação e Edição)
+  const scheduleForm = useScheduleForm(clientes, services, async (saved, isEdit) => {
+    if (isEdit) {
+      setAppointments((prev) => prev.map((a) => (a.id === saved.id ? saved : a)));
+      addToast({
+        type: 'success',
+        title: 'Consulta atualizada',
+        message: `Agendamento de ${saved.petName} salvo com sucesso no banco de dados.`,
+      });
+    } else {
+      setAppointments((prev) => [saved, ...prev]);
+    }
     // Recarrega auditoria e notificações
     loadData();
   });
 
-  // Hook: Formulário de Novo Tutor
-  const tutorForm = useTutorForm(async (newClient) => {
-    scheduleForm.selectTutor(newClient);
+  // Hook: Formulário de Tutor (Criação e Edição)
+  const tutorForm = useTutorForm(async (savedClient, isEdit) => {
+    if (!isEdit) {
+      scheduleForm.selectTutor(savedClient);
+    }
     loadData();
+    addToast({
+      type: 'success',
+      title: isEdit ? 'Tutor atualizado' : 'Tutor cadastrado',
+      message: `${savedClient.name} salvo com sucesso no banco de dados.`,
+    });
   });
 
-  // Hook: Formulário de Novo Pet
-  const petForm = usePetForm(async () => {
+  // Hook: Formulário de Pet (Criação e Edição)
+  const petForm = usePetForm(async (savedPet, isEdit) => {
     loadData();
+    addToast({
+      type: 'success',
+      title: isEdit ? 'Pet atualizado' : 'Pet cadastrado',
+      message: `${savedPet.name} salvo com sucesso no banco de dados.`,
+    });
   });
 
   // Agendamentos filtrados
@@ -170,6 +211,9 @@ export default function VetCareDashboard() {
               holidays={holidays}
               onSelectAppointment={(a) => setSelectedAppointment(a)}
               onSelectSlot={(dateIso, hour) => scheduleForm.openModal(dateIso, hour)}
+              onRequestReschedule={(appointment, targetDateIso, targetHour) =>
+                setPendingReschedule({ appointment, targetDateIso, targetHour })
+              }
               onOpenNewAppointmentModal={() => scheduleForm.openModal()}
             />
           )}
@@ -179,6 +223,8 @@ export default function VetCareDashboard() {
               clientes={clientes}
               onOpenNewTutorModal={tutorForm.openModal}
               onOpenNewPetModal={petForm.openForTutor}
+              onEditClient={tutorForm.openForEdit}
+              onEditPet={petForm.openForEdit}
               onScheduleForClient={(client) => {
                 scheduleForm.selectTutor(client);
                 scheduleForm.openModal();
@@ -189,7 +235,14 @@ export default function VetCareDashboard() {
           {activeTab === 'SERVICOS' && (
             <ServicesTab
               services={services}
-              onOpenNewServiceModal={() => setIsServiceModalOpen(true)}
+              onOpenNewServiceModal={() => {
+                setEditingService(null);
+                setIsServiceModalOpen(true);
+              }}
+              onEditService={(srv) => {
+                setEditingService(srv);
+                setIsServiceModalOpen(true);
+              }}
               onToggleActive={toggleServiceActive}
             />
           )}
@@ -220,6 +273,10 @@ export default function VetCareDashboard() {
       <AppointmentDetailModal
         appointment={selectedAppointment}
         onClose={() => setSelectedAppointment(null)}
+        onEdit={(appt) => {
+          setSelectedAppointment(null);
+          scheduleForm.openForEdit(appt);
+        }}
         onUpdateStatus={async (id, status) => {
           await changeStatus(id, status);
           loadData();
@@ -230,9 +287,10 @@ export default function VetCareDashboard() {
         }}
       />
 
-      {/* 2. Novo Agendamento */}
+      {/* 2. Agendamento (Criação e Edição) */}
       <NewAppointmentModal
         isOpen={scheduleForm.isOpen}
+        isEditing={Boolean(scheduleForm.editingAppointment)}
         onClose={scheduleForm.closeModal}
         tutorSearchInput={scheduleForm.tutorSearchInput}
         setTutorSearchInput={scheduleForm.setTutorSearchInput}
@@ -271,9 +329,10 @@ export default function VetCareDashboard() {
         dismissHolidayPrompt={scheduleForm.dismissHolidayPrompt}
       />
 
-      {/* 3. Novo Tutor */}
+      {/* 3. Tutor (Criação e Edição) */}
       <NewTutorModal
         isOpen={tutorForm.isOpen}
+        isEditing={Boolean(tutorForm.editingClient)}
         onClose={tutorForm.closeModal}
         name={tutorForm.name}
         setName={tutorForm.setName}
@@ -287,13 +346,14 @@ export default function VetCareDashboard() {
         error={tutorForm.error}
         onSubmit={(e) => {
           e.preventDefault();
-          tutorForm.submit(addClient);
+          tutorForm.submit(addClient, editClient);
         }}
       />
 
-      {/* 4. Novo Pet */}
+      {/* 4. Pet (Criação e Edição) */}
       <NewPetModal
         selectedTutor={petForm.selectedTutor}
+        isEditing={Boolean(petForm.editingPet)}
         onClose={petForm.close}
         name={petForm.name}
         setName={petForm.setName}
@@ -313,18 +373,61 @@ export default function VetCareDashboard() {
         error={petForm.error}
         onSubmit={(e) => {
           e.preventDefault();
-          petForm.submit(addPet);
+          petForm.submit(addPet, editPet);
         }}
       />
 
-      {/* 5. Novo Serviço (Req 3.3) */}
+      {/* 5. Serviço Clínico (Criação e Edição) */}
       <ServiceModal
         isOpen={isServiceModalOpen}
-        onClose={() => setIsServiceModalOpen(false)}
-        onSave={async (srv) => {
-          await addService(srv);
+        editingService={editingService}
+        onClose={() => {
+          setIsServiceModalOpen(false);
+          setEditingService(null);
+        }}
+        onSave={async (srv, editingId) => {
+          if (editingId) {
+            await editService(editingId, srv);
+            addToast({
+              type: 'success',
+              title: 'Serviço atualizado',
+              message: `${srv.name || 'Serviço'} salvo com sucesso no banco de dados.`,
+            });
+          } else {
+            await addService(srv);
+            addToast({
+              type: 'success',
+              title: 'Serviço cadastrado',
+              message: `${srv.name || 'Serviço'} adicionado ao catálogo.`,
+            });
+          }
           loadData();
         }}
+      />
+
+      {/* 6. Confirmação de Remarcação (Drag & Drop na Grade) */}
+      <RescheduleConfirmModal
+        pending={pendingReschedule}
+        onCancel={() => setPendingReschedule(null)}
+        onConfirm={async (appointmentId, newStartTimeIso, durationMinutes) => {
+          const targetInfo = pendingReschedule;
+          const result = await reschedule(appointmentId, newStartTimeIso, durationMinutes);
+          setPendingReschedule(null);
+          loadData();
+          addToast({
+            type: result.warning ? 'warning' : 'success',
+            title: 'Agendamento remarcado',
+            message: targetInfo
+              ? `${targetInfo.appointment.petName} remarcado para ${formatDateBR(newStartTimeIso)} às ${targetInfo.targetHour}.`
+              : 'Horário atualizado com sucesso.',
+          });
+        }}
+      />
+
+      {/* Notificações Toast */}
+      <ToastContainer
+        toasts={toasts}
+        onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
       />
     </div>
   );

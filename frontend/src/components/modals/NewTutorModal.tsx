@@ -1,9 +1,11 @@
 'use client';
 
 import React from 'react';
+import { formatCpfBR, formatPhoneBR } from '../../utils/masks';
 
 interface NewTutorModalProps {
   isOpen: boolean;
+  isEditing?: boolean;
   onClose: () => void;
   name: string;
   setName: (val: string) => void;
@@ -20,6 +22,7 @@ interface NewTutorModalProps {
 
 export const NewTutorModal: React.FC<NewTutorModalProps> = ({
   isOpen,
+  isEditing = false,
   onClose,
   name,
   setName,
@@ -43,7 +46,9 @@ export const NewTutorModal: React.FC<NewTutorModalProps> = ({
     >
       <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
         <div className="flex justify-between items-center mb-4">
-          <h3 className="text-lg font-bold text-slate-800">Cadastrar Novo Tutor</h3>
+          <h3 className="text-lg font-bold text-slate-800">
+            {isEditing ? 'Editar Dados do Tutor' : 'Cadastrar Novo Tutor'}
+          </h3>
           <button
             onClick={onClose}
             className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center cursor-pointer transition-colors"
@@ -75,11 +80,23 @@ export const NewTutorModal: React.FC<NewTutorModalProps> = ({
           <div>
             <label className="text-xs font-semibold text-slate-700">Telefone / WhatsApp:</label>
             <input
-              type="text"
+              type="tel"
               required
+              maxLength={15}
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => setPhone(formatPhoneBR(e.target.value))}
               placeholder="(11) 99999-9999"
+              className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-slate-700">E-mail (Opcional):</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="tutor@email.com"
               className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
             />
           </div>
@@ -88,8 +105,10 @@ export const NewTutorModal: React.FC<NewTutorModalProps> = ({
             <label className="text-xs font-semibold text-slate-700">CPF (Opcional):</label>
             <input
               type="text"
+              inputMode="numeric"
+              maxLength={14}
               value={cpf}
-              onChange={(e) => setCpf(e.target.value)}
+              onChange={(e) => setCpf(formatCpfBR(e.target.value))}
               placeholder="000.000.000-00"
               className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
             />
@@ -108,7 +127,7 @@ export const NewTutorModal: React.FC<NewTutorModalProps> = ({
               disabled={submitting}
               className="bg-emerald-500 hover:bg-emerald-600 text-white font-medium text-xs px-5 py-2 rounded-lg cursor-pointer disabled:opacity-60 transition-colors"
             >
-              {submitting ? 'Salvando...' : 'Cadastrar Tutor'}
+              {submitting ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Cadastrar Tutor'}
             </button>
           </div>
         </form>

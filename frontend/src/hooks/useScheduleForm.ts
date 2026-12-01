@@ -1,4 +1,4 @@
-﻿import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import {
   ClinicService,
   filterClientsByPrefix,
@@ -12,9 +12,11 @@ import { checkDateAvailability, formatToDateISO } from '../services/holiday.serv
 export function useScheduleForm(
   clientes: ClientWithPets[],
   services: ClinicService[],
-  onSuccess: (created: AppointmentDetailedView) => void,
+  onSuccess: (saved: AppointmentDetailedView, isEdit: boolean) => void,
 ) {
   const [isOpen, setIsOpen] = useState(false);
+  const [editingAppointment, setEditingAppointment] =
+    useState<AppointmentDetailedView | null>(null);
   const [tutorSearchInput, setTutorSearchInput] = useState('');
   const [isTutorDropdownOpen, setIsTutorDropdownOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<ClientWithPets | null>(null);
@@ -62,7 +64,11 @@ export function useScheduleForm(
 
         // Checagem prévia informativa de conflito
         const startIso = new Date(`${date}T${time}:00`).toISOString();
-        const conflictCheck = await appointmentService.checkScheduleConflict(startIso, duration);
+        const conflictCheck = await appointmentService.checkScheduleConflict(
+          startIso,
+          duration,
+          editingAppointment?.id,
+        );
         if (isMounted) {
           if (conflictCheck.hasConflict) {
             setConflictingAppointment(conflictCheck.conflictingWith);
@@ -81,7 +87,7 @@ export function useScheduleForm(
       isMounted = false;
       clearTimeout(timer);
     };
-  }, [isOpen, date, time, duration, holidayConfirmedForDate]);
+  }, [isOpen, date, time, duration, holidayConfirmedForDate, editingAppointment]);
 
   const handleDateChange = useCallback((newDateRaw: string) => {
     const isoDate = formatToDateISO(newDateRaw);
@@ -97,10 +103,12 @@ export function useScheduleForm(
 
   const openModal = useCallback(
     (datePreset?: string, timePreset?: string) => {
+      setEditingAppointment(null);
       setTutorSearchInput('');
       setSelectedClient(null);
       setPetId('');
       setIsTutorDropdownOpen(false);
+      setNotes('');
       setErrorMessage(null);
       setConflictingAppointment(null);
       setShowHolidayConfirmation(false);
@@ -121,8 +129,43 @@ export function useScheduleForm(
     [services],
   );
 
+  const openForEdit = useCallback(
+    (appt: AppointmentDetailedView) => {
+      if (appt.status === 'CONCLUIDO') return;
+
+      setEditingAppointment(appt);
+      const matchingClient =
+        clientes.find((c) => c.id === appt.clientId) || null;
+      setSelectedClient(matchingClient);
+      setTutorSearchInput(matchingClient?.name || appt.clientName || '');
+      setIsTutorDropdownOpen(false);
+      setPetId(appt.petId);
+      setServiceId(appt.serviceId);
+      setVetName(appt.veterinarianName || 'Veterinário(a) Clínico');
+
+      const start = new Date(appt.startTime);
+      const end = new Date(appt.endTime);
+      const localDate = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
+      const localTime = `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`;
+      const diffMins = Math.max(15, Math.round((end.getTime() - start.getTime()) / 60_000));
+
+      setDate(localDate);
+      setPreviousValidDate(localDate);
+      setTime(localTime);
+      setDuration(isNaN(diffMins) ? 30 : diffMins);
+      setNotes(appt.notes || '');
+      setErrorMessage(null);
+      setConflictingAppointment(null);
+      setShowHolidayConfirmation(false);
+      setHolidayConfirmedForDate(localDate);
+      setIsOpen(true);
+    },
+    [clientes],
+  );
+
   const closeModal = useCallback(() => {
     setIsOpen(false);
+    setEditingAppointment(null);
     setErrorMessage(null);
     setConflictingAppointment(null);
     setShowHolidayConfirmation(false);
@@ -172,21 +215,34 @@ export function useScheduleForm(
     setSubmitting(true);
     try {
       const startIso = new Date(`${date}T${time}:00`).toISOString();
-      const created = await appointmentService.createAppointment({
-        clientId: selectedClient.id,
-        petId,
-        serviceId,
-        veterinarianName: vetName,
-        startTime: startIso,
-        durationMinutes: Number(duration),
-        notes,
-        createdByUser: 'Recepção (VetCare)',
-      });
-
-      onSuccess(created);
+      if (editingAppointment) {
+        const updated = await appointmentService.updateAppointment(editingAppointment.id, {
+          clientId: selectedClient.id,
+          petId,
+          serviceId,
+          veterinarianName: vetName,
+          startTime: startIso,
+          durationMinutes: Number(duration),
+          notes,
+          updatedByUser: 'Recepção (VetCare)',
+        });
+        onSuccess(updated, true);
+      } else {
+        const created = await appointmentService.createAppointment({
+          clientId: selectedClient.id,
+          petId,
+          serviceId,
+          veterinarianName: vetName,
+          startTime: startIso,
+          durationMinutes: Number(duration),
+          notes,
+          createdByUser: 'Recepção (VetCare)',
+        });
+        onSuccess(created, false);
+      }
       closeModal();
     } catch (err: any) {
-      setErrorMessage(err.message || 'Falha ao registrar agendamento');
+      setErrorMessage(err.message || 'Falha ao salvar agendamento');
       if (err.conflictingAppointment) {
         setConflictingAppointment(err.conflictingAppointment);
       }
@@ -194,6 +250,7 @@ export function useScheduleForm(
       setSubmitting(false);
     }
   }, [
+    editingAppointment,
     selectedClient,
     petId,
     serviceId,
@@ -254,7 +311,9 @@ export function useScheduleForm(
 
   return {
     isOpen,
+    editingAppointment,
     openModal,
+    openForEdit,
     closeModal,
     tutorSearchInput,
     setTutorSearchInput,

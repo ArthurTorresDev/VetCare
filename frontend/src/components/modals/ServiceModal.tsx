@@ -1,16 +1,18 @@
 ﻿'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ClinicService, ServiceCategory } from '@vetcare/shared';
 
 interface ServiceModalProps {
   isOpen: boolean;
+  editingService?: ClinicService | null;
   onClose: () => void;
-  onSave: (serviceData: Partial<ClinicService>) => Promise<any>;
+  onSave: (serviceData: Partial<ClinicService>, editingId?: string) => Promise<any>;
 }
 
 export const ServiceModal: React.FC<ServiceModalProps> = ({
   isOpen,
+  editingService = null,
   onClose,
   onSave,
 }) => {
@@ -25,27 +27,56 @@ export const ServiceModal: React.FC<ServiceModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    setError(null);
+    if (editingService) {
+      setName(editingService.name || '');
+      setCategory(editingService.category || 'CONSULTA');
+      setDurationMinutes(editingService.durationMinutes || 30);
+      setPrice(editingService.price ?? 0);
+      setDescription(editingService.description || '');
+      setRequiredProfessional(editingService.requiredProfessional || '');
+      setRequiredResource(editingService.requiredResource || '');
+      setInstructions(editingService.instructions || '');
+    } else {
+      setName('');
+      setCategory('CONSULTA');
+      setDurationMinutes(30);
+      setPrice(150);
+      setDescription('');
+      setRequiredProfessional('');
+      setRequiredResource('');
+      setInstructions('');
+    }
+  }, [isOpen, editingService]);
+
   if (!isOpen) return null;
+
+  const isEditing = Boolean(editingService);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
     try {
-      await onSave({
-        name,
-        category,
-        durationMinutes: Number(durationMinutes),
-        price: Number(price),
-        description,
-        requiredProfessional,
-        requiredResource,
-        instructions,
-        isActive: true,
-      });
+      await onSave(
+        {
+          name,
+          category,
+          durationMinutes: Number(durationMinutes),
+          price: Number(price),
+          description,
+          requiredProfessional,
+          requiredResource,
+          instructions,
+          isActive: editingService ? editingService.isActive : true,
+        },
+        editingService?.id,
+      );
       onClose();
     } catch (err: any) {
-      setError(err.message || 'Erro ao cadastrar serviço');
+      setError(err.message || 'Erro ao salvar serviço');
     } finally {
       setSubmitting(false);
     }
@@ -60,7 +91,9 @@ export const ServiceModal: React.FC<ServiceModalProps> = ({
       <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
         <div className="flex justify-between items-center mb-4">
           <div>
-            <h3 className="text-lg font-bold text-slate-800">Novo Serviço Clínico</h3>
+            <h3 className="text-lg font-bold text-slate-800">
+              {isEditing ? 'Editar Serviço Clínico' : 'Novo Serviço Clínico'}
+            </h3>
             <p className="text-xs text-slate-400">
               Gerencie catálogo, duração padrão e recursos da VetCare
             </p>
@@ -200,7 +233,7 @@ export const ServiceModal: React.FC<ServiceModalProps> = ({
               disabled={submitting}
               className="bg-emerald-500 hover:bg-emerald-600 text-white font-medium text-xs px-5 py-2 rounded-lg cursor-pointer disabled:opacity-60 transition-colors"
             >
-              {submitting ? 'Salvando...' : 'Adicionar ao Catálogo'}
+              {submitting ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Adicionar ao Catálogo'}
             </button>
           </div>
         </form>

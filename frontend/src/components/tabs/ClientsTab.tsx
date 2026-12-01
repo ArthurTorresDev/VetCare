@@ -1,6 +1,7 @@
-﻿'use client';
+'use client';
 
 import React from 'react';
+import { Pet } from '@vetcare/shared';
 import { ClientWithPets } from '../../types/index';
 import { ClientCard } from '../clientes/ClientCard';
 
@@ -10,6 +11,7 @@ interface ClientsTabProps {
   onOpenNewPetModal: (client: ClientWithPets) => void;
   onScheduleForClient: (client: ClientWithPets) => void;
   onEditClient?: (client: ClientWithPets) => void;
+  onEditPet?: (client: ClientWithPets, pet: Pet) => void;
   onDeleteClient?: (id: string, name: string) => void;
 }
 
@@ -19,6 +21,7 @@ export const ClientsTab: React.FC<ClientsTabProps> = ({
   onOpenNewPetModal,
   onScheduleForClient,
   onEditClient,
+  onEditPet,
   onDeleteClient,
 }) => {
   return (
@@ -48,7 +51,7 @@ export const ClientsTab: React.FC<ClientsTabProps> = ({
             onClick={onOpenNewTutorModal}
             className="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm shadow-emerald-500/20 shrink-0"
           >
-            <i className="ph ph-user-plus text-base"></i> + Novo Tutor
+            <i className="ph ph-user-plus text-base"></i> Novo Tutor
           </button>
         </div>
       </div>
@@ -78,6 +81,7 @@ export const ClientsTab: React.FC<ClientsTabProps> = ({
               onAddPet={onOpenNewPetModal}
               onScheduleForClient={onScheduleForClient}
               onEditClient={onEditClient}
+              onEditPet={onEditPet}
               onDeleteClient={onDeleteClient}
             />
           ))}

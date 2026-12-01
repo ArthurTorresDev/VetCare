@@ -1,8 +1,11 @@
 import { Router } from 'express';
 import { ServiceController } from '../controllers/service.controller.js';
+import { optionalAuthenticateToken } from '../middleware/auth.middleware.js';
 
 const router = Router();
 const controller = new ServiceController();
+
+router.use(optionalAuthenticateToken);
 
 router.get('/services', controller.list);
 router.post('/services', controller.create);

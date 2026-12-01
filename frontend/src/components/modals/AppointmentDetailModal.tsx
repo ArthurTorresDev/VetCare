@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React from 'react';
 import {
@@ -13,6 +13,7 @@ import {
 interface AppointmentDetailModalProps {
   appointment: AppointmentDetailedView | null;
   onClose: () => void;
+  onEdit?: (appointment: AppointmentDetailedView) => void;
   onUpdateStatus: (id: string, newStatus: AppointmentStatus) => Promise<any>;
   onCancel: (id: string) => void;
 }
@@ -20,6 +21,7 @@ interface AppointmentDetailModalProps {
 export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
   appointment,
   onClose,
+  onEdit,
   onUpdateStatus,
   onCancel,
 }) => {
@@ -106,7 +108,24 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
         </div>
 
         {/* Ações de Transição de Estado */}
-        <div className="flex flex-wrap gap-2 justify-end">
+        <div className="flex flex-wrap gap-2 justify-end items-center">
+          {appointment.status === 'CONCLUIDO' && (
+            <span className="mr-auto inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+              <i className="ph-fill ph-lock text-slate-400"></i>
+              Consulta finalizada — edição bloqueada
+            </span>
+          )}
+
+          {onEdit && appointment.status !== 'CONCLUIDO' && appointment.status !== 'CANCELADO' && (
+            <button
+              type="button"
+              onClick={() => onEdit(appointment)}
+              className="mr-auto border border-slate-200 text-slate-700 hover:text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50 font-semibold text-xs px-3.5 py-2 rounded-lg cursor-pointer transition-colors inline-flex items-center gap-1.5"
+            >
+              <i className="ph ph-pencil-simple text-sm"></i>
+              Editar Consulta
+            </button>
+          )}
           {appointment.status === 'AGENDADO' && (
             <button
               onClick={() => onUpdateStatus(appointment.id, 'CONFIRMADO')}

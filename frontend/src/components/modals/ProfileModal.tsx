@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { fetchFotoPerfil, saveFotoPerfil } from '../../services/auth.service';
+import { formatPhoneBR, isValidPhoneBR } from '../../utils/masks';
 
 export interface ProfileDetails {
   name: string;
@@ -75,6 +76,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, profile, onC
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (form.phone.trim() && !isValidPhoneBR(form.phone)) {
+      setFotoError('Informe um telefone válido com DDD (ex: (11) 98765-4321).');
+      return;
+    }
     setSaving(true);
     setFotoError(null);
 
@@ -218,8 +223,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, profile, onC
             <input
               id="profile-phone"
               type="tel"
+              maxLength={15}
               value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              onChange={(e) => setForm({ ...form, phone: formatPhoneBR(e.target.value) })}
+              placeholder="(11) 98765-4321"
               className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
             />
           </div>

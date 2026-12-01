@@ -1,5 +1,5 @@
-﻿import { useState, useCallback } from 'react';
-import { Client } from '@vetcare/shared';
+import { useState, useCallback } from 'react';
+import { Client, Pet } from '@vetcare/shared';
 import { ClientWithPets } from '../types/index';
 import * as clientService from '../services/client.service';
 import * as petService from '../services/pet.service';
@@ -79,6 +79,25 @@ export function useClients(initialClients: ClientWithPets[] = []) {
     );
   }, []);
 
+  const editPet = useCallback(
+    async (
+      clientId: string,
+      petId: string,
+      petData: Partial<Omit<Pet, 'id' | 'clientId'>>,
+    ) => {
+      const updated = await petService.updatePet(petId, petData);
+      setClients((prev) =>
+        prev.map((c) =>
+          c.id === clientId
+            ? { ...c, pets: c.pets.map((p) => (p.id === petId ? updated : p)) }
+            : c,
+        ),
+      );
+      return updated;
+    },
+    [],
+  );
+
   return {
     clientes,
     setClients,
@@ -88,6 +107,7 @@ export function useClients(initialClients: ClientWithPets[] = []) {
     editClient,
     removeClient,
     addPet,
+    editPet,
     removePet,
   };
 }

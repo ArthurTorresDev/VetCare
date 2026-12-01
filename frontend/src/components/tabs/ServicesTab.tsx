@@ -6,6 +6,7 @@ import { ClinicService, formatCurrencyBRL } from '@vetcare/shared';
 interface ServicesTabProps {
   services: ClinicService[];
   onOpenNewServiceModal: () => void;
+  onEditService?: (service: ClinicService) => void;
   onToggleActive: (id: string, currentStatus: boolean) => void;
   onDeleteService?: (id: string, name: string) => void;
 }
@@ -13,6 +14,7 @@ interface ServicesTabProps {
 export const ServicesTab: React.FC<ServicesTabProps> = ({
   services,
   onOpenNewServiceModal,
+  onEditService,
   onToggleActive,
   onDeleteService,
 }) => {
@@ -33,7 +35,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
           onClick={onOpenNewServiceModal}
           className="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm shadow-emerald-500/20 shrink-0"
         >
-          <i className="ph ph-plus-circle text-base"></i> + Novo Serviço Clínico
+          <i className="ph ph-plus-circle text-base"></i> Novo Serviço Clínico
         </button>
       </div>
 
@@ -41,9 +43,8 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
         {services.map((s) => (
           <div
             key={s.id}
-            className={`bg-white rounded-xl border p-5 shadow-sm flex flex-col justify-between transition-all hover:shadow-md ${
-              s.isActive ? 'border-slate-200/90' : 'border-slate-200 opacity-60 bg-slate-50/60'
-            }`}
+            className={`bg-white rounded-xl border p-5 shadow-sm flex flex-col justify-between transition-all hover:shadow-md ${s.isActive ? 'border-slate-200/90' : 'border-slate-200 opacity-60 bg-slate-50/60'
+              }`}
           >
             <div>
               <div className="flex justify-between items-start mb-3">
@@ -57,11 +58,10 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
 
                 <button
                   onClick={() => onToggleActive(s.id, s.isActive)}
-                  className={`text-xs font-bold px-2.5 py-0.5 rounded-full border transition-colors cursor-pointer ${
-                    s.isActive
+                  className={`text-xs font-bold px-2.5 py-0.5 rounded-full border transition-colors cursor-pointer ${s.isActive
                       ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
                       : 'bg-slate-100 border-slate-300 text-slate-600 hover:bg-slate-200'
-                  }`}
+                    }`}
                   title="Clique para alternar situação ativo/inativo"
                 >
                   <span className="flex items-center gap-1">
@@ -112,6 +112,16 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
               <span className="text-[11px] text-slate-400">ID: {s.id}</span>
               <div className="flex items-center gap-2">
+                {onEditService && (
+                  <button
+                    onClick={() => onEditService(s)}
+                    className="text-xs text-slate-600 hover:text-emerald-600 font-semibold px-2 py-1 rounded hover:bg-emerald-50 transition-colors cursor-pointer inline-flex items-center gap-1"
+                    title="Editar serviço"
+                  >
+                    <i className="ph ph-pencil-simple text-xs"></i>
+                    Editar
+                  </button>
+                )}
                 {onDeleteService && (
                   <button
                     onClick={() => onDeleteService(s.id, s.name)}

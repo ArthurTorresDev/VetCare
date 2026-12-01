@@ -1,9 +1,10 @@
-﻿import { useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { Pet } from '@vetcare/shared';
 import { ClientWithPets } from '../types/index';
 
-export function usePetForm(onSuccess: (pet: Pet) => void) {
+export function usePetForm(onSuccess: (pet: Pet, isEdit: boolean) => void) {
   const [selectedTutor, setSelectedTutor] = useState<ClientWithPets | null>(null);
+  const [editingPet, setEditingPet] = useState<Pet | null>(null);
   const [name, setName] = useState('');
   const [species, setSpecies] = useState<'Cão' | 'Gato' | 'Ave' | 'Outro'>('Cão');
   const [breed, setBreed] = useState('');
@@ -15,6 +16,7 @@ export function usePetForm(onSuccess: (pet: Pet) => void) {
   const [error, setError] = useState<string | null>(null);
 
   const openForTutor = useCallback((tutor: ClientWithPets) => {
+    setEditingPet(null);
     setSelectedTutor(tutor);
     setName('');
     setSpecies('Cão');
@@ -26,8 +28,26 @@ export function usePetForm(onSuccess: (pet: Pet) => void) {
     setError(null);
   }, []);
 
+  const openForEdit = useCallback((tutor: ClientWithPets, pet: Pet) => {
+    setEditingPet(pet);
+    setSelectedTutor(tutor);
+    setName(pet.name || '');
+    const normalizedSpecies =
+      pet.species === 'Cão' || pet.species === 'Gato' || pet.species === 'Ave' || pet.species === 'Outro'
+        ? pet.species
+        : 'Outro';
+    setSpecies(normalizedSpecies);
+    setBreed(pet.breed || '');
+    setSex(pet.sex === 'Fêmea' ? 'Fêmea' : 'Macho');
+    setBirthDate(pet.birthDate ? pet.birthDate.split('T')[0] : '');
+    setWeightKg(pet.weightKg !== undefined && pet.weightKg !== null ? String(pet.weightKg) : '');
+    setNotes(pet.notes || '');
+    setError(null);
+  }, []);
+
   const close = useCallback(() => {
     setSelectedTutor(null);
+    setEditingPet(null);
   }, []);
 
   const submit = useCallback(
@@ -44,12 +64,17 @@ export function usePetForm(onSuccess: (pet: Pet) => void) {
           notes?: string;
         },
       ) => Promise<Pet>,
+      editPetFn?: (
+        clientId: string,
+        petId: string,
+        data: Partial<Omit<Pet, 'id' | 'clientId'>>,
+      ) => Promise<Pet>,
     ) => {
       if (!selectedTutor) return;
       setSubmitting(true);
       setError(null);
       try {
-        const pet = await addPetFn(selectedTutor.id, {
+        const payload = {
           name,
           species,
           breed,
@@ -57,21 +82,30 @@ export function usePetForm(onSuccess: (pet: Pet) => void) {
           birthDate: birthDate || undefined,
           weightKg: weightKg ? parseFloat(weightKg) : undefined,
           notes: notes || undefined,
-        });
-        onSuccess(pet);
+        };
+
+        if (editingPet && editPetFn) {
+          const updated = await editPetFn(selectedTutor.id, editingPet.id, payload);
+          onSuccess(updated, true);
+        } else {
+          const pet = await addPetFn(selectedTutor.id, payload);
+          onSuccess(pet, false);
+        }
         close();
       } catch (err: any) {
-        setError(err.message || 'Erro ao cadastrar animal');
+        setError(err.message || 'Erro ao salvar animal');
       } finally {
         setSubmitting(false);
       }
     },
-    [selectedTutor, name, species, breed, sex, birthDate, weightKg, notes, onSuccess, close],
+    [selectedTutor, editingPet, name, species, breed, sex, birthDate, weightKg, notes, onSuccess, close],
   );
 
   return {
     selectedTutor,
+    editingPet,
     openForTutor,
+    openForEdit,
     close,
     name,
     setName,

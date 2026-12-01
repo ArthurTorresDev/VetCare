@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
@@ -6,11 +6,13 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/index';
 import { registerUser } from '../../services/auth.service';
 import { VetCareLogo } from '../../components/ui/VetCareLogo';
+import { formatPhoneBR, isValidPhoneBR } from '../../utils/masks';
 
 export default function LoginPage() {
   const router = useRouter();
   const { login, setUser } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isRegisterMode, setIsRegisterMode] = useState(false);
   const [notice, setNotice] = useState('');
   const [isError, setIsError] = useState(false);
@@ -19,6 +21,7 @@ export default function LoginPage() {
   // Campos de formulário
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
 
@@ -26,6 +29,20 @@ export default function LoginPage() {
     event.preventDefault();
     setNotice('');
     setIsError(false);
+
+    if (isRegisterMode) {
+      if (password !== confirmPassword) {
+        setIsError(true);
+        setNotice('As senhas não coincidem. Verifique e tente novamente.');
+        return;
+      }
+      if (phone.trim() && !isValidPhoneBR(phone)) {
+        setIsError(true);
+        setNotice('Informe um telefone válido com DDD (ex: (11) 98765-4321).');
+        return;
+      }
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -34,7 +51,7 @@ export default function LoginPage() {
           name,
           email,
           password,
-          confirmPassword: password,
+          confirmPassword,
           phone,
           role: 'RECEPTIONIST',
         });
@@ -155,8 +172,9 @@ export default function LoginPage() {
                         id="register-phone"
                         name="phone"
                         type="tel"
+                        maxLength={15}
                         value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
+                        onChange={(e) => setPhone(formatPhoneBR(e.target.value))}
                         placeholder="(11) 98765-4321"
                         className="w-full rounded-xl border border-slate-200/80 bg-slate-50/80 py-3 pl-10 pr-4 text-sm text-slate-800 shadow-sm transition-all placeholder:text-slate-400 hover:bg-slate-50 focus:border-[#0a5f7a] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#0a5f7a]/15"
                       />
@@ -241,12 +259,64 @@ export default function LoginPage() {
                 </div>
               </div>
 
+              {isRegisterMode && (
+                <div>
+                  <label
+                    htmlFor="register-confirm-password"
+                    className="mb-1.5 ml-1 block text-xs font-semibold text-slate-600"
+                  >
+                    Confirmar senha <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <div
+                      className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400"
+                      aria-hidden="true"
+                    >
+                      <span className="material-symbols-outlined text-[19px] leading-none">
+                        verified_user
+                      </span>
+                    </div>
+                    <input
+                      id="register-confirm-password"
+                      name="confirmPassword"
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      required
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Repita sua senha"
+                      className={`w-full rounded-xl border bg-slate-50/80 py-3 pl-10 pr-11 text-sm tracking-wider text-slate-800 shadow-sm transition-all placeholder:text-slate-400 hover:bg-slate-50 focus:bg-white focus:outline-none focus:ring-4 ${
+                        confirmPassword && confirmPassword !== password
+                          ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15'
+                          : 'border-slate-200/80 focus:border-[#0a5f7a] focus:ring-[#0a5f7a]/15'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((visible) => !visible)}
+                      aria-label={showConfirmPassword ? 'Ocultar confirmação de senha' : 'Mostrar confirmação de senha'}
+                      className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 transition-colors hover:text-slate-600 focus:outline-none"
+                    >
+                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                        {showConfirmPassword ? 'visibility_off' : 'visibility'}
+                      </span>
+                    </button>
+                  </div>
+                  {confirmPassword && confirmPassword !== password && (
+                    <p className="mt-1 ml-1 text-[11px] font-medium text-rose-600">
+                      As senhas digitadas não coincidem.
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div className="flex items-center justify-between px-1 pt-1">
                 <button
                   type="button"
                   onClick={() => {
                     setIsRegisterMode(!isRegisterMode);
                     setNotice('');
+                    setConfirmPassword('');
                   }}
                   className="text-xs font-semibold text-[#0a5f7a] hover:underline"
                 >

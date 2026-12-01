@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React from 'react';
 import {
@@ -14,6 +14,7 @@ import 'react-datepicker/dist/react-datepicker.css';
 
 interface NewAppointmentModalProps {
   isOpen: boolean;
+  isEditing?: boolean;
   onClose: () => void;
   tutorSearchInput: string;
   setTutorSearchInput: (val: string) => void;
@@ -56,6 +57,7 @@ interface NewAppointmentModalProps {
 
 export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
   isOpen,
+  isEditing = false,
   onClose,
   tutorSearchInput,
   setTutorSearchInput,
@@ -112,11 +114,11 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
               <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                Novo Agendamento Clínico
+                {isEditing ? 'Editar Consulta' : 'Novo Agendamento Clínico'}
               </span>
             </div>
             <h3 id="new-appointment-title" className="text-xl font-bold text-slate-800 mt-1">
-              Marcar Consulta ou Procedimento
+              {isEditing ? 'Atualizar Consulta ou Procedimento' : 'Marcar Consulta ou Procedimento'}
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
               Siga os passos abaixo. O sistema verificará feriados, disponibilidade e sincronizará no calendário.
@@ -549,7 +551,7 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
               ) : (
                 <>
                   <i className="ph ph-check text-base"></i>
-                  <span>Confirmar e Salvar</span>
+                  <span>{isEditing ? 'Salvar Alterações' : 'Confirmar e Salvar'}</span>
                 </>
               )}
             </button>

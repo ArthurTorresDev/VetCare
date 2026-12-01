@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import {
   Appointment,
   AppointmentDetailedView,
@@ -18,7 +19,6 @@ import { PetRepository } from '../repositories/pet.repository.js';
 import { ServiceRepository } from '../repositories/service.repository.js';
 import { AuditRepository } from '../repositories/audit.repository.js';
 import { NotificationService } from './notification.service.js';
-import { getSupabaseClient } from './supabase.service.js';
 
 export class SchedulingService {
   private appointmentRepo: AppointmentRepository;
@@ -44,7 +44,7 @@ export class SchedulingService {
     this.notificationService = notificationService;
   }
 
-  listAppointments(
+  async listAppointments(
     filters?: {
       status?: string;
       date?: string;
@@ -53,8 +53,8 @@ export class SchedulingService {
       petId?: string;
     },
     userId?: string,
-  ): AppointmentDetailedView[] {
-    let list = this.appointmentRepo.findAllDetailed(userId);
+  ): Promise<AppointmentDetailedView[]> {
+    let list = await this.appointmentRepo.findAllDetailed(userId);
 
     if (filters?.status && filters.status !== 'TODOS') {
       list = list.filter((a) => a.status === filters.status);
@@ -80,12 +80,12 @@ export class SchedulingService {
     return list;
   }
 
-  getAppointmentById(id: string, userId?: string): AppointmentDetailedView | undefined {
+  async getAppointmentById(id: string, userId?: string): Promise<AppointmentDetailedView | undefined> {
     return this.appointmentRepo.findDetailedById(id, userId);
   }
 
-  getKPIStats(userId?: string): AppointmentKPIStats {
-    const all = this.appointmentRepo.findAllDetailed(userId);
+  async getKPIStats(userId?: string): Promise<AppointmentKPIStats> {
+    const all = await this.appointmentRepo.findAllDetailed(userId);
     return calculateAppointmentStats(all);
   }
 
@@ -93,14 +93,14 @@ export class SchedulingService {
    * Checa conflito de horário sem bloquear o salvamento.
    * Retorna objeto com informações de sobreposição caso exista.
    */
-  checkConflict(
+  async checkConflict(
     startTimeIso: string,
     durationMinutes: number,
     ignoreAppointmentId?: string,
     userId?: string,
-  ): { hasConflict: boolean; conflictingWith?: Appointment } {
+  ): Promise<{ hasConflict: boolean; conflictingWith?: Appointment }> {
     const endTime = calculateEndTime(startTimeIso, durationMinutes);
-    const existing = this.appointmentRepo.findAll(userId);
+    const existing = await this.appointmentRepo.findAll(userId);
     return hasScheduleConflict(existing, startTimeIso, endTime, ignoreAppointmentId);
   }
 
@@ -114,7 +114,7 @@ export class SchedulingService {
       );
     }
 
-    const service = this.serviceRepo.findById(dto.serviceId, userId);
+    const service = await this.serviceRepo.findById(dto.serviceId, userId);
     if (!service) {
       throw new Error('Serviço clínico não encontrado.');
     }
@@ -133,7 +133,7 @@ export class SchedulingService {
     const endTime = calculateEndTime(dto.startTime, duration);
 
     // 1. Verificação de conflitos de horário com aviso INFORMATIVO (não bloqueante)
-    const existing = this.appointmentRepo.findAll(userId);
+    const existing = await this.appointmentRepo.findAll(userId);
     const conflictCheck = hasScheduleConflict(existing, dto.startTime, endTime);
     let warning: string | undefined;
     let conflictData: any | undefined;
@@ -143,11 +143,11 @@ export class SchedulingService {
       conflictData = conflictCheck.conflictingWith;
     }
 
-    const appointmentId = `apt-${Date.now()}`;
+    const appointmentId = crypto.randomUUID();
     const veterinarianName = dto.veterinarianName || 'Veterinário(a) Clínico';
     const user = dto.createdByUser || 'Recepção (VetCare)';
 
-    // Persistência local/memória
+    // Persistência PostgreSQL (appointments + atendimento) e memória
     const newAppointment: Appointment = {
       id: appointmentId,
       userId,
@@ -165,27 +165,7 @@ export class SchedulingService {
       updatedAt: new Date().toISOString(),
     };
 
-    const saved = this.appointmentRepo.create(newAppointment, userId);
-
-    // Integração com Supabase real na tabela `atendimento` (quando configurado)
-    const supabase = getSupabaseClient();
-    if (supabase) {
-      try {
-        await supabase.from('atendimento').insert({
-          id: appointmentId,
-          user_id: userId,
-          pet_id: dto.petId,
-          veterinario_id: '00000000-0000-0000-0000-000000000000',
-          atendente_id: '00000000-0000-0000-0000-000000000000',
-          tipo_servico: service.name,
-          data_hora: dto.startTime,
-          status: 'Agendado',
-          observacoes: dto.notes,
-        });
-      } catch (sbErr) {
-        console.warn('[Supabase Atendimento Insert Warning]:', sbErr);
-      }
-    }
+    const saved = await this.appointmentRepo.create(newAppointment, userId, service.name);
 
     // 4. Auditoria
     this.auditRepo.log({
@@ -218,10 +198,16 @@ export class SchedulingService {
     dto: UpdateAppointmentDTO,
     userId?: string,
   ): Promise<{ appointment: AppointmentDetailedView; warning?: string; conflict?: any }> {
-    const existing = this.appointmentRepo.findById(id, userId);
+    const existing = await this.appointmentRepo.findById(id, userId);
     if (!existing) {
       const err: any = new Error('Agendamento não encontrado.');
       err.statusCode = 404;
+      throw err;
+    }
+
+    if (existing.status === 'CONCLUIDO') {
+      const err: any = new Error('Consultas já finalizadas (Concluído) não podem ser editadas.');
+      err.statusCode = 400;
       throw err;
     }
 
@@ -231,12 +217,12 @@ export class SchedulingService {
     let conflictData: any | undefined;
 
     if (dto.startTime || dto.durationMinutes) {
-      const service = this.serviceRepo.findById(dto.serviceId || existing.serviceId, userId);
+      const service = await this.serviceRepo.findById(dto.serviceId || existing.serviceId, userId);
       const duration = dto.durationMinutes || (service ? service.durationMinutes : 30);
       endTime = calculateEndTime(startTime, duration);
 
       // Verificação de conflito informativo ignorando a si próprio
-      const existingAll = this.appointmentRepo.findAll(userId);
+      const existingAll = await this.appointmentRepo.findAll(userId);
       const conflictCheck = hasScheduleConflict(existingAll, startTime, endTime, id);
       if (conflictCheck.hasConflict) {
         warning = 'Alerta Informativo: Existe outro agendamento no mesmo intervalo de horário.';
@@ -244,31 +230,18 @@ export class SchedulingService {
       }
     }
 
-    const updated = this.appointmentRepo.update(id, {
-      ...dto,
-      startTime,
-      endTime,
-    }, userId);
+    const updated = await this.appointmentRepo.update(
+      id,
+      {
+        ...dto,
+        startTime,
+        endTime,
+      },
+      userId,
+    );
 
     if (!updated) {
       throw new Error('Falha ao atualizar agendamento.');
-    }
-
-    // Atualização no Supabase se configurado
-    const supabase = getSupabaseClient();
-    if (supabase) {
-      try {
-        await supabase
-          .from('atendimento')
-          .update({
-            data_hora: startTime,
-            status: dto.status || existing.status,
-            observacoes: dto.notes !== undefined ? dto.notes : existing.notes,
-          })
-          .eq('id', id);
-      } catch (sbErr) {
-        console.warn('[Supabase Atendimento Update Warning]:', sbErr);
-      }
     }
 
     const user = dto.updatedByUser || 'Recepção (VetCare)';
@@ -293,29 +266,16 @@ export class SchedulingService {
     user = 'Recepção (VetCare)',
     userId?: string,
   ): Promise<AppointmentDetailedView> {
-    const existing = this.appointmentRepo.findDetailedById(id, userId);
+    const existing = await this.appointmentRepo.findDetailedById(id, userId);
     if (!existing) {
       const err: any = new Error('Agendamento não encontrado.');
       err.statusCode = 404;
       throw err;
     }
 
-    const updated = this.appointmentRepo.updateStatus(id, newStatus, userId);
+    const updated = await this.appointmentRepo.updateStatus(id, newStatus, userId);
     if (!updated) {
       throw new Error('Falha ao atualizar agendamento.');
-    }
-
-    // Atualiza status no Supabase se configurado
-    const supabase = getSupabaseClient();
-    if (supabase) {
-      try {
-        await supabase
-          .from('atendimento')
-          .update({ status: newStatus })
-          .eq('id', id);
-      } catch (sbErr) {
-        console.warn('[Supabase Atendimento Status Warning]:', sbErr);
-      }
     }
 
     this.auditRepo.log({
@@ -356,8 +316,8 @@ export class SchedulingService {
     return await this.updateAppointmentStatus(id, 'CANCELADO', user, userId);
   }
 
-  exportAppointmentsXml(userId?: string): string {
-    const appointments = this.appointmentRepo.findAllDetailed(userId);
+  async exportAppointmentsXml(userId?: string): Promise<string> {
+    const appointments = await this.appointmentRepo.findAllDetailed(userId);
     return generateAppointmentsXml(appointments);
   }
 }

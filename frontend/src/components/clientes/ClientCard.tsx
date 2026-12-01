@@ -1,7 +1,7 @@
-﻿'use client';
+'use client';
 
 import React from 'react';
-import { getPetIcon, calculateAgeDescription } from '@vetcare/shared';
+import { Pet, getPetIcon, calculateAgeDescription } from '@vetcare/shared';
 import { ClientWithPets } from '../../types/index';
 
 interface ClientCardProps {
@@ -9,6 +9,7 @@ interface ClientCardProps {
   onAddPet: (client: ClientWithPets) => void;
   onScheduleForClient: (client: ClientWithPets) => void;
   onEditClient?: (client: ClientWithPets) => void;
+  onEditPet?: (client: ClientWithPets, pet: Pet) => void;
   onDeleteClient?: (id: string, name: string) => void;
 }
 
@@ -17,6 +18,7 @@ export const ClientCard: React.FC<ClientCardProps> = ({
   onAddPet,
   onScheduleForClient,
   onEditClient,
+  onEditPet,
   onDeleteClient,
 }) => {
   return (
@@ -129,6 +131,17 @@ export const ClientCard: React.FC<ClientCardProps> = ({
                       <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-medium">
                         {calculateAgeDescription(p.birthDate)}
                       </span>
+                    )}
+                    {onEditPet && (
+                      <button
+                        type="button"
+                        onClick={() => onEditPet(client, p)}
+                        className="w-6 h-6 rounded text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 flex items-center justify-center transition-colors cursor-pointer ml-0.5"
+                        title={`Editar pet ${p.name}`}
+                        aria-label={`Editar pet ${p.name}`}
+                      >
+                        <i className="ph ph-pencil-simple text-xs"></i>
+                      </button>
                     )}
                   </div>
                 </div>

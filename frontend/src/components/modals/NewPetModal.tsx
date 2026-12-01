@@ -1,10 +1,11 @@
-﻿'use client';
+'use client';
 
 import React from 'react';
 import { ClientWithPets } from '../../types/index';
 
 interface NewPetModalProps {
   selectedTutor: ClientWithPets | null;
+  isEditing?: boolean;
   onClose: () => void;
   name: string;
   setName: (val: string) => void;
@@ -27,6 +28,7 @@ interface NewPetModalProps {
 
 export const NewPetModal: React.FC<NewPetModalProps> = ({
   selectedTutor,
+  isEditing = false,
   onClose,
   name,
   setName,
@@ -57,7 +59,9 @@ export const NewPetModal: React.FC<NewPetModalProps> = ({
       <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
         <div className="flex justify-between items-center mb-4">
           <div>
-            <h3 className="text-lg font-bold text-slate-800">Cadastrar Novo Pet</h3>
+            <h3 className="text-lg font-bold text-slate-800">
+              {isEditing ? 'Editar Dados do Pet' : 'Cadastrar Novo Pet'}
+            </h3>
             <p className="text-xs text-slate-400">
               Tutor responsável: <strong className="text-slate-700">{selectedTutor.name}</strong>
             </p>
@@ -179,7 +183,7 @@ export const NewPetModal: React.FC<NewPetModalProps> = ({
               disabled={submitting}
               className="bg-emerald-500 hover:bg-emerald-600 text-white font-medium text-xs px-5 py-2 rounded-lg cursor-pointer disabled:opacity-60 transition-colors"
             >
-              {submitting ? 'Salvando...' : 'Salvar Pet do Tutor'}
+              {submitting ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Salvar Pet do Tutor'}
             </button>
           </div>
         </form>

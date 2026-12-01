@@ -1,7 +1,8 @@
-﻿import { Request, Response } from 'express';
+import { Request, Response } from 'express';
 import { ServiceRepository } from '../repositories/service.repository.js';
 import { AuditRepository } from '../repositories/audit.repository.js';
 import { ServiceCategory } from '@vetcare/shared';
+import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 
 export class ServiceController {
   private serviceRepo: ServiceRepository;
@@ -12,21 +13,25 @@ export class ServiceController {
     this.auditRepo = auditRepo;
   }
 
-  list = (req: Request, res: Response) => {
+  list = async (req: Request, res: Response) => {
+    const userId = (req as AuthenticatedRequest).user?.id;
     const onlyActive = req.query.active === 'true';
-    res.json(this.serviceRepo.findAll(onlyActive));
+    const list = await this.serviceRepo.findAll(onlyActive, userId);
+    res.json(list);
   };
 
-  getById = (req: Request, res: Response) => {
+  getById = async (req: Request, res: Response) => {
+    const userId = (req as AuthenticatedRequest).user?.id;
     const id = String(req.params.id);
-    const service = this.serviceRepo.findById(id);
+    const service = await this.serviceRepo.findById(id, userId);
     if (!service) {
       return res.status(404).json({ error: 'Serviço não encontrado.' });
     }
     res.json(service);
   };
 
-  create = (req: Request, res: Response) => {
+  create = async (req: Request, res: Response) => {
+    const userId = (req as AuthenticatedRequest).user?.id;
     // Requisito estrito: cadastro recebe exclusivamente nome, categoria, duracao_minutos (ou durationMinutes / duracaoMinutos)
     const nome = req.body.nome || req.body.name;
     const categoria = req.body.categoria || req.body.category;
@@ -51,18 +56,21 @@ export class ServiceController {
       });
     }
 
-    const created = this.serviceRepo.create({
-      name: nome.trim(),
-      category: categoria.trim() as ServiceCategory,
-      durationMinutes: duracaoMinutos,
-      price: req.body.price ? Number(req.body.price) : 0,
-      colorHex: req.body.colorHex || '#0284c7',
-      description: req.body.description,
-      isActive: req.body.isActive !== false,
-      requiredProfessional: req.body.requiredProfessional,
-      requiredResource: req.body.requiredResource,
-      instructions: req.body.instructions,
-    });
+    const created = await this.serviceRepo.create(
+      {
+        name: nome.trim(),
+        category: categoria.trim() as ServiceCategory,
+        durationMinutes: duracaoMinutos,
+        price: req.body.price ? Number(req.body.price) : 0,
+        colorHex: req.body.colorHex || '#0284c7',
+        description: req.body.description,
+        isActive: req.body.isActive !== false,
+        requiredProfessional: req.body.requiredProfessional,
+        requiredResource: req.body.requiredResource,
+        instructions: req.body.instructions,
+      },
+      userId,
+    );
 
     this.auditRepo.log({
       action: 'CREATE',
@@ -75,9 +83,10 @@ export class ServiceController {
     res.status(201).json(created);
   };
 
-  update = (req: Request, res: Response) => {
+  update = async (req: Request, res: Response) => {
+    const userId = (req as AuthenticatedRequest).user?.id;
     const id = String(req.params.id);
-    const existing = this.serviceRepo.findById(id);
+    const existing = await this.serviceRepo.findById(id, userId);
     if (!existing) {
       return res.status(404).json({ error: 'Serviço não encontrado.' });
     }
@@ -95,7 +104,7 @@ export class ServiceController {
       updates.durationMinutes = d;
     }
 
-    const updated = this.serviceRepo.update(id, updates);
+    const updated = await this.serviceRepo.update(id, updates, userId);
     if (!updated) {
       return res.status(404).json({ error: 'Serviço não encontrado.' });
     }
@@ -111,14 +120,15 @@ export class ServiceController {
     res.json(updated);
   };
 
-  delete = (req: Request, res: Response) => {
+  delete = async (req: Request, res: Response) => {
+    const userId = (req as AuthenticatedRequest).user?.id;
     const id = String(req.params.id);
-    const service = this.serviceRepo.findById(id);
+    const service = await this.serviceRepo.findById(id, userId);
     if (!service) {
       return res.status(404).json({ error: 'Serviço não encontrado.' });
     }
 
-    this.serviceRepo.delete(id);
+    await this.serviceRepo.delete(id, userId);
     this.auditRepo.log({
       action: 'CANCEL',
       targetId: id,

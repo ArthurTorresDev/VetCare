@@ -9,10 +9,10 @@ export class AppointmentController {
     this.service = service;
   }
 
-  list = (req: Request, res: Response) => {
+  list = async (req: Request, res: Response) => {
     const userId = (req as AuthenticatedRequest).user?.id;
     const { status, date, serviceId, clientId, petId } = req.query;
-    const list = this.service.listAppointments(
+    const list = await this.service.listAppointments(
       {
         status: typeof status === 'string' ? status : undefined,
         date: typeof date === 'string' ? date : undefined,
@@ -25,30 +25,30 @@ export class AppointmentController {
     res.json(list);
   };
 
-  getById = (req: Request, res: Response) => {
+  getById = async (req: Request, res: Response) => {
     const userId = (req as AuthenticatedRequest).user?.id;
     const id = String(req.params.id);
-    const appt = this.service.getAppointmentById(id, userId);
+    const appt = await this.service.getAppointmentById(id, userId);
     if (!appt) {
       return res.status(404).json({ error: 'Agendamento não encontrado.' });
     }
     res.json(appt);
   };
 
-  getKPIStats = (req: Request, res: Response) => {
+  getKPIStats = async (req: Request, res: Response) => {
     const userId = (req as AuthenticatedRequest).user?.id;
-    const stats = this.service.getKPIStats(userId);
+    const stats = await this.service.getKPIStats(userId);
     res.json(stats);
   };
 
-  checkConflict = (req: Request, res: Response) => {
+  checkConflict = async (req: Request, res: Response) => {
     const userId = (req as AuthenticatedRequest).user?.id;
     const { startTime, durationMinutes, ignoreAppointmentId } = req.query;
     if (!startTime) {
       return res.status(400).json({ error: 'startTime é obrigatório para checar conflitos.' });
     }
     const duration = Number(durationMinutes) || 30;
-    const result = this.service.checkConflict(
+    const result = await this.service.checkConflict(
       String(startTime),
       duration,
       ignoreAppointmentId ? String(ignoreAppointmentId) : undefined,
@@ -133,9 +133,9 @@ export class AppointmentController {
     }
   };
 
-  exportXml = (req: Request, res: Response) => {
+  exportXml = async (req: Request, res: Response) => {
     const userId = (req as AuthenticatedRequest).user?.id;
-    const xml = this.service.exportAppointmentsXml(userId);
+    const xml = await this.service.exportAppointmentsXml(userId);
     res.header('Content-Type', 'application/xml');
     res.header(
       'Content-Disposition',

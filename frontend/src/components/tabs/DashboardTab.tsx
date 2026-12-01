@@ -27,6 +27,11 @@ interface DashboardTabProps {
   holidays?: HolidayItem[];
   onSelectAppointment: (appt: AppointmentDetailedView) => void;
   onSelectSlot: (dateIso: string, hourString: string) => void;
+  onRequestReschedule?: (
+    appt: AppointmentDetailedView,
+    targetDateIso: string,
+    targetHourString: string,
+  ) => void;
   onOpenNewAppointmentModal: () => void;
 }
 
@@ -41,6 +46,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   holidays = [],
   onSelectAppointment,
   onSelectSlot,
+  onRequestReschedule,
   onOpenNewAppointmentModal,
 }) => {
   const [statusFilter, setStatusFilter] = useState<AppointmentStatus | 'TODOS'>('TODOS');
@@ -109,6 +115,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           holidays={holidays}
           onSelectAppointment={onSelectAppointment}
           onSelectSlot={onSelectSlot}
+          onRequestReschedule={onRequestReschedule}
         />
       ) : filteredAppointments.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 border-dashed p-12 text-center shadow-sm">
@@ -137,7 +144,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               onClick={onOpenNewAppointmentModal}
               className="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold px-4 py-2 rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm shadow-emerald-500/20"
             >
-              <i className="ph ph-plus-circle text-base"></i> + Novo Agendamento
+              <i className="ph ph-plus-circle text-base"></i> Novo Agendamento
             </button>
           </div>
         </div>

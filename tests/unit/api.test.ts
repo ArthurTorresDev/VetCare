@@ -45,7 +45,7 @@ describe('Gestão de Agendamentos e Repositório Clínico', () => {
     const startTime = '2026-11-20T15:00:00.000Z';
     const endTime = calculateEndTime(startTime, services[0].durationMinutes);
 
-    const newAppt = repo.create({
+    const newAppt = await repo.create({
       id: 'apt-test-1',
       clientId: clientes[0].id,
       petId: pets[0].id,
@@ -64,7 +64,7 @@ describe('Gestão de Agendamentos e Repositório Clínico', () => {
     expect(newAppt.serviceName).toBe(services[0].name);
 
     // Atualiza status para CONFIRMADO
-    const updated = repo.updateStatus('apt-test-1', 'CONFIRMADO');
+    const updated = await repo.updateStatus('apt-test-1', 'CONFIRMADO');
     expect(updated?.status).toBe('CONFIRMADO');
   });
 });

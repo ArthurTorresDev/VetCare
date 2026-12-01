@@ -1,14 +1,94 @@
-import { ClinicService } from '@vetcare/shared';
+import crypto from 'node:crypto';
+import { ClinicService, ServiceCategory } from '@vetcare/shared';
 import { InMemoryStore } from '../models/in-memory.store.js';
+import { db } from '../database/db.js';
+import { initialServices } from '../seeds/data.seed.js';
+
+function mapDbRowToService(row: any): ClinicService {
+  return {
+    id: String(row.id),
+    userId: row.user_id ? String(row.user_id) : undefined,
+    name: row.name || '',
+    category: (row.category || 'CONSULTA') as ServiceCategory,
+    durationMinutes: Number(row.duration_minutes) || 30,
+    price: Number(row.price) || 0,
+    description: row.description || undefined,
+    colorHex: row.color_hex || '#0284c7',
+    isActive: row.is_active !== false,
+    requiredProfessional: row.required_professional || undefined,
+    requiredResource: row.required_resource || undefined,
+    instructions: row.instructions || undefined,
+  };
+}
 
 export class ServiceRepository {
   private store: InMemoryStore;
+  private seededDb = false;
 
   constructor(store: InMemoryStore = InMemoryStore.getInstance()) {
     this.store = store;
   }
 
-  findAll(onlyActive = false, userId?: string): ClinicService[] {
+  private async ensureDefaultServicesSeeded(): Promise<void> {
+    if (this.seededDb || !db.isAvailable()) return;
+    const countRes = await db.query<{ total: string }>(`SELECT COUNT(*)::text AS total FROM clinic_services`);
+    const total = Number(countRes.rows[0]?.total || 0);
+    if (total === 0) {
+      for (const srv of initialServices) {
+        await db.query(
+          `INSERT INTO clinic_services (
+             id, user_id, name, category, duration_minutes, price, description,
+             color_hex, is_active, required_professional, required_resource, instructions
+           ) VALUES ($1, NULL, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+           ON CONFLICT (id) DO NOTHING`,
+          [
+            srv.id,
+            srv.name,
+            srv.category,
+            srv.durationMinutes,
+            srv.price,
+            srv.description || null,
+            srv.colorHex || '#0284c7',
+            srv.isActive !== false,
+            srv.requiredProfessional || null,
+            srv.requiredResource || null,
+            srv.instructions || null,
+          ],
+        );
+      }
+    }
+    this.seededDb = true;
+  }
+
+  async findAll(onlyActive = false, userId?: string): Promise<ClinicService[]> {
+    if (db.isAvailable()) {
+      await this.ensureDefaultServicesSeeded();
+      let sql = `
+        SELECT id, user_id, name, category, duration_minutes, price, description,
+               color_hex, is_active, required_professional, required_resource, instructions
+        FROM clinic_services
+        WHERE 1=1
+      `;
+      const params: any[] = [];
+      if (userId) {
+        params.push(userId);
+        sql += ` AND (user_id = $${params.length} OR user_id IS NULL)`;
+      }
+      if (onlyActive) {
+        sql += ` AND is_active = TRUE`;
+      }
+      sql += ` ORDER BY created_at ASC, name ASC`;
+      const res = await db.query<any>(sql, params);
+      const services = res.rows.map(mapDbRowToService);
+
+      for (const srv of services) {
+        const idx = this.store.services.findIndex((s) => s.id === srv.id);
+        if (idx !== -1) this.store.services[idx] = srv;
+        else this.store.services.push(srv);
+      }
+      return services;
+    }
+
     let list = this.store.services;
     if (userId) {
       list = list.filter((s) => !s.userId || s.userId === userId);
@@ -19,15 +99,36 @@ export class ServiceRepository {
     return list;
   }
 
-  findById(id: string, userId?: string): ClinicService | undefined {
+  async findById(id: string, userId?: string): Promise<ClinicService | undefined> {
+    if (db.isAvailable()) {
+      await this.ensureDefaultServicesSeeded();
+      let sql = `
+        SELECT id, user_id, name, category, duration_minutes, price, description,
+               color_hex, is_active, required_professional, required_resource, instructions
+        FROM clinic_services
+        WHERE id = $1
+      `;
+      const params: any[] = [id];
+      if (userId) {
+        params.push(userId);
+        sql += ` AND (user_id = $2 OR user_id IS NULL)`;
+      }
+      sql += ` LIMIT 1`;
+      const res = await db.query<any>(sql, params);
+      if (res.rows[0]) {
+        return mapDbRowToService(res.rows[0]);
+      }
+      return undefined;
+    }
+
     return this.store.services.find(
       (s) => s.id === id && (!userId || !s.userId || s.userId === userId),
     );
   }
 
-  create(serviceData: Omit<ClinicService, 'id'>, userId?: string): ClinicService {
+  async create(serviceData: Omit<ClinicService, 'id'>, userId?: string): Promise<ClinicService> {
     const newService: ClinicService = {
-      id: `s_${Date.now()}`,
+      id: `s_${crypto.randomUUID().slice(0, 8)}`,
       userId,
       name: serviceData.name.trim(),
       category: serviceData.category,
@@ -40,11 +141,86 @@ export class ServiceRepository {
       requiredResource: serviceData.requiredResource?.trim(),
       instructions: serviceData.instructions?.trim(),
     };
+
+    if (db.isAvailable()) {
+      const res = await db.query<any>(
+        `INSERT INTO clinic_services (
+           id, user_id, name, category, duration_minutes, price, description,
+           color_hex, is_active, required_professional, required_resource, instructions
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         RETURNING id, user_id, name, category, duration_minutes, price, description,
+                   color_hex, is_active, required_professional, required_resource, instructions`,
+        [
+          newService.id,
+          userId || null,
+          newService.name,
+          newService.category,
+          newService.durationMinutes,
+          newService.price,
+          newService.description || null,
+          newService.colorHex,
+          newService.isActive,
+          newService.requiredProfessional || null,
+          newService.requiredResource || null,
+          newService.instructions || null,
+        ],
+      );
+      const saved = mapDbRowToService(res.rows[0]);
+      this.store.services.push(saved);
+      return saved;
+    }
+
     this.store.services.push(newService);
     return newService;
   }
 
-  update(id: string, updates: Partial<ClinicService>, userId?: string): ClinicService | undefined {
+  async update(
+    id: string,
+    updates: Partial<ClinicService>,
+    userId?: string,
+  ): Promise<ClinicService | undefined> {
+    if (db.isAvailable()) {
+      let sql = `
+        UPDATE clinic_services
+        SET name = COALESCE($2, name),
+            category = COALESCE($3, category),
+            duration_minutes = COALESCE($4, duration_minutes),
+            price = COALESCE($5, price),
+            description = COALESCE($6, description),
+            color_hex = COALESCE($7, color_hex),
+            is_active = COALESCE($8, is_active),
+            required_professional = COALESCE($9, required_professional),
+            required_resource = COALESCE($10, required_resource),
+            instructions = COALESCE($11, instructions)
+        WHERE id = $1
+      `;
+      const params: any[] = [
+        id,
+        updates.name ?? null,
+        updates.category ?? null,
+        updates.durationMinutes ?? null,
+        updates.price ?? null,
+        updates.description ?? null,
+        updates.colorHex ?? null,
+        updates.isActive ?? null,
+        updates.requiredProfessional ?? null,
+        updates.requiredResource ?? null,
+        updates.instructions ?? null,
+      ];
+      if (userId) {
+        params.push(userId);
+        sql += ` AND (user_id = $${params.length} OR user_id IS NULL)`;
+      }
+      sql += ` RETURNING id, user_id, name, category, duration_minutes, price, description,
+                         color_hex, is_active, required_professional, required_resource, instructions`;
+      const res = await db.query<any>(sql, params);
+      if (!res.rows[0]) return undefined;
+      const updated = mapDbRowToService(res.rows[0]);
+      const idx = this.store.services.findIndex((s) => s.id === id);
+      if (idx !== -1) this.store.services[idx] = updated;
+      return updated;
+    }
+
     const index = this.store.services.findIndex(
       (s) => s.id === id && (!userId || !s.userId || s.userId === userId),
     );
@@ -57,7 +233,19 @@ export class ServiceRepository {
     return this.store.services[index];
   }
 
-  delete(id: string, userId?: string): boolean {
+  async delete(id: string, userId?: string): Promise<boolean> {
+    if (db.isAvailable()) {
+      let sql = `DELETE FROM clinic_services WHERE id = $1`;
+      const params: any[] = [id];
+      if (userId) {
+        params.push(userId);
+        sql += ` AND (user_id = $2 OR user_id IS NULL)`;
+      }
+      const res = await db.query(sql, params);
+      this.store.services = this.store.services.filter((s) => s.id !== id);
+      return (res.rowCount ?? 0) > 0;
+    }
+
     const initialLen = this.store.services.length;
     this.store.services = this.store.services.filter(
       (s) => !(s.id === id && (!userId || !s.userId || s.userId === userId)),
@@ -65,4 +253,3 @@ export class ServiceRepository {
     return this.store.services.length < initialLen;
   }
 }
-

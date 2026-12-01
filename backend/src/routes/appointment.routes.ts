@@ -1,8 +1,11 @@
 import { Router } from 'express';
 import { AppointmentController } from '../controllers/appointment.controller.js';
+import { optionalAuthenticateToken } from '../middleware/auth.middleware.js';
 
 const router = Router();
 const controller = new AppointmentController();
+
+router.use(optionalAuthenticateToken);
 
 router.get('/appointments/stats/kpi', controller.getKPIStats);
 router.get('/appointments/export/xml', controller.exportXml);

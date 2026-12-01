@@ -185,7 +185,7 @@ class DatabaseConnection {
 
       CREATE TABLE IF NOT EXISTS appointments (
         id VARCHAR(64) PRIMARY KEY,
-        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        user_id UUID REFERENCES users(id) ON DELETE CASCADE,
         client_id VARCHAR(64) NOT NULL,
         pet_id VARCHAR(64) NOT NULL,
         service_id VARCHAR(64) NOT NULL,
@@ -194,6 +194,7 @@ class DatabaseConnection {
         end_time TIMESTAMPTZ NOT NULL,
         status VARCHAR(40) NOT NULL DEFAULT 'AGENDADO',
         notes TEXT,
+        google_sync_status VARCHAR(30) DEFAULT 'SYNCED',
         created_by_user VARCHAR(150),
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -201,7 +202,7 @@ class DatabaseConnection {
 
       CREATE TABLE IF NOT EXISTS clinic_services (
         id VARCHAR(64) PRIMARY KEY,
-        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        user_id UUID REFERENCES users(id) ON DELETE CASCADE,
         name VARCHAR(150) NOT NULL,
         category VARCHAR(50) NOT NULL,
         duration_minutes INTEGER NOT NULL DEFAULT 30,
@@ -239,6 +240,11 @@ class DatabaseConnection {
       ALTER TABLE veterinario ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id) ON DELETE CASCADE;
       ALTER TABLE atendente ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id) ON DELETE CASCADE;
       ALTER TABLE atendimento ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id) ON DELETE CASCADE;
+      ALTER TABLE atendimento ADD COLUMN IF NOT EXISTS appointment_id VARCHAR(64);
+
+      ALTER TABLE appointments ALTER COLUMN user_id DROP NOT NULL;
+      ALTER TABLE appointments ADD COLUMN IF NOT EXISTS google_sync_status VARCHAR(30) DEFAULT 'SYNCED';
+      ALTER TABLE clinic_services ALTER COLUMN user_id DROP NOT NULL;
 
       -- Migração idempotente: coluna de foto de perfil em base64
       ALTER TABLE atendente ADD COLUMN IF NOT EXISTS foto_perfil TEXT;
@@ -256,6 +262,7 @@ class DatabaseConnection {
       CREATE INDEX IF NOT EXISTS idx_veterinario_user_id ON veterinario(user_id);
       CREATE INDEX IF NOT EXISTS idx_atendente_user_id ON atendente(user_id);
       CREATE INDEX IF NOT EXISTS idx_atendimento_user_id ON atendimento(user_id);
+      CREATE INDEX IF NOT EXISTS idx_atendimento_appointment_id ON atendimento(appointment_id);
       CREATE INDEX IF NOT EXISTS idx_appointments_user_id ON appointments(user_id);
       CREATE INDEX IF NOT EXISTS idx_clinic_services_user_id ON clinic_services(user_id);
       CREATE INDEX IF NOT EXISTS idx_users_email ON users(LOWER(email));
