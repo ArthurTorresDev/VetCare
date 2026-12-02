@@ -1,4 +1,4 @@
-﻿# 🐾 VetCare (VetCare)
+﻿# 🐾 VetCare
 
 ![VetCare Banner](./docs/Banner.png)
 

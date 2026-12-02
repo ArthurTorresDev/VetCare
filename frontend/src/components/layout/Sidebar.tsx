@@ -74,15 +74,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="px-4">
         <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-center gap-3">
           <span className="w-2.5 h-2.5 rounded-full shrink-0 bg-emerald-400"></span>
-
-          <div className="sidebar-text leading-tight">
-            <p className="text-xs font-semibold text-slate-200">
-              Brasil API
-            </p>
-            <p className="text-[10px] text-slate-400 truncate max-w-[140px]">
-              Feriados Ativos
-            </p>
-          </div>
         </div>
       </div>
     </aside>

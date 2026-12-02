@@ -77,7 +77,7 @@ export function useScheduleForm(
           }
         }
       } catch (err) {
-        console.error('[checkDateAvailability/Conflict Error]', err);
+        console.warn('[checkDateAvailability/Conflict Warning]', err);
       } finally {
         if (isMounted) setCheckingDate(false);
       }

@@ -283,7 +283,7 @@ export class HolidayService {
     // 1. Alerta de Feriado Nacional
     if (holiday) {
       warnings.push(
-        `Atenção: ${dStr}/${mStr}/${year} é Feriado Nacional (${holiday.name}). A VetCare pode não ter expediente ou operar em escala de plantão/emergência.`
+        `Atenção: ${dStr}/${mStr}/${year} é Feriado ( ${holiday.name} ). Sua clínica pode não ter expediente ou operar em escala de plantão/emergência.`
       );
     }
 

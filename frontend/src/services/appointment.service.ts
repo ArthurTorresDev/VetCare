@@ -45,9 +45,13 @@ export async function checkScheduleConflict(
   });
   if (ignoreAppointmentId) params.append('ignoreAppointmentId', ignoreAppointmentId);
 
-  const res = await apiFetch(`${API_URL}/appointments/check-conflict?${params.toString()}`);
-  if (!res.ok) return { hasConflict: false };
-  return res.json();
+  try {
+    const res = await apiFetch(`${API_URL}/appointments/check-conflict?${params.toString()}`);
+    if (!res.ok) return { hasConflict: false };
+    return await res.json();
+  } catch {
+    return { hasConflict: false };
+  }
 }
 
 export async function createAppointment(
