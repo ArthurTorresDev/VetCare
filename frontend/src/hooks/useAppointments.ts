@@ -57,15 +57,22 @@ export function useAppointments(initialAppointments: AppointmentDetailedView[] =
 
   const cancel = useCallback(
     async (id: string) => {
-      if (!confirm('Deseja realmente cancelar este agendamento?')) return;
-      try {
-        const res = await appointmentService.deleteAppointment(id);
-        setAppointments((prev) => prev.map((a) => (a.id === id ? res.appointment : a)));
-        if (selectedAppointment?.id === id) {
-          setSelectedAppointment(null);
-        }
-      } catch (err: any) {
-        alert(err.message || 'Erro ao cancelar agendamento');
+      const updated = await appointmentService.updateAppointmentStatus(id, 'CANCELADO');
+      setAppointments((prev) => prev.map((a) => (a.id === id ? updated : a)));
+      if (selectedAppointment?.id === id) {
+        setSelectedAppointment(updated);
+      }
+      return updated;
+    },
+    [selectedAppointment],
+  );
+
+  const remove = useCallback(
+    async (id: string) => {
+      await appointmentService.deleteAppointment(id);
+      setAppointments((prev) => prev.filter((a) => a.id !== id));
+      if (selectedAppointment?.id === id) {
+        setSelectedAppointment(null);
       }
     },
     [selectedAppointment],
@@ -108,6 +115,7 @@ export function useAppointments(initialAppointments: AppointmentDetailedView[] =
     changeStatus,
     reschedule,
     cancel,
+    remove,
     getFilteredAppointments,
   };
 }

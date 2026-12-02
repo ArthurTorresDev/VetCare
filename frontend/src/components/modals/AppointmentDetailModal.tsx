@@ -16,6 +16,7 @@ interface AppointmentDetailModalProps {
   onEdit?: (appointment: AppointmentDetailedView) => void;
   onUpdateStatus: (id: string, newStatus: AppointmentStatus) => Promise<any>;
   onCancel: (id: string) => void;
+  onDelete?: (id: string) => void;
 }
 
 export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
@@ -24,6 +25,7 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
   onEdit,
   onUpdateStatus,
   onCancel,
+  onDelete,
 }) => {
   if (!appointment) return null;
 
@@ -173,9 +175,21 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
           {appointment.status !== 'CANCELADO' && appointment.status !== 'CONCLUIDO' && (
             <button
               onClick={() => onCancel(appointment.id)}
-              className="border border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold text-xs px-3.5 py-2 rounded-lg cursor-pointer transition-colors"
+              className="border border-amber-300 text-amber-700 hover:bg-amber-50 font-semibold text-xs px-3.5 py-2 rounded-lg cursor-pointer transition-colors inline-flex items-center gap-1.5"
             >
+              <i className="ph ph-x-circle text-sm"></i>
               Cancelar Consulta
+            </button>
+          )}
+
+          {onDelete && (
+            <button
+              onClick={() => onDelete(appointment.id)}
+              className="border border-rose-200 bg-rose-50/70 text-rose-600 hover:bg-rose-600 hover:text-white font-semibold text-xs px-3.5 py-2 rounded-lg cursor-pointer transition-colors inline-flex items-center gap-1.5"
+              title="Excluir permanentemente do sistema e do banco de dados"
+            >
+              <i className="ph ph-trash text-sm"></i>
+              Excluir
             </button>
           )}
         </div>

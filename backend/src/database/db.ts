@@ -226,6 +226,29 @@ class DatabaseConnection {
         CONSTRAINT uk_feriado_ano_data UNIQUE (ano, data_feriado)
       );
 
+      CREATE TABLE IF NOT EXISTS audit_logs (
+        id VARCHAR(64) PRIMARY KEY,
+        user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+        timestamp TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        action VARCHAR(40) NOT NULL,
+        target_id VARCHAR(64) NOT NULL,
+        target_type VARCHAR(40) NOT NULL,
+        actor_user VARCHAR(150) NOT NULL,
+        details TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS email_notifications (
+        id VARCHAR(64) PRIMARY KEY,
+        appointment_id VARCHAR(64) NOT NULL,
+        type VARCHAR(40) NOT NULL,
+        recipient_email VARCHAR(255) NOT NULL,
+        recipient_name VARCHAR(150) NOT NULL,
+        subject VARCHAR(255) NOT NULL,
+        body TEXT NOT NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'SENT',
+        sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
       -- Migração idempotente para adicionar user_id e colunas caso as tabelas já existam
       ALTER TABLE cliente ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id) ON DELETE CASCADE;
       ALTER TABLE cliente ADD COLUMN IF NOT EXISTS email VARCHAR(150);
@@ -264,6 +287,11 @@ class DatabaseConnection {
       CREATE INDEX IF NOT EXISTS idx_atendimento_user_id ON atendimento(user_id);
       CREATE INDEX IF NOT EXISTS idx_atendimento_appointment_id ON atendimento(appointment_id);
       CREATE INDEX IF NOT EXISTS idx_appointments_user_id ON appointments(user_id);
+      CREATE INDEX IF NOT EXISTS idx_appointments_start_time ON appointments(start_time);
+      CREATE INDEX IF NOT EXISTS idx_appointments_status ON appointments(status);
+      CREATE INDEX IF NOT EXISTS idx_atendimento_data_hora ON atendimento(data_hora);
+      CREATE INDEX IF NOT EXISTS idx_audit_logs_timestamp ON audit_logs(timestamp DESC);
+      CREATE INDEX IF NOT EXISTS idx_email_notifications_sent_at ON email_notifications(sent_at DESC);
       CREATE INDEX IF NOT EXISTS idx_clinic_services_user_id ON clinic_services(user_id);
       CREATE INDEX IF NOT EXISTS idx_users_email ON users(LOWER(email));
       CREATE INDEX IF NOT EXISTS idx_feriado_ano ON feriado_nacional(ano);

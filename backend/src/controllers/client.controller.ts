@@ -62,6 +62,22 @@ export class ClientController {
         return res.status(400).json({ error: 'Nome e telefone são obrigatórios.' });
       }
 
+      const phoneDigits = String(phone).replace(/\D/g, '');
+      if (phoneDigits.length !== 10 && phoneDigits.length !== 11) {
+        return res.status(400).json({
+          error: 'Informe um telefone válido com DDD (10 ou 11 dígitos).',
+        });
+      }
+
+      if (cpf && String(cpf).trim()) {
+        const cpfDigits = String(cpf).replace(/\D/g, '');
+        if (cpfDigits.length !== 11) {
+          return res.status(400).json({
+            error: 'O CPF deve conter exatamente 11 dígitos.',
+          });
+        }
+      }
+
       const created = await this.clientRepo.create(
         { name, phone, email: email || '', cpf, whatsapp, endereco },
         userId,
@@ -85,6 +101,25 @@ export class ClientController {
     try {
       const userId = (req as AuthenticatedRequest).user?.id;
       const id = String(req.params.id);
+
+      if (req.body.phone !== undefined) {
+        const phoneDigits = String(req.body.phone).replace(/\D/g, '');
+        if (phoneDigits.length !== 10 && phoneDigits.length !== 11) {
+          return res.status(400).json({
+            error: 'Informe um telefone válido com DDD (10 ou 11 dígitos).',
+          });
+        }
+      }
+
+      if (req.body.cpf !== undefined && String(req.body.cpf).trim()) {
+        const cpfDigits = String(req.body.cpf).replace(/\D/g, '');
+        if (cpfDigits.length !== 11) {
+          return res.status(400).json({
+            error: 'O CPF deve conter exatamente 11 dígitos.',
+          });
+        }
+      }
+
       const updated = await this.clientRepo.update(id, req.body, userId);
       if (!updated) {
         return res.status(404).json({ error: 'Cliente tutor não encontrado.' });

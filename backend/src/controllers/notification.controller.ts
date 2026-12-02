@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import { NextFunction, Request, Response } from 'express';
 import { NotificationRepository } from '../repositories/notification.repository.js';
 
 export class NotificationController {
@@ -8,7 +8,12 @@ export class NotificationController {
     this.repo = repo;
   }
 
-  list = (_req: Request, res: Response) => {
-    res.json(this.repo.findAll());
+  list = async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const notifications = await this.repo.findAll();
+      res.json(notifications);
+    } catch (err) {
+      next(err);
+    }
   };
 }

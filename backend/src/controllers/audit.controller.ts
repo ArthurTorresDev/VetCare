@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import { NextFunction, Request, Response } from 'express';
 import { AuditRepository } from '../repositories/audit.repository.js';
 
 export class AuditController {
@@ -8,7 +8,12 @@ export class AuditController {
     this.auditRepo = auditRepo;
   }
 
-  list = (_req: Request, res: Response) => {
-    res.json(this.auditRepo.findAll());
+  list = async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const logs = await this.auditRepo.findAll();
+      res.json(logs);
+    } catch (err) {
+      next(err);
+    }
   };
 }

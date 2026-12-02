@@ -104,13 +104,13 @@ export async function updateAppointmentStatus(
 
 export async function deleteAppointment(
   id: string,
-): Promise<{ message: string; appointment: AppointmentDetailedView }> {
+): Promise<{ message: string; id: string }> {
   const res = await apiFetch(`${API_URL}/appointments/${id}`, {
     method: 'DELETE',
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data.error || 'Falha ao cancelar agendamento');
+    throw new Error(data.error || 'Falha ao excluir agendamento');
   }
   return res.json();
 }

@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import { NextFunction, Request, Response } from 'express';
 import { SchedulingService } from '../services/scheduling.service.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 
@@ -9,52 +9,68 @@ export class AppointmentController {
     this.service = service;
   }
 
-  list = async (req: Request, res: Response) => {
-    const userId = (req as AuthenticatedRequest).user?.id;
-    const { status, date, serviceId, clientId, petId } = req.query;
-    const list = await this.service.listAppointments(
-      {
-        status: typeof status === 'string' ? status : undefined,
-        date: typeof date === 'string' ? date : undefined,
-        serviceId: typeof serviceId === 'string' ? serviceId : undefined,
-        clientId: typeof clientId === 'string' ? clientId : undefined,
-        petId: typeof petId === 'string' ? petId : undefined,
-      },
-      userId,
-    );
-    res.json(list);
-  };
-
-  getById = async (req: Request, res: Response) => {
-    const userId = (req as AuthenticatedRequest).user?.id;
-    const id = String(req.params.id);
-    const appt = await this.service.getAppointmentById(id, userId);
-    if (!appt) {
-      return res.status(404).json({ error: 'Agendamento não encontrado.' });
+  list = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const userId = (req as AuthenticatedRequest).user?.id;
+      const { status, date, serviceId, clientId, petId } = req.query;
+      const list = await this.service.listAppointments(
+        {
+          status: typeof status === 'string' ? status : undefined,
+          date: typeof date === 'string' ? date : undefined,
+          serviceId: typeof serviceId === 'string' ? serviceId : undefined,
+          clientId: typeof clientId === 'string' ? clientId : undefined,
+          petId: typeof petId === 'string' ? petId : undefined,
+        },
+        userId,
+      );
+      res.json(list);
+    } catch (err) {
+      next(err);
     }
-    res.json(appt);
   };
 
-  getKPIStats = async (req: Request, res: Response) => {
-    const userId = (req as AuthenticatedRequest).user?.id;
-    const stats = await this.service.getKPIStats(userId);
-    res.json(stats);
-  };
-
-  checkConflict = async (req: Request, res: Response) => {
-    const userId = (req as AuthenticatedRequest).user?.id;
-    const { startTime, durationMinutes, ignoreAppointmentId } = req.query;
-    if (!startTime) {
-      return res.status(400).json({ error: 'startTime é obrigatório para checar conflitos.' });
+  getById = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const userId = (req as AuthenticatedRequest).user?.id;
+      const id = String(req.params.id);
+      const appt = await this.service.getAppointmentById(id, userId);
+      if (!appt) {
+        return res.status(404).json({ error: 'Agendamento não encontrado.' });
+      }
+      res.json(appt);
+    } catch (err) {
+      next(err);
     }
-    const duration = Number(durationMinutes) || 30;
-    const result = await this.service.checkConflict(
-      String(startTime),
-      duration,
-      ignoreAppointmentId ? String(ignoreAppointmentId) : undefined,
-      userId,
-    );
-    res.json(result);
+  };
+
+  getKPIStats = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const userId = (req as AuthenticatedRequest).user?.id;
+      const stats = await this.service.getKPIStats(userId);
+      res.json(stats);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  checkConflict = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const userId = (req as AuthenticatedRequest).user?.id;
+      const { startTime, durationMinutes, ignoreAppointmentId } = req.query;
+      if (!startTime) {
+        return res.status(400).json({ error: 'startTime é obrigatório para checar conflitos.' });
+      }
+      const duration = Number(durationMinutes) || 30;
+      const result = await this.service.checkConflict(
+        String(startTime),
+        duration,
+        ignoreAppointmentId ? String(ignoreAppointmentId) : undefined,
+        userId,
+      );
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
   };
 
   create = async (req: Request, res: Response) => {
@@ -125,22 +141,26 @@ export class AppointmentController {
     const userId = (req as AuthenticatedRequest).user?.id;
     const id = String(req.params.id);
     try {
-      const cancelled = await this.service.cancelAppointment(id, undefined, userId);
-      res.json({ message: 'Agendamento cancelado com sucesso.', appointment: cancelled });
+      await this.service.deleteAppointment(id, undefined, userId);
+      res.json({ message: 'Agendamento excluído permanentemente com sucesso.', id });
     } catch (err: any) {
       const statusCode = err.statusCode || 500;
       res.status(statusCode).json({ error: err.message });
     }
   };
 
-  exportXml = async (req: Request, res: Response) => {
-    const userId = (req as AuthenticatedRequest).user?.id;
-    const xml = await this.service.exportAppointmentsXml(userId);
-    res.header('Content-Type', 'application/xml');
-    res.header(
-      'Content-Disposition',
-      'attachment; filename="relatorio_agendamentos_vetcare.xml"',
-    );
-    res.send(xml);
+  exportXml = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const userId = (req as AuthenticatedRequest).user?.id;
+      const xml = await this.service.exportAppointmentsXml(userId);
+      res.header('Content-Type', 'application/xml');
+      res.header(
+        'Content-Disposition',
+        'attachment; filename="relatorio_agendamentos_vetcare.xml"',
+      );
+      res.send(xml);
+    } catch (err) {
+      next(err);
+    }
   };
 }

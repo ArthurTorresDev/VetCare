@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { HashService } from '../../backend/src/services/hash.service.js';
 import { TokenService, TokenBlacklistStore } from '../../backend/src/services/token.service.js';
 import { InMemoryUserRepository } from '../../backend/src/repositories/in-memory-user.repository.js';
@@ -207,7 +207,7 @@ describe('Sistema de Autenticação e Gerenciamento de Usuários (MVC & RESTful)
       expect((result.user as any).passwordHash).toBeUndefined();
 
       // Checar se foi registrado na auditoria
-      const logs = auditRepo.findAll();
+      const logs = await auditRepo.findAll();
       expect(logs.some((l) => l.action === 'REGISTER')).toBe(true);
     });
 
@@ -271,7 +271,7 @@ describe('Sistema de Autenticação e Gerenciamento de Usuários (MVC & RESTful)
       expect(result.user.lastLoginAt).toBeDefined();
       expect((result.user as any).passwordHash).toBeUndefined();
 
-      const logs = auditRepo.findAll();
+      const logs = await auditRepo.findAll();
       expect(logs.some((l) => l.action === 'LOGIN')).toBe(true);
     });
 

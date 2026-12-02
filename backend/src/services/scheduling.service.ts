@@ -114,6 +114,12 @@ export class SchedulingService {
       );
     }
 
+    if (isNaN(new Date(dto.startTime).getTime())) {
+      const err: any = new Error('Data/horário de início inválido.');
+      err.statusCode = 400;
+      throw err;
+    }
+
     const service = await this.serviceRepo.findById(dto.serviceId, userId);
     if (!service) {
       throw new Error('Serviço clínico não encontrado.');
@@ -130,6 +136,11 @@ export class SchedulingService {
     }
 
     const duration = dto.durationMinutes || service.durationMinutes;
+    if (!Number.isFinite(duration) || duration <= 0 || duration > 480) {
+      const err: any = new Error('A duração do atendimento deve estar entre 1 e 480 minutos.');
+      err.statusCode = 400;
+      throw err;
+    }
     const endTime = calculateEndTime(dto.startTime, duration);
 
     // 1. Verificação de conflitos de horário com aviso INFORMATIVO (não bloqueante)
@@ -253,6 +264,15 @@ export class SchedulingService {
       details: `Agendamento ${id} alterado. Início: ${formatDateBR(startTime)} às ${formatTimeBR(startTime)}`,
     });
 
+    if (dto.startTime && updated.clientEmail && updated.clientEmail !== '-') {
+      this.notificationService.sendUpdate(
+        id,
+        updated.clientEmail,
+        updated.clientName,
+        `Pet: ${updated.petName}\nServiço: ${updated.serviceName}\nNovo horário: ${formatDateBR(startTime)} às ${formatTimeBR(startTime)}\nVeterinário: ${updated.veterinarianName}`,
+      );
+    }
+
     return {
       appointment: updated,
       warning,
@@ -270,6 +290,23 @@ export class SchedulingService {
     if (!existing) {
       const err: any = new Error('Agendamento não encontrado.');
       err.statusCode = 404;
+      throw err;
+    }
+
+    if (existing.status === 'CONCLUIDO' && newStatus !== 'CONCLUIDO') {
+      const err: any = new Error('Atendimento já concluído não pode ter a situação alterada.');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    if (
+      existing.status === 'CANCELADO' &&
+      (newStatus === 'EM_ATENDIMENTO' || newStatus === 'CONCLUIDO')
+    ) {
+      const err: any = new Error(
+        'Não é possível iniciar ou concluir um agendamento cancelado. Reagende-o primeiro.',
+      );
+      err.statusCode = 400;
       throw err;
     }
 
@@ -314,6 +351,34 @@ export class SchedulingService {
     userId?: string,
   ): Promise<AppointmentDetailedView> {
     return await this.updateAppointmentStatus(id, 'CANCELADO', user, userId);
+  }
+
+  async deleteAppointment(
+    id: string,
+    user = 'Recepção (VetCare)',
+    userId?: string,
+  ): Promise<{ id: string }> {
+    const existing = await this.appointmentRepo.findDetailedById(id, userId);
+    if (!existing) {
+      const err: any = new Error('Agendamento não encontrado.');
+      err.statusCode = 404;
+      throw err;
+    }
+
+    const deleted = await this.appointmentRepo.delete(id, userId);
+    if (!deleted) {
+      throw new Error('Falha ao excluir agendamento.');
+    }
+
+    this.auditRepo.log({
+      action: 'CANCEL',
+      targetId: id,
+      targetType: 'APPOINTMENT',
+      user,
+      details: `Agendamento de ${existing.petName} (${formatDateBR(existing.startTime)} às ${formatTimeBR(existing.startTime)}) excluído permanentemente.`,
+    });
+
+    return { id };
   }
 
   async exportAppointmentsXml(userId?: string): Promise<string> {

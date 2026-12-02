@@ -44,6 +44,7 @@ import {
   PendingReschedule,
 } from './modals/RescheduleConfirmModal';
 import { ToastContainer, ToastMessage } from './ui/Toast';
+import { ConfirmDialog } from './ui/ConfirmDialog';
 
 export default function VetCareDashboard() {
   const [activeTab, setActiveTab] = useState<TabType>('DASHBOARD');
@@ -55,6 +56,11 @@ export default function VetCareDashboard() {
   const [editingService, setEditingService] = useState<ClinicService | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
   const [pendingReschedule, setPendingReschedule] = useState<PendingReschedule | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{
+    type: 'cancel' | 'delete';
+    appointmentId: string;
+    petName: string;
+  } | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const addToast = useCallback((toast: Omit<ToastMessage, 'id'>) => {
@@ -74,6 +80,7 @@ export default function VetCareDashboard() {
     changeStatus,
     reschedule,
     cancel,
+    remove,
     getFilteredAppointments,
   } = useAppointments();
 
@@ -281,9 +288,19 @@ export default function VetCareDashboard() {
           await changeStatus(id, status);
           loadData();
         }}
-        onCancel={async (id) => {
-          await cancel(id);
-          loadData();
+        onCancel={(id) => {
+          setConfirmAction({
+            type: 'cancel',
+            appointmentId: id,
+            petName: selectedAppointment?.petName || 'este pet',
+          });
+        }}
+        onDelete={(id) => {
+          setConfirmAction({
+            type: 'delete',
+            appointmentId: id,
+            petName: selectedAppointment?.petName || 'este pet',
+          });
         }}
       />
 
@@ -421,6 +438,58 @@ export default function VetCareDashboard() {
               ? `${targetInfo.appointment.petName} remarcado para ${formatDateBR(newStartTimeIso)} às ${targetInfo.targetHour}.`
               : 'Horário atualizado com sucesso.',
           });
+        }}
+      />
+
+      {/* Diálogo de Confirmação: Cancelar ou Excluir Agendamento */}
+      <ConfirmDialog
+        isOpen={Boolean(confirmAction)}
+        title={
+          confirmAction?.type === 'delete'
+            ? 'Excluir Agendamento'
+            : 'Cancelar Consulta'
+        }
+        message={
+          confirmAction?.type === 'delete'
+            ? `Tem certeza que deseja excluir permanentemente o agendamento de ${confirmAction.petName}? Esta ação remove o registro de tudo, inclusive do banco de dados.`
+            : `Deseja cancelar a consulta de ${confirmAction?.petName}? Ela continuará visível na grade com o status Cancelado.`
+        }
+        confirmLabel={
+          confirmAction?.type === 'delete'
+            ? 'Sim, Excluir'
+            : 'Sim, Cancelar'
+        }
+        cancelLabel="Voltar"
+        isDestructive={confirmAction?.type === 'delete'}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={async () => {
+          if (!confirmAction) return;
+          const action = confirmAction;
+          setConfirmAction(null);
+          try {
+            if (action.type === 'cancel') {
+              await cancel(action.appointmentId);
+              addToast({
+                type: 'warning',
+                title: 'Consulta cancelada',
+                message: `O agendamento de ${action.petName} foi marcado como Cancelado e mantido na grade.`,
+              });
+            } else {
+              await remove(action.appointmentId);
+              addToast({
+                type: 'success',
+                title: 'Agendamento excluído',
+                message: `O agendamento de ${action.petName} foi removido permanentemente do sistema e do banco.`,
+              });
+            }
+            loadData();
+          } catch (err: any) {
+            addToast({
+              type: 'error',
+              title: 'Erro na operação',
+              message: err?.message || 'Não foi possível concluir a ação.',
+            });
+          }
         }}
       />
 

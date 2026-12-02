@@ -75,7 +75,7 @@ export class NotificationService {
     });
   }
 
-  getAll(): EmailNotification[] {
+  async getAll(): Promise<EmailNotification[]> {
     return this.repo.findAll();
   }
 }

@@ -177,12 +177,12 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                   onRequestReschedule(dropped, dateIso, origHour);
                 }}
                 className={`min-h-[126px] border-b border-r border-slate-100 p-2 transition-all cursor-pointer flex flex-col gap-1.5 group ${isDragOver && !isOriginDay
-                    ? 'bg-emerald-50/90 ring-2 ring-inset ring-emerald-500'
-                    : holiday
-                      ? 'bg-amber-50/40 hover:bg-amber-50/80'
-                      : isToday
-                        ? 'bg-emerald-50/30 hover:bg-emerald-50/60'
-                        : 'bg-white hover:bg-slate-50/80'
+                  ? 'bg-emerald-50/90 ring-2 ring-inset ring-emerald-500'
+                  : holiday
+                    ? 'bg-amber-50/40 hover:bg-amber-50/80'
+                    : isToday
+                      ? 'bg-emerald-50/30 hover:bg-emerald-50/60'
+                      : 'bg-white hover:bg-slate-50/80'
                   }`}
                 title={
                   holiday
@@ -194,8 +194,8 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                 <div className="flex items-center justify-between gap-1">
                   <span
                     className={`inline-flex items-center justify-center text-xs font-bold ${isToday
-                        ? 'bg-emerald-500 text-white w-6 h-6 rounded-full shadow-sm shadow-emerald-500/30'
-                        : 'text-slate-700 px-1'
+                      ? 'bg-emerald-500 text-white w-6 h-6 rounded-full shadow-sm shadow-emerald-500/30'
+                      : 'text-slate-700 px-1'
                       }`}
                   >
                     {d.getDate()}
@@ -233,6 +233,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                 <div className="flex flex-col gap-1">
                   {dayAppts.map((a) => {
                     const style = getServiceStyleClass(a.serviceCategory);
+                    const isCancelled = a.status === 'CANCELADO';
                     const isDraggable = canDragAppointment(a);
                     const isBeingDragged = draggedAppointment?.id === a.id;
 
@@ -256,21 +257,29 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                           setSelectedDate(dateIso);
                           onSelectAppointment(a);
                         }}
-                        title={`${formatTimeBR(a.startTime)} • ${a.petName} (${a.serviceName}) - Tutor: ${a.clientName}`}
-                        className={`rounded-lg px-2 py-1.5 text-[11px] border-l-4 border ${style.bannerBg} shadow-xs hover:shadow-md transition-all ${isDraggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+                        title={`${formatTimeBR(a.startTime)} • ${a.petName} (${a.serviceName}) - Tutor: ${a.clientName}${isCancelled ? ' [CANCELADO]' : ''}`}
+                        className={`rounded-lg px-2 py-1.5 text-[11px] border-l-4 border ${isCancelled
+                            ? 'bg-rose-50/70 border-rose-200 border-l-rose-400 text-rose-800 opacity-75'
+                            : style.bannerBg
+                          } shadow-xs hover:shadow-md transition-all ${isDraggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
                           } ${isBeingDragged ? 'opacity-45 scale-[0.98]' : ''}`}
                       >
                         <div className="flex items-center justify-between gap-1 font-bold">
                           <span className="flex items-center gap-1 min-w-0">
                             <i className={`ph-fill ${getPetIcon(a.petSpecies)} text-[11px] shrink-0`}></i>
-                            <span className="truncate">{a.petName}</span>
+                            <span className={`truncate ${isCancelled ? 'line-through' : ''}`}>{a.petName}</span>
                           </span>
                           <span className="text-[10px] font-extrabold shrink-0 opacity-90">
                             {formatTimeBR(a.startTime)}
                           </span>
                         </div>
-                        <div className="text-[10px] truncate opacity-85 font-medium">
-                          {a.serviceName}
+                        <div className="text-[10px] truncate opacity-85 font-medium flex items-center justify-between gap-1">
+                          <span className="truncate">{a.serviceName}</span>
+                          {isCancelled && (
+                            <span className="text-[9px] font-bold uppercase text-rose-600 shrink-0">
+                              Cancelado
+                            </span>
+                          )}
                         </div>
                       </div>
                     );
@@ -324,10 +333,10 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                 }
               }}
               className={`py-3 px-3 border-r border-slate-200 last:border-r-0 relative transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500 ${holiday
-                  ? 'bg-amber-100/40 hover:bg-amber-100/60'
-                  : isToday
-                    ? 'bg-emerald-500/10'
-                    : ''
+                ? 'bg-amber-100/40 hover:bg-amber-100/60'
+                : isToday
+                  ? 'bg-emerald-500/10'
+                  : ''
                 }`}
               title={holiday ? `Feriado Nacional: ${holiday.name}` : undefined}
             >
@@ -336,8 +345,8 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                   <div className="flex items-center gap-3">
                     <span
                       className={`inline-flex items-center justify-center text-base font-bold w-10 h-10 rounded-full shrink-0 ${isToday
-                          ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/30'
-                          : 'bg-slate-200 text-slate-700'
+                        ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/30'
+                        : 'bg-slate-200 text-slate-700'
                         }`}
                     >
                       {d.getDate()}
@@ -379,8 +388,8 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                   {periodFilter !== 'ANO' && (
                     <span
                       className={`inline-block mt-0.5 text-sm font-bold ${isToday
-                          ? 'bg-emerald-500 text-white w-7 h-7 leading-7 rounded-full'
-                          : 'text-slate-800'
+                        ? 'bg-emerald-500 text-white w-7 h-7 leading-7 rounded-full'
+                        : 'text-slate-800'
                         }`}
                     >
                       {d.getDate()}
@@ -469,10 +478,10 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                       onRequestReschedule(dropped, dateIso, hour);
                     }}
                     className={`border-r border-slate-100 last:border-r-0 p-2 transition-all cursor-pointer relative group ${isDragOver && !isOriginSlot
-                        ? 'bg-emerald-50/90 ring-2 ring-inset ring-emerald-500/80'
-                        : holiday
-                          ? 'bg-amber-50/30 hover:bg-amber-100/50'
-                          : 'hover:bg-emerald-50/40'
+                      ? 'bg-emerald-50/90 ring-2 ring-inset ring-emerald-500/80'
+                      : holiday
+                        ? 'bg-amber-50/30 hover:bg-amber-100/50'
+                        : 'hover:bg-emerald-50/40'
                       }`}
                     title={
                       holiday
@@ -498,6 +507,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                     {cellAppts.map((a) => {
                       const style = getServiceStyleClass(a.serviceCategory);
                       const statusCfg = APPOINTMENT_STATUS_CONFIG[a.status];
+                      const isCancelled = a.status === 'CANCELADO';
                       const isDraggable = canDragAppointment(a);
                       const isBeingDragged = draggedAppointment?.id === a.id;
 
@@ -524,10 +534,15 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                           title={
                             isDraggable
                               ? 'Clique para detalhes ou arraste para outro dia/horário'
-                              : undefined
+                              : isCancelled
+                                ? 'Agendamento cancelado — clique para detalhes ou exclusão'
+                                : undefined
                           }
                           className={`rounded-xl ${isDayView ? 'p-3.5' : 'p-2.5'
-                            } text-xs border border-l-4 ${style.bannerBg} shadow-xs hover:shadow-md transition-all mb-1.5 ${isDraggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+                            } text-xs border border-l-4 ${isCancelled
+                              ? 'bg-rose-50/70 border-rose-200 border-l-rose-400 text-rose-800 opacity-75'
+                              : style.bannerBg
+                            } shadow-xs hover:shadow-md transition-all mb-1.5 ${isDraggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
                             } ${isBeingDragged ? 'opacity-45 scale-[0.98]' : ''}`}
                         >
                           {isDayView ? (
@@ -544,7 +559,9 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                                 </div>
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="font-bold text-sm truncate">{a.petName}</span>
+                                    <span className={`font-bold text-sm truncate ${isCancelled ? 'line-through' : ''}`}>
+                                      {a.petName}
+                                    </span>
                                     <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/75">
                                       {a.serviceName}
                                     </span>
@@ -583,14 +600,19 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                                     ></i>
                                   )}
                                   <i className={`ph-fill ${getPetIcon(a.petSpecies)} text-[11px] shrink-0`}></i>
-                                  <span className="truncate">{a.petName}</span>
+                                  <span className={`truncate ${isCancelled ? 'line-through' : ''}`}>{a.petName}</span>
                                 </span>
                                 <span className="text-[10px] font-bold opacity-90 shrink-0">
                                   {formatTimeBR(a.startTime)}
                                 </span>
                               </div>
-                              <div className="text-[11px] truncate opacity-90 font-medium mt-0.5">
-                                {a.serviceName}
+                              <div className="text-[11px] truncate opacity-90 font-medium mt-0.5 flex items-center justify-between gap-1">
+                                <span className="truncate">{a.serviceName}</span>
+                                {isCancelled && (
+                                  <span className="text-[9px] font-bold uppercase text-rose-600 shrink-0">
+                                    Cancelado
+                                  </span>
+                                )}
                               </div>
                             </>
                           )}
