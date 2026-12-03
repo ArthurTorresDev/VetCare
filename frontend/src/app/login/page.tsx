@@ -358,7 +358,7 @@ export default function LoginPage() {
           </div>
 
           <footer className="flex items-center justify-between border-t border-slate-200/60 pt-4 text-xs text-slate-400">
-            <span>Versão 0.1</span>
+            <span>Versão 1.0</span>
           </footer>
         </section>
 
