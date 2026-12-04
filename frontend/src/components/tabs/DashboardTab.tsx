@@ -118,17 +118,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       {/* 2. Banner Didático de Boas Práticas */}
       <DidacticTipBanner />
 {/* 4. Visualização: Grade vs Cards */}
-      {displayMode === 'Calendario_WEEK' ? (
-        <CalendarGrid
-          gridDays={gridDays}
-          periodFilter={periodFilter}
-          appointmentsByDateHour={appointmentsByDateHour}
-          holidays={holidays}
-          onSelectAppointment={onSelectAppointment}
-          onSelectSlot={onSelectSlot}
-          onRequestReschedule={onRequestReschedule}
-        />
-      ) : filteredAppointments.length === 0 ? (
+      {filteredAppointments.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 border-dashed p-12 text-center shadow-sm">
           <div className="w-14 h-14 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
             <i className="ph ph-Calendario-blank text-3xl"></i>
