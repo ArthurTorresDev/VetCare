@@ -5,19 +5,19 @@
  */
 
 // Modelos, Entidades e DTOs
-export * from './models/types.js';
+export * from './models/types';
 
 // Regras de Negócio e Validações
-export * from './models/validation.js';
+export * from './models/validation';
 
 // Utilitários de Data e Padrões Brasileiros
-export * from './utils/date.js';
+export * from './utils/date';
 
 // Utilitários de Animais / Pets
-export * from './utils/pet.js';
+export * from './utils/pet';
 
 // Utilitários de UI e Estilos Clínicos
-export * from './utils/ui-styles.js';
+export * from './utils/ui-styles';
 
 // Views e Exportadores Estruturados
-export * from './views/xml.js';
+export * from './views/xml';

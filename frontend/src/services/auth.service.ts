@@ -112,6 +112,7 @@ export async function registerUser(dto: RegisterUserDTO): Promise<AuthResponse> 
 
 export async function logoutUser(): Promise<void> {
   const token = getStoredToken();
+  clearStoredAuth();
   if (token) {
     try {
       await fetch(`${API_URL}/auth/logout`, {
@@ -125,7 +126,6 @@ export async function logoutUser(): Promise<void> {
       console.warn('[Logout API Warning]', err);
     }
   }
-  clearStoredAuth();
 }
 
 export async function fetchCurrentUser(): Promise<PublicUser> {

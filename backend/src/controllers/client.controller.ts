@@ -23,11 +23,12 @@ export class ClientController {
     try {
       const userId = (req as AuthenticatedRequest).user?.id;
       const { search } = req.query;
-      const clientes = search
-        ? await this.clientRepo.search(String(search), userId)
-        : await this.clientRepo.findAll(userId);
-
-      const pets = await this.petRepo.findAll(userId);
+      const [clientes, pets] = await Promise.all([
+        search
+          ? this.clientRepo.search(String(search), userId)
+          : this.clientRepo.findAll(userId),
+        this.petRepo.findAll(userId),
+      ]);
       const clientesWithPets = clientes.map((c) => ({
         ...c,
         pets: pets.filter((p) => p.clientId === c.id),

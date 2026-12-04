@@ -1,9 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useAuth } from '../../context';
+
+const DISMISSED_KEY = 'vetcare.dashboard.quick-tip.dismissed';
 
 export const DidacticTipBanner: React.FC = () => {
+  const { user } = useAuth();
   const [isDismissed, setIsDismissed] = useState(false);
+
+  useEffect(() => {
+    setIsDismissed(Boolean(user && sessionStorage.getItem(`${DISMISSED_KEY}.${user.id}`) === 'true'));
+  }, [user?.id]);
 
   if (isDismissed) return null;
 
@@ -31,7 +39,10 @@ export const DidacticTipBanner: React.FC = () => {
       </div>
 
       <button
-        onClick={() => setIsDismissed(true)}
+        onClick={() => {
+          if (user) sessionStorage.setItem(`${DISMISSED_KEY}.${user.id}`, 'true');
+          setIsDismissed(true);
+        }}
         className="text-slate-500 hover:text-slate-700 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-white transition-colors text-xs font-semibold cursor-pointer shrink-0"
         title="Dispensar dica"
         aria-label="Dispensar dica"

@@ -14,6 +14,7 @@ import {
   SessionTerminationDetails,
   SessionTerminationReason,
 } from '../components/modals/SessionTerminatedModal';
+import { useRouteTransition } from '../components/RouteTransition';
 
 /** Intervalo de revalidação periódica da sessão (ms). */
 const SESSION_REVALIDATION_INTERVAL_MS = 30_000;
@@ -43,6 +44,7 @@ const AuthContext = createContext<AuthContextType>({
 });
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const { navigate } = useRouteTransition();
   const [user, setUser] = useState<PublicUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [terminationDetails, setTerminationDetails] = useState<SessionTerminationDetails | null>(null);
@@ -119,9 +121,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setTerminationDetails(null);
     clearStoredAuth();
     setUser(null);
-    if (typeof window !== 'undefined') {
-      window.location.replace('/login');
-    }
+    navigate('/login', 'replace');
   };
 
   const triggerSessionTermination = (reason: SessionTerminationReason, message?: string) => {
@@ -134,14 +134,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   // ─── Ações ──────────────────────────────────────────────────────────────────
   const login = async (email: string, password: string) => {
     const res = await apiLogin({ email, password });
+    sessionStorage.removeItem(`vetcare.dashboard.quick-tip.dismissed.${res.user.id}`);
     setUser(res.user);
     setIsTerminationModalOpen(false);
     setTerminationDetails(null);
   };
 
   const logout = async () => {
-    await apiLogout();
+    const logoutRequest = apiLogout();
     setUser(null);
+    await logoutRequest;
   };
 
   const refreshUser = async () => {

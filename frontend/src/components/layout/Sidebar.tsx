@@ -2,7 +2,8 @@
 'use client';
 
 import React from 'react';
-import { CalendarCheck, CalendarX } from '@phosphor-icons/react';
+import { CalendarCheck } from '@phosphor-icons/react/dist/csr/CalendarCheck';
+import { CalendarX } from '@phosphor-icons/react/dist/csr/CalendarX';
 import { TabType } from '../../types/index';
 import { VetCareLogo } from '../ui/VetCareLogo';
 
@@ -26,7 +27,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setActiveTab,
 }) => {
   return (
-    <aside className="sidebar fixed top-0 left-0 h-screen bg-slate-900 text-white shadow-xl flex flex-col justify-between py-6 overflow-hidden z-50">
+    <aside aria-label="Navegação principal" className="sidebar fixed inset-y-0 left-0 bg-slate-900 text-white shadow-xl flex flex-col justify-between py-6 overflow-hidden z-50">
       <div>
         <VetCareLogo
           size="sidebar"
@@ -43,6 +44,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
+                type="button"
+                title={label}
+                aria-label={label}
+                aria-current={isActive ? 'page' : undefined}
                 className={`w-full flex items-center gap-4 px-3 py-2.5 rounded-lg transition-colors text-left ${isActive
                   ? 'bg-emerald-500/10 text-emerald-400 font-semibold'
                   : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200 font-medium'
@@ -72,8 +77,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       <div className="px-4">
-        <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-center gap-3">
-          <span className="w-2.5 h-2.5 rounded-full shrink-0 bg-emerald-400"></span>
+        <div
+          className="p-3 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-center gap-3"
+          title="Sistema operacional"
+          role="status"
+          aria-label="Sistema operacional"
+        >
+          <span className="w-2.5 h-2.5 rounded-full shrink-0 bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.55)]"></span>
+          <span className="sidebar-text text-xs font-medium text-slate-300">Sistema online</span>
         </div>
       </div>
     </aside>

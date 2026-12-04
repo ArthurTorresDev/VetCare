@@ -13,11 +13,12 @@ import { AppointmentCard } from '../dashboard/AppointmentCard';
 import { CalendarGrid } from '../dashboard/CalendarGrid';
 import { KPIStatsOverview } from '../dashboard/KPIStatsOverview';
 import { DidacticTipBanner } from '../dashboard/DidacticTipBanner';
-import { FilterToolbar } from '../dashboard/FilterToolbar';
 import { HolidayItem } from '../../services/holiday.service';
 
 interface DashboardTabProps {
   loading: boolean;
+  searchQuery: string;
+  onSearchQueryChange: (query: string) => void;
   displayMode: DisplayMode;
   appointments: AppointmentDetailedView[];
   services: ClinicService[];
@@ -37,6 +38,8 @@ interface DashboardTabProps {
 
 export const DashboardTab: React.FC<DashboardTabProps> = ({
   loading,
+  searchQuery,
+  onSearchQueryChange,
   displayMode,
   appointments,
   services,
@@ -56,13 +59,6 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   const stats = useMemo(() => calculateAppointmentStats(appointments), [appointments]);
 
   // Contadores por status para as abas/chips
-  const statusCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const a of appointments) {
-      counts[a.status] = (counts[a.status] || 0) + 1;
-    }
-    return counts;
-  }, [appointments]);
 
   // Agendamentos filtrados pelos chips de status e serviço
   const filteredAppointments = useMemo(() => {
@@ -82,31 +78,46 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
     );
   }
 
+  if (displayMode === 'Calendario_WEEK') {
+    return (
+      <div key={displayMode} className="view-mode-transition">
+        <CalendarGrid gridDays={gridDays} periodFilter={periodFilter} appointmentsByDateHour={appointmentsByDateHour} holidays={holidays} onSelectAppointment={onSelectAppointment} onSelectSlot={onSelectSlot} onRequestReschedule={onRequestReschedule} />
+      </div>
+    );
+  }
+
   return (
-    <div>
+    <div key={displayMode} className="view-mode-transition">
+      <div className="bg-white rounded-xl border border-slate-200/80 p-4 mb-6 shadow-sm space-y-3">
+        <div className="flex flex-col lg:flex-row gap-3">
+        <div className="relative flex-1">
+        <i className="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-base" aria-hidden="true"></i>
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(event) => onSearchQueryChange(event.target.value)}
+          placeholder="Buscar por tutor, animal, procedimento ou veterinário..."
+          aria-label="Pesquisar agendamentos"
+          className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-10 pr-9 py-2 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all"
+        />
+        {searchQuery && <button type="button" onClick={() => onSearchQueryChange('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer" aria-label="Limpar pesquisa"><i className="ph ph-x text-xs" aria-hidden="true"></i></button>}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as AppointmentStatus | 'TODOS')} aria-label="Filtrar por status" className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"><option value="TODOS">Todos os status</option><option value="AGENDADO">Agendados</option><option value="CONFIRMADO">Confirmados</option><option value="EM_ATENDIMENTO">No consultório</option><option value="CONCLUIDO">Concluídos</option><option value="CANCELADO">Cancelados</option></select>
+          <select value={serviceFilter} onChange={(event) => setServiceFilter(event.target.value)} aria-label="Filtrar por serviço" className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"><option value="TODOS">Todos os serviços</option>{services.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}</select>
+        </div>
+        </div>
+        <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-500">
+          <span>{searchQuery ? `${appointments.length} agendamentos encontrados` : `${appointments.length} agendamentos no período`}</span>
+          <span>Filtre por tutor, pet ou serviço</span>
+        </div>
+      </div>
       {/* 1. Indicadores Chave de Desempenho (KPIs didáticos) */}
       <KPIStatsOverview stats={stats} />
 
       {/* 2. Banner Didático de Boas Práticas */}
       <DidacticTipBanner />
-
-      {/* 3. Barra de Filtros Inteligente */}
-      <FilterToolbar
-        statusFilter={statusFilter}
-        onStatusChange={setStatusFilter}
-        serviceFilter={serviceFilter}
-        onServiceChange={setServiceFilter}
-        services={services}
-        statusCounts={statusCounts}
-        totalCount={appointments.length}
-        filteredCount={filteredAppointments.length}
-        onResetFilters={() => {
-          setStatusFilter('TODOS');
-          setServiceFilter('TODOS');
-        }}
-      />
-
-      {/* 4. Visualização: Grade vs Cards */}
+{/* 4. Visualização: Grade vs Cards */}
       {displayMode === 'Calendario_WEEK' ? (
         <CalendarGrid
           gridDays={gridDays}
@@ -149,14 +160,36 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {filteredAppointments.map((appt) => (
-            <AppointmentCard
-              key={appt.id}
-              appointment={appt}
-              onClick={onSelectAppointment}
-            />
-          ))}
+        <div>
+          <div className="mb-0 flex items-center justify-between gap-4 rounded-t-xl border border-b-0 border-slate-200/80 bg-white px-4 py-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                <i className="ph ph-calendar-dots text-lg" aria-hidden="true" />
+              </span>
+              <div>
+              <h2 className="text-sm font-bold text-slate-800">
+                {periodFilter === 'SEMANA' ? 'Atendimentos da semana' : periodFilter === 'HOJE' ? 'Atendimentos de hoje' : 'Atendimentos do mês'}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Agendamentos previstos para o período selecionado
+              </p>
+              </div>
+            </div>
+            <span className="shrink-0 rounded-full border border-emerald-100 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+              {filteredAppointments.length} {filteredAppointments.length === 1 ? 'atendimento' : 'atendimentos'}
+            </span>
+          </div>
+          <div className="rounded-b-xl border border-slate-200/80 bg-slate-50/70 p-4 shadow-sm">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {filteredAppointments.map((appt) => (
+                <AppointmentCard
+                  key={appt.id}
+                  appointment={appt}
+                  onClick={onSelectAppointment}
+                />
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </div>

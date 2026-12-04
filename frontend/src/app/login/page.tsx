@@ -2,14 +2,14 @@
 
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/index';
 import { registerUser } from '../../services/auth.service';
 import { VetCareLogo } from '../../components/ui/VetCareLogo';
 import { formatPhoneBR, isValidPhoneBR } from '../../utils/masks';
+import { useRouteTransition } from '../../components/RouteTransition';
 
 export default function LoginPage() {
-  const router = useRouter();
+  const { navigate } = useRouteTransition();
   const { login, setUser } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -24,6 +24,8 @@ export default function LoginPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+
+  const navigateToDashboard = () => navigate('/', 'replace');
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -56,16 +58,14 @@ export default function LoginPage() {
           role: 'RECEPTIONIST',
         });
         setUser(result.user);
-        router.replace('/');
+        navigateToDashboard();
         return;
       }
 
       await login(email, password);
       setNotice('Autenticado com sucesso! Entrando...');
 
-      setTimeout(() => {
-        router.replace('/');
-      }, 700);
+      window.setTimeout(navigateToDashboard, 490);
     } catch (err: any) {
       setIsError(true);
       setNotice(err.message || 'Falha ao processar solicitação.');

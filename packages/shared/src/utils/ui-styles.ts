@@ -1,4 +1,4 @@
-import { AppointmentDetailedView, AppointmentKPIStats } from '../models/types.js';
+import { AppointmentDetailedView, AppointmentKPIStats } from '../models/types';
 
 export interface ServiceStyleClass {
   borderLeft: string;

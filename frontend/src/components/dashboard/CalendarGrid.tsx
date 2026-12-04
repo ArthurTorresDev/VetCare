@@ -8,6 +8,7 @@ import {
   formatTimeBR,
   getPetIcon,
   getServiceStyleClass,
+  toLocalDateISO,
 } from '@vetcare/shared';
 import { APPOINTMENT_STATUS_CONFIG, CLINIC_HOURS } from '@vetcare/ui';
 import { HolidayItem } from '../../services/holiday.service';
@@ -61,7 +62,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
     const map = new Map<string, AppointmentDetailedView[]>();
     appointmentsByDateHour.forEach((list) => {
       for (const appt of list) {
-        const dateIso = new Date(appt.startTime).toISOString().split('T')[0];
+        const dateIso = toLocalDateISO(new Date(appt.startTime));
         if (!map.has(dateIso)) map.set(dateIso, []);
         map.get(dateIso)!.push(appt);
       }
@@ -129,13 +130,13 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
           ))}
 
           {gridDays.map((d) => {
-            const dateIso = d.toISOString().split('T')[0];
+            const dateIso = toLocalDateISO(d);
             const isToday = d.toDateString() === new Date().toDateString();
             const holiday = holidayMap.get(dateIso);
             const dayAppts = appointmentsByDate.get(dateIso) ?? [];
             const isDragOver = dragOverSlot === dateIso;
             const originDateIso = draggedAppointment
-              ? new Date(draggedAppointment.startTime).toISOString().split('T')[0]
+              ? toLocalDateISO(new Date(draggedAppointment.startTime))
               : null;
             const isOriginDay = originDateIso === dateIso;
 
@@ -170,7 +171,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
 
                   if (!dropped || !onRequestReschedule) return;
                   const orig = new Date(dropped.startTime);
-                  const origDateIso = orig.toISOString().split('T')[0];
+                  const origDateIso = toLocalDateISO(orig);
                   if (origDateIso === dateIso) return;
 
                   const origHour = `${String(orig.getHours()).padStart(2, '0')}:00`;
@@ -313,7 +314,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
         </div>
         {gridDays.map((d, i) => {
           const isToday = d.toDateString() === new Date().toDateString();
-          const dateIso = d.toISOString().split('T')[0];
+          const dateIso = toLocalDateISO(d);
           const holiday = holidayMap.get(dateIso);
           const dayCount = (appointmentsByDate.get(dateIso) ?? []).length;
 
@@ -427,7 +428,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                 {hour}
               </div>
               {gridDays.map((d, colIdx) => {
-                const dateIso = d.toISOString().split('T')[0];
+                const dateIso = toLocalDateISO(d);
                 const holiday = holidayMap.get(dateIso);
                 const slotKey = `${dateIso}_${hourNum}`;
                 const cellAppts = appointmentsByDateHour.get(slotKey) ?? [];
@@ -437,7 +438,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                   draggedAppointment &&
                   (() => {
                     const orig = new Date(draggedAppointment.startTime);
-                    return orig.toISOString().split('T')[0] === dateIso && orig.getHours() === hourNum;
+                    return toLocalDateISO(orig) === dateIso && orig.getHours() === hourNum;
                   })();
 
                 return (
@@ -472,7 +473,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                       if (!dropped || !onRequestReschedule) return;
                       const orig = new Date(dropped.startTime);
                       const sameSlot =
-                        orig.toISOString().split('T')[0] === dateIso && orig.getHours() === hourNum;
+                        toLocalDateISO(orig) === dateIso && orig.getHours() === hourNum;
                       if (sameSlot) return;
 
                       onRequestReschedule(dropped, dateIso, hour);

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import { PeriodFilter } from '@vetcare/shared';
 import {
   TabType,
@@ -16,12 +15,11 @@ import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { useAuth } from '../../context/index';
 import { updateCurrentUser, fetchFotoPerfil } from '../../services/auth.service';
 import { UserPreferencesRepository } from '../../repositories/index';
+import { useRouteTransition } from '../RouteTransition';
 
 interface HeaderProps {
   activeTab: TabType;
   setActiveTab: (tab: TabType) => void;
-  searchQuery: string;
-  setSearchQuery: (query: string) => void;
   periodFilter: PeriodFilter;
   onPeriodChange: (period: PeriodFilter) => void;
   displayMode: DisplayMode;
@@ -32,15 +30,13 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   activeTab,
   setActiveTab,
-  searchQuery,
-  setSearchQuery,
   periodFilter,
   onPeriodChange,
   displayMode,
   setDisplayMode,
   onOpenNewAppointmentModal,
 }) => {
-  const router = useRouter();
+  const { navigate } = useRouteTransition();
   const { user, logout, refreshUser } = useAuth();
 
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -116,20 +112,8 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      <header className="bg-white border-b border-slate-200 px-8 py-5 sticky top-0 z-40 flex items-center justify-between shadow-sm">
-        <div className="flex items-center gap-4 flex-1">
-          {/* Campo de Busca Global */}
-          <div className="relative w-full max-w-md">
-            <i className="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg"></i>
-
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar por tutor, animal, procedimento ou veterinário..."
-              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all text-sm"
-            />
-          </div>
+      <header className="bg-white border-b border-slate-200 px-6 lg:px-8 py-4 sticky top-0 z-40 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
 
           {/* Filtro de Período da Agenda */}
           {activeTab === 'DASHBOARD' && (
@@ -342,8 +326,9 @@ export const Header: React.FC<HeaderProps> = ({
         onCancel={() => setIsLogoutDialogOpen(false)}
         onConfirm={async () => {
           setIsLogoutDialogOpen(false);
-          await logout();
-          router.push('/login');
+          const logoutRequest = logout();
+          navigate('/login', 'replace');
+          await logoutRequest;
         }}
       />
     </>

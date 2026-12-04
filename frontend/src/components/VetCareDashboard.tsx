@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   AuditLogEntry,
   ClinicService,
@@ -9,7 +9,7 @@ import {
 } from '@vetcare/shared';
 import { TabType } from '../types/index';
 import { TAB_LABELS, TAB_SUBTITLES } from '../config/constants';
-import { loadInitialAppData } from '../services/api.service';
+import { loadCoreAppData, loadSupplementaryAppData } from '../services/api.service';
 import { HolidayItem } from '../services/holiday.service';
 
 // Hooks (Controllers)
@@ -55,12 +55,13 @@ export default function VetCareDashboard() {
   const [isServiceModalOpen, setIsServiceModalOpen] = useState(false);
   const [editingService, setEditingService] = useState<ClinicService | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
+  const initialLoadStarted = useRef(false);
   const [pendingReschedule, setPendingReschedule] = useState<PendingReschedule | null>(null);
-  const [confirmAction, setConfirmAction] = useState<{
-    type: 'cancel' | 'delete';
-    appointmentId: string;
-    petName: string;
-  } | null>(null);
+  const [confirmAction, setConfirmAction] = useState<
+    | { type: 'cancel' | 'delete'; appointmentId: string; petName: string }
+    | { type: 'deleteClient'; clientId: string; clientName: string; petCount: number }
+    | null
+  >(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const addToast = useCallback((toast: Omit<ToastMessage, 'id'>) => {
@@ -85,7 +86,7 @@ export default function VetCareDashboard() {
   } = useAppointments();
 
   // Hook: Clientes e Pets
-  const { clientes, setClients, addClient, editClient, addPet, editPet } = useClients();
+  const { clientes, setClients, addClient, editClient, removeClient, addPet, editPet } = useClients();
 
   // Hook: Catálogo de Serviços (Req 3.3)
   const {
@@ -106,24 +107,35 @@ export default function VetCareDashboard() {
     appointmentsByDateHour,
   } = useCalendarView(appointments);
 
-  // Carregamento inicial em lote
+  const loadSupplementaryData = useCallback(async () => {
+    const data = await loadSupplementaryAppData();
+    setAuditLogs(data.auditLogs);
+    setNotifications(data.notifications);
+    setHolidays(data.holidays);
+  }, []);
+
+  // Exibe agenda, tutores e serviços assim que estiverem prontos;
+  // auditoria, notificações e feriados continuam carregando em paralelo.
   const loadData = useCallback(async () => {
+    const supplementaryData = loadSupplementaryData();
     try {
-      const data = await loadInitialAppData();
-      setAppointments(data.appointments);
-      setClients(data.clientes);
-      setServices(data.services);
-      setAuditLogs(data.auditLogs);
-      setNotifications(data.notifications);
-      setHolidays(data.holidays || []);
+      const coreData = await loadCoreAppData();
+      setAppointments(coreData.appointments);
+      setClients(coreData.clientes);
+      setServices(coreData.services);
+      setInitialLoading(false);
+
+      await supplementaryData;
     } catch (err) {
       console.error('[VetCare Init Error]', err);
     } finally {
       setInitialLoading(false);
     }
-  }, [setAppointments, setClients, setServices]);
+  }, [setAppointments, setClients, setServices, loadSupplementaryData]);
 
   useEffect(() => {
+    if (initialLoadStarted.current) return;
+    initialLoadStarted.current = true;
     loadData();
   }, [loadData]);
 
@@ -140,7 +152,7 @@ export default function VetCareDashboard() {
       setAppointments((prev) => [saved, ...prev]);
     }
     // Recarrega auditoria e notificações
-    loadData();
+    loadSupplementaryData();
   });
 
   // Hook: Formulário de Tutor (Criação e Edição)
@@ -148,7 +160,7 @@ export default function VetCareDashboard() {
     if (!isEdit) {
       scheduleForm.selectTutor(savedClient);
     }
-    loadData();
+    loadSupplementaryData();
     addToast({
       type: 'success',
       title: isEdit ? 'Tutor atualizado' : 'Tutor cadastrado',
@@ -158,7 +170,8 @@ export default function VetCareDashboard() {
 
   // Hook: Formulário de Pet (Criação e Edição)
   const petForm = usePetForm(async (savedPet, isEdit) => {
-    loadData();
+    scheduleForm.addPetToSelectedClient(savedPet);
+    loadSupplementaryData();
     addToast({
       type: 'success',
       title: isEdit ? 'Pet atualizado' : 'Pet cadastrado',
@@ -186,8 +199,6 @@ export default function VetCareDashboard() {
         <Header
           activeTab={activeTab}
           setActiveTab={setActiveTab}
-          searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
           periodFilter={periodFilter}
           onPeriodChange={handlePeriodChange}
           displayMode={displayMode}
@@ -196,7 +207,7 @@ export default function VetCareDashboard() {
         />
 
         {/* CONTEÚDO PRINCIPAL DA ABA */}
-        <div className="p-8 flex-1">
+        <div key={activeTab} className="screen-content-transition p-8 flex-1">
           {/* Título & Subtítulo da Seção */}
           <div className="mb-6 flex justify-between items-end">
             <div>
@@ -209,6 +220,8 @@ export default function VetCareDashboard() {
           {activeTab === 'DASHBOARD' && (
             <DashboardTab
               loading={initialLoading}
+              searchQuery={searchQuery}
+              onSearchQueryChange={setSearchQuery}
               displayMode={displayMode}
               appointments={filteredAppointments}
               services={services}
@@ -232,6 +245,15 @@ export default function VetCareDashboard() {
               onOpenNewPetModal={petForm.openForTutor}
               onEditClient={tutorForm.openForEdit}
               onEditPet={petForm.openForEdit}
+              onDeleteClient={(clientId, clientName) => {
+                const client = clientes.find((item) => item.id === clientId);
+                setConfirmAction({
+                  type: 'deleteClient',
+                  clientId,
+                  clientName,
+                  petCount: client?.pets.length ?? 0,
+                });
+              }}
               onScheduleForClient={(client) => {
                 scheduleForm.selectTutor(client);
                 scheduleForm.openModal();
@@ -286,7 +308,7 @@ export default function VetCareDashboard() {
         }}
         onUpdateStatus={async (id, status) => {
           await changeStatus(id, status);
-          loadData();
+          loadSupplementaryData();
         }}
         onCancel={(id) => {
           setConfirmAction({
@@ -418,7 +440,7 @@ export default function VetCareDashboard() {
               message: `${srv.name || 'Serviço'} adicionado ao catálogo.`,
             });
           }
-          loadData();
+          loadSupplementaryData();
         }}
       />
 
@@ -430,7 +452,7 @@ export default function VetCareDashboard() {
           const targetInfo = pendingReschedule;
           const result = await reschedule(appointmentId, newStartTimeIso, durationMinutes);
           setPendingReschedule(null);
-          loadData();
+          loadSupplementaryData();
           addToast({
             type: result.warning ? 'warning' : 'success',
             title: 'Agendamento remarcado',
@@ -445,29 +467,36 @@ export default function VetCareDashboard() {
       <ConfirmDialog
         isOpen={Boolean(confirmAction)}
         title={
-          confirmAction?.type === 'delete'
+          confirmAction?.type === 'deleteClient'
+            ? 'Excluir tutor e pets'
+            : confirmAction?.type === 'delete'
             ? 'Excluir Agendamento'
             : 'Cancelar Consulta'
         }
         message={
-          confirmAction?.type === 'delete'
+          confirmAction?.type === 'deleteClient'
+            ? `Tem certeza que deseja excluir o tutor ${confirmAction.clientName} e ${confirmAction.petCount} ${confirmAction.petCount === 1 ? 'pet vinculado' : 'pets vinculados'}? Essa acao e permanente.`
+            : confirmAction?.type === 'delete'
             ? `Tem certeza que deseja excluir permanentemente o agendamento de ${confirmAction.petName}? Esta ação remove o registro de tudo, inclusive do banco de dados.`
             : `Deseja cancelar a consulta de ${confirmAction?.petName}? Ela continuará visível na grade com o status Cancelado.`
         }
-        confirmLabel={
-          confirmAction?.type === 'delete'
-            ? 'Sim, Excluir'
-            : 'Sim, Cancelar'
-        }
+        confirmLabel={confirmAction?.type === 'cancel' ? 'Sim, Cancelar' : 'Sim, Excluir'}
         cancelLabel="Voltar"
-        isDestructive={confirmAction?.type === 'delete'}
+        isDestructive={confirmAction?.type !== 'cancel'}
         onCancel={() => setConfirmAction(null)}
         onConfirm={async () => {
           if (!confirmAction) return;
           const action = confirmAction;
           setConfirmAction(null);
           try {
-            if (action.type === 'cancel') {
+            if (action.type === 'deleteClient') {
+              await removeClient(action.clientId);
+              addToast({
+                type: 'success',
+                title: 'Tutor excluido',
+                message: `${action.clientName} e seus pets vinculados foram removidos.`,
+              });
+            } else if (action.type === 'cancel') {
               await cancel(action.appointmentId);
               addToast({
                 type: 'warning',
@@ -482,7 +511,7 @@ export default function VetCareDashboard() {
                 message: `O agendamento de ${action.petName} foi removido permanentemente do sistema e do banco.`,
               });
             }
-            loadData();
+            loadSupplementaryData();
           } catch (err: any) {
             addToast({
               type: 'error',

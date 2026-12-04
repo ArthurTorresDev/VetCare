@@ -41,6 +41,59 @@ html[data-theme='dark'] {
   animation: loading-bar 1.8s ease-in-out infinite;
 }
 
+@keyframes route-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes route-exit {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes content-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.route-transition {
+  min-height: 100vh;
+  min-height: 100dvh;
+  animation: route-enter 280ms ease-out both;
+}
+
+.route-transition-exit {
+  pointer-events: none;
+  animation: route-exit 210ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.screen-content-transition {
+  animation: content-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes view-mode-enter {
+  from { opacity: 0; transform: translateY(8px) scale(0.995); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.view-mode-transition {
+  animation: view-mode-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top center;
+}
+
 
 body {
   font-family: 'Inter', sans-serif;
@@ -54,9 +107,20 @@ body {
 
 /* Comportamento da Sidebar Flutuante Retrátil */
 .sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
   width: 80px;
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 50;
+  align-self: stretch;
+  box-sizing: border-box;
+  padding-top: max(1.5rem, env(safe-area-inset-top));
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
 }
 
 .sidebar:hover {
@@ -148,6 +212,19 @@ html[data-theme='dark'] .sidebar nav button[class~='text-emerald-400'] {
   padding-right: 0;
 }
 
+.sidebar:not(:hover) nav button {
+  position: relative;
+}
+
+.sidebar:not(:hover) nav button[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  inset: 20% auto 20% 0;
+  width: 3px;
+  border-radius: 0 999px 999px 0;
+  background: #34d399;
+}
+
 .sidebar:not(:hover) > div:last-child {
   display: flex;
   justify-content: center;
@@ -161,6 +238,17 @@ html[data-theme='dark'] .sidebar nav button[class~='text-emerald-400'] {
   justify-content: center;
   gap: 0;
   padding: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-transition,
+  .route-transition-exit,
+  .view-mode-transition,
+  .sidebar,
+  .main-content {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
 }
 
 html[data-theme='dark'] .vetcare-logo__accent {
@@ -579,6 +667,12 @@ html.theme-changing * {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .route-transition,
+  .route-transition-exit,
+  .screen-content-transition {
+    animation-duration: 1ms !important;
+  }
+
   html.theme-changing,
   html.theme-changing * {
     transition-duration: 0.01ms !important;

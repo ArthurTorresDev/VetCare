@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { AuthProvider } from '../context/index';
 import { USER_PREFERENCES_STORAGE_KEY } from '../repositories/index';
+import { RouteTransition } from '../components/RouteTransition';
 
 export const metadata: Metadata = {
   title: 'VetCare',
@@ -53,7 +54,9 @@ export default function RootLayout({
               suppressHydrationWarning
               dangerouslySetInnerHTML={{ __html: themeInitializationScript }}
             />
-            <AuthProvider>{children}</AuthProvider>
+            <RouteTransition>
+              <AuthProvider>{children}</AuthProvider>
+            </RouteTransition>
           </body>
         </html>
         );

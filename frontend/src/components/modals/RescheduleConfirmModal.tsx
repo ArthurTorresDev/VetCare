@@ -7,6 +7,7 @@ import {
   formatDateBR,
   formatTimeBR,
   getPetIcon,
+  localDateTimeToISOString,
 } from '@vetcare/shared';
 import * as appointmentService from '../../services/appointment.service';
 import { checkDateAvailability } from '../../services/holiday.service';
@@ -48,7 +49,7 @@ export const RescheduleConfirmModal: React.FC<RescheduleConfirmModalProps> = ({
 
   const newStartIso = useMemo(() => {
     if (!pending) return '';
-    return new Date(`${pending.targetDateIso}T${pending.targetHour}:00`).toISOString();
+    return localDateTimeToISOString(pending.targetDateIso, pending.targetHour);
   }, [pending]);
 
   useEffect(() => {

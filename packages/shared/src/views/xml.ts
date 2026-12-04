@@ -1,5 +1,5 @@
-﻿import type { AppointmentDetailedView } from '../models/types.js';
-import { formatDateBR, formatTimeBR } from '../utils/date.js';
+﻿import type { AppointmentDetailedView } from '../models/types';
+import { formatDateBR, formatTimeBR } from '../utils/date';
 
 function escapeXml(value: unknown): string {
   return String(value ?? '')

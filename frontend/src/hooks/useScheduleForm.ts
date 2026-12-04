@@ -4,6 +4,9 @@ import {
   filterClientsByPrefix,
   AppointmentDetailedView,
   DateCheckResult,
+  Pet,
+  toLocalDateISO,
+  localDateTimeToISOString,
 } from '@vetcare/shared';
 import { ClientWithPets } from '../types/index';
 import * as appointmentService from '../services/appointment.service';
@@ -23,8 +26,8 @@ export function useScheduleForm(
   const [petId, setPetId] = useState('');
   const [serviceId, setServiceId] = useState('');
   const [vetName, setVetName] = useState('Veterinário(a) Clínico');
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-  const [previousValidDate, setPreviousValidDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(toLocalDateISO(new Date()));
+  const [previousValidDate, setPreviousValidDate] = useState(toLocalDateISO(new Date()));
   const [time, setTime] = useState('14:30');
   const [duration, setDuration] = useState(30);
   const [notes, setNotes] = useState('');
@@ -45,6 +48,24 @@ export function useScheduleForm(
     [clientes, tutorSearchInput],
   );
 
+  // Mantém o paciente selecionado alinhado com a lista do tutor, inclusive
+  // quando um pet é cadastrado em um modal filho e retorna ao agendamento.
+  useEffect(() => {
+    if (!selectedClient) {
+      if (petId) setPetId('');
+      return;
+    }
+
+    if (selectedClient.pets.length === 0) {
+      if (petId) setPetId('');
+      return;
+    }
+
+    if (!selectedClient.pets.some((pet) => pet.id === petId)) {
+      setPetId(selectedClient.pets[0].id);
+    }
+  }, [selectedClient, petId]);
+
   // Checagem automática em tempo real de feriados e conflitos de horários
   useEffect(() => {
     if (!isOpen || !date) return;
@@ -63,7 +84,7 @@ export function useScheduleForm(
         }
 
         // Checagem prévia informativa de conflito
-        const startIso = new Date(`${date}T${time}:00`).toISOString();
+        const startIso = localDateTimeToISOString(date, time);
         const conflictCheck = await appointmentService.checkScheduleConflict(
           startIso,
           duration,
@@ -114,7 +135,7 @@ export function useScheduleForm(
       setShowHolidayConfirmation(false);
       setHolidayConfirmedForDate(null);
 
-      const targetDate = datePreset ? formatToDateISO(datePreset) : new Date().toISOString().split('T')[0];
+      const targetDate = datePreset ? formatToDateISO(datePreset) : toLocalDateISO(new Date());
       setDate(targetDate);
       setPreviousValidDate(targetDate);
       if (timePreset) setTime(timePreset);
@@ -179,6 +200,17 @@ export function useScheduleForm(
     setPetId(client.pets?.[0]?.id ?? '');
   }, []);
 
+  const addPetToSelectedClient = useCallback((pet: Pet) => {
+    setSelectedClient((current) => {
+      if (!current || current.id !== pet.clientId) return current;
+      const pets = current.pets.some((item) => item.id === pet.id)
+        ? current.pets.map((item) => (item.id === pet.id ? pet : item))
+        : [...current.pets, pet];
+      return { ...current, pets };
+    });
+    setPetId((currentPetId) => currentPetId || pet.id);
+  }, []);
+
   const clearTutor = useCallback(() => {
     setSelectedClient(null);
     setTutorSearchInput('');
@@ -214,7 +246,7 @@ export function useScheduleForm(
 
     setSubmitting(true);
     try {
-      const startIso = new Date(`${date}T${time}:00`).toISOString();
+      const startIso = localDateTimeToISOString(date, time);
       if (editingAppointment) {
         const updated = await appointmentService.updateAppointment(editingAppointment.id, {
           clientId: selectedClient.id,
@@ -322,6 +354,7 @@ export function useScheduleForm(
     selectedClient,
     tutorRecommendations,
     selectTutor,
+    addPetToSelectedClient,
     clearTutor,
     petId,
     setPetId,

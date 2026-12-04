@@ -5,22 +5,11 @@ import { fetchAuditLogs } from './audit.service';
 import { fetchNotifications } from './notification.service';
 import { fetchHolidays } from './holiday.service';
 
-export async function loadInitialAppData() {
-  const currentYear = new Date().getFullYear();
-  const [
-    appointmentsResult,
-    clientesResult,
-    servicesResult,
-    auditLogsResult,
-    notificationsResult,
-    holidaysResult,
-  ] = await Promise.allSettled([
+export async function loadCoreAppData() {
+  const [appointmentsResult, clientesResult, servicesResult] = await Promise.allSettled([
     fetchAppointments(),
     fetchClients(),
     fetchServices(),
-    fetchAuditLogs(),
-    fetchNotifications(),
-    fetchHolidays(currentYear),
   ]);
 
   return {
@@ -28,6 +17,18 @@ export async function loadInitialAppData() {
       appointmentsResult.status === 'fulfilled' ? appointmentsResult.value : [],
     clientes: clientesResult.status === 'fulfilled' ? clientesResult.value : [],
     services: servicesResult.status === 'fulfilled' ? servicesResult.value : [],
+  };
+}
+
+export async function loadSupplementaryAppData() {
+  const currentYear = new Date().getFullYear();
+  const [auditLogsResult, notificationsResult, holidaysResult] = await Promise.allSettled([
+    fetchAuditLogs(),
+    fetchNotifications(),
+    fetchHolidays(currentYear),
+  ]);
+
+  return {
     auditLogs: auditLogsResult.status === 'fulfilled' ? auditLogsResult.value : [],
     notifications:
       notificationsResult.status === 'fulfilled' ? notificationsResult.value : [],

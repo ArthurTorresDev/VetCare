@@ -6,7 +6,7 @@ import type {
   UpdateUserDTO,
   ChangePasswordDTO,
   DeleteAccountDTO,
-} from './types.js';
+} from './types';
 
 /**
  * Retorna tutores cujo nome contém o termo digitado (mínimo 2 caracteres).

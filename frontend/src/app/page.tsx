@@ -2,21 +2,36 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { useAuth } from '../context/index';
-import VetCareDashboard from '../components/VetCareDashboard';
 import { VetCareLogo } from '../components/ui/VetCareLogo';
+import { useRouteTransition } from '../components/RouteTransition';
+
+const VetCareDashboard = dynamic(
+  () => import('../components/VetCareDashboard'),
+  {
+    ssr: false,
+    loading: () => (
+      <main className="screen-content-transition min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="flex items-center gap-3 text-sm font-medium text-emerald-700">
+          <span className="h-5 w-5 rounded-full border-2 border-emerald-200 border-t-emerald-600 animate-spin" />
+          Carregando seu ambiente de trabalho...
+        </div>
+      </main>
+    ),
+  },
+);
 
 export default function Page() {
-  const router = useRouter();
+  const { navigate } = useRouteTransition();
   const { user, isAuthenticated, isLoading, isSessionTerminated } = useAuth();
 
   useEffect(() => {
     // Redireciona apenas se não estiver carregando, não autenticado E o modal explicativo não estiver ativo
     if (!isLoading && (!isAuthenticated || !user) && !isSessionTerminated) {
-      router.replace('/login');
+      navigate('/login', 'replace');
     }
-  }, [isAuthenticated, isLoading, user, isSessionTerminated, router]);
+  }, [isAuthenticated, isLoading, user, isSessionTerminated, navigate]);
 
   const redirecting = !isLoading && (!isAuthenticated || !user);
 
@@ -173,5 +188,9 @@ export default function Page() {
     );
   }
 
-  return <VetCareDashboard />;
+  return (
+    <div className="screen-content-transition">
+      <VetCareDashboard />
+    </div>
+  );
 }

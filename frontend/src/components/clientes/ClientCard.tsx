@@ -4,6 +4,18 @@ import React from 'react';
 import { Pet, getPetIcon, calculateAgeDescription } from '@vetcare/shared';
 import { ClientWithPets } from '../../types/index';
 
+function getWhatsAppUrl(phone?: string): string | null {
+  if (!phone) return null;
+
+  const digits = phone.replace(/\D/g, '');
+  const nationalNumber = digits.startsWith('55') && (digits.length === 12 || digits.length === 13)
+    ? digits.slice(2)
+    : digits;
+
+  if (nationalNumber.length !== 10 && nationalNumber.length !== 11) return null;
+  return `https://wa.me/55${nationalNumber}`;
+}
+
 interface ClientCardProps {
   client: ClientWithPets;
   onAddPet: (client: ClientWithPets) => void;
@@ -21,6 +33,8 @@ export const ClientCard: React.FC<ClientCardProps> = ({
   onEditPet,
   onDeleteClient,
 }) => {
+  const whatsAppUrl = getWhatsAppUrl(client.whatsapp || client.phone);
+
   return (
     <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between hover:border-slate-300 hover:shadow-md transition-all group">
       <div>
@@ -66,10 +80,27 @@ export const ClientCard: React.FC<ClientCardProps> = ({
           </div>
         </div>
 
-        {client.cpf && (
-          <p className="text-[11px] text-slate-400 mb-3 bg-slate-50 px-2 py-0.5 rounded w-fit border border-slate-100">
-            CPF: {client.cpf}
-          </p>
+        {(client.cpf || whatsAppUrl) && (
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            {client.cpf && (
+              <p className="text-[11px] text-slate-400 bg-slate-50 px-2 py-0.5 rounded w-fit border border-slate-100">
+                CPF: {client.cpf}
+              </p>
+            )}
+            {whatsAppUrl && (
+              <a
+                href={whatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Abrir conversa no WhatsApp com ${client.name}`}
+                title={`Conversar com ${client.name} pelo WhatsApp`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#25D366]/25 bg-[#25D366]/10 px-2.5 py-1 text-[11px] font-bold text-[#128C4A] transition-all hover:-translate-y-0.5 hover:border-[#25D366]/50 hover:bg-[#25D366] hover:text-white hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-2"
+              >
+                <i className="ph-fill ph-whatsapp-logo text-sm" aria-hidden="true"></i>
+                <span>WhatsApp</span>
+              </a>
+            )}
+          </div>
         )}
 
         <div className="pt-3 border-t border-slate-100">

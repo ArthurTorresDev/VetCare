@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
-import { PeriodFilter, getDateRange, AppointmentDetailedView } from '@vetcare/shared';
+import { PeriodFilter, getDateRange, AppointmentDetailedView, toLocalDateISO } from '@vetcare/shared';
 import { DisplayMode } from '../types/index';
 
 export function useCalendarView(appointments: AppointmentDetailedView[]) {
@@ -33,7 +33,7 @@ export function useCalendarView(appointments: AppointmentDetailedView[]) {
     const map = new Map<string, AppointmentDetailedView[]>();
     for (const a of appointments) {
       const d = new Date(a.startTime);
-      const key = `${d.toISOString().split('T')[0]}_${d.getHours()}`;
+      const key = `${toLocalDateISO(d)}_${d.getHours()}`;
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(a);
     }
