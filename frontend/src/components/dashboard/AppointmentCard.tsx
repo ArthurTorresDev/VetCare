@@ -38,10 +38,10 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
   return (
     <div
       onClick={() => onClick(appointment)}
-      className={`bg-white rounded-xl border border-slate-100 border-l-4 ${style.borderLeft} p-5 flex flex-col justify-between shadow-sm hover:shadow-lg hover:shadow-slate-200/60 hover:-translate-y-1 transition-all duration-300 cursor-pointer`}
+      className={`bg-white rounded-xl border border-slate-100 border-l-4 ${style.borderLeft} p-3.5 flex flex-col justify-between shadow-sm hover:shadow-lg hover:shadow-slate-200/60 hover:-translate-y-1 transition-all duration-300 cursor-pointer`}
     >
       <div>
-        <div className="flex justify-between items-start mb-4">
+        <div className="flex justify-between items-start mb-3">
           <span
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ${style.badgeBg} ${style.badgeText} text-xs font-medium`}
           >
@@ -58,7 +58,7 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-3 mb-4">
+        <div className="flex items-center gap-2.5 mb-3">
           <div
             className={`w-10 h-10 rounded-full ${style.iconBg} flex items-center justify-center ${style.iconText}`}
           >
@@ -76,12 +76,12 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
 
         {appointment.serviceCategory === 'CIRURGIA' ? (
           <div
-            className={`${style.bannerBg} text-xs px-3 py-2 rounded-lg flex items-center gap-2 mb-4 font-medium`}
+            className={`${style.bannerBg} text-xs px-3 py-2 rounded-lg flex items-center gap-2 mb-3 font-medium`}
           >
             <i className="ph ph-scissors text-sm"></i> {appointment.serviceName}
           </div>
         ) : (
-          <p className="text-xs text-slate-500 italic mb-4">{appointment.serviceName}</p>
+          <p className="text-xs text-slate-500 italic mb-3">{appointment.serviceName}</p>
         )}
 
         {appointment.googleEventId && (
@@ -92,7 +92,7 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
         )}
       </div>
 
-      <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+      <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
         <div className="flex items-center gap-1.5 text-slate-500 text-xs font-medium truncate max-w-[170px]">
           <i className="ph ph-user-circle text-base shrink-0"></i> {appointment.clientName}
         </div>

@@ -4,7 +4,7 @@ export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000
 
 export const TAB_LABELS: Record<TabType, string> = {
   DASHBOARD: 'Agenda de Atendimentos',
-  CLIENTES: 'Clientes (Tutores) & Animais',
+  CLIENTES: 'Tutores & Pets Cadastrados',
   SERVICOS: 'Catálogo de Serviços Clínicos',
   CONSULTAS_REALIZADAS: 'Consultas Realizadas & Finalizadas',
   CANCELADAS: 'Agendamentos Cancelados',

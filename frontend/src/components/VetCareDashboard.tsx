@@ -203,13 +203,12 @@ export default function VetCareDashboard() {
           onPeriodChange={handlePeriodChange}
           displayMode={displayMode}
           setDisplayMode={setDisplayMode}
-          onOpenNewAppointmentModal={() => scheduleForm.openModal()}
         />
 
         {/* CONTEÚDO PRINCIPAL DA ABA */}
-        <div key={activeTab} className="screen-content-transition p-8 flex-1">
+        <div key={activeTab} className="screen-content-transition flex-1 p-4 sm:p-6 lg:p-8">
           {/* Título & Subtítulo da Seção */}
-          <div className="mb-6 flex justify-between items-end">
+          <div className="mb-5 flex justify-between items-end">
             <div>
               <h1 className="text-2xl font-bold text-slate-800">{TAB_LABELS[activeTab]}</h1>
               <p className="text-slate-500 text-sm mt-1">{TAB_SUBTITLES[activeTab]}</p>

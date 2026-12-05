@@ -14,7 +14,7 @@ interface SidebarProps {
 
 const NAV_ITEMS: [TabType, string, string][] = [
   ['DASHBOARD', 'ph-squares-four', 'Agenda'],
-  ['CLIENTES', 'ph-users', 'Clientes & Pets'],
+  ['CLIENTES', 'ph-users', 'Tutores & Pets'],
   ['SERVICOS', 'ph-stethoscope', 'Serviços'],
   ['CONSULTAS_REALIZADAS', 'ph-calendar-check', 'Realizadas'],
   ['CANCELADAS', 'ph-calendar-x', 'Canceladas'],

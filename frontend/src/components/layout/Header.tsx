@@ -24,7 +24,6 @@ interface HeaderProps {
   onPeriodChange: (period: PeriodFilter) => void;
   displayMode: DisplayMode;
   setDisplayMode: (mode: DisplayMode) => void;
-  onOpenNewAppointmentModal: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -34,7 +33,6 @@ export const Header: React.FC<HeaderProps> = ({
   onPeriodChange,
   displayMode,
   setDisplayMode,
-  onOpenNewAppointmentModal,
 }) => {
   const { navigate } = useRouteTransition();
   const { user, logout, refreshUser } = useAuth();
@@ -112,27 +110,30 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      <header className="bg-white border-b border-slate-200 px-6 lg:px-8 py-4 sticky top-0 z-40 flex flex-wrap items-center justify-between gap-4 shadow-sm">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
-
+      <header className="bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 py-3 sticky top-0 z-40 flex flex-wrap items-center justify-between gap-3 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
+        <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-5">
           {/* Filtro de Período da Agenda */}
           {activeTab === 'DASHBOARD' && (
+            <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
+            <span className="hidden items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 lg:inline-flex"><i className="ph ph-sliders-horizontal text-sm" aria-hidden="true" /> Visualização</span>
             <select
               value={periodFilter}
               onChange={(e) =>
                 onPeriodChange(e.target.value as PeriodFilter)
               }
-              className="bg-white border border-slate-200 text-slate-600 text-sm rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer font-medium"
+              aria-label="Período da agenda"
+              className="bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer font-semibold hover:bg-white transition-colors"
             >
               <option value="HOJE">Hoje</option>
               <option value="SEMANA">Esta Semana</option>
               <option value="MES">Este Mês</option>
             </select>
+            </div>
           )}
 
           {/* Alternância Cards vs Grade */}
           {activeTab === 'DASHBOARD' && (
-            <div className="flex bg-slate-100 p-1 rounded-lg gap-1 border border-slate-200">
+            <div className="flex bg-slate-100 p-1 rounded-lg gap-1 border border-slate-200" role="group" aria-label="Modo de exibição da agenda">
               <button
                 onClick={() => setDisplayMode('CARDS')}
                 className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all ${displayMode === 'CARDS'
@@ -157,25 +158,17 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           )}
 
-          {/* Novo Agendamento */}
-          <button
-            onClick={onOpenNewAppointmentModal}
-            className="bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors shadow-sm shadow-emerald-500/20 cursor-pointer"
-          >
-            <i className="ph ph-plus-circle text-lg"></i>
-            Novo Agendamento
-          </button>
         </div>
 
         {/* Perfil & Menu Rápido */}
-        <div className="ml-8 flex items-center gap-3">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 border-l border-slate-200 pl-2 sm:pl-4">
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={theme === 'light' ? 'Ativar modo escuro' : 'Ativar modo claro'}
             aria-pressed={theme === 'dark'}
             title={theme === 'light' ? 'Ativar modo escuro' : 'Ativar modo claro'}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-transparent text-slate-500 transition-all hover:border-slate-200 hover:bg-slate-50 hover:text-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-all hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 cursor-pointer"
           >
             <i className={`ph ${theme === 'light' ? 'ph-sun' : 'ph-moon'} text-xl`} aria-hidden="true"></i>
           </button>
@@ -187,7 +180,7 @@ export const Header: React.FC<HeaderProps> = ({
               aria-haspopup="true"
               aria-expanded={isProfileMenuOpen}
               aria-controls="profile-menu"
-              className="flex items-center gap-3 hover:bg-slate-50 p-1.5 rounded-full pr-4 border border-transparent hover:border-slate-200 transition-all cursor-pointer"
+              className="flex items-center gap-2 hover:bg-slate-50 p-1 rounded-xl pr-2 border border-transparent hover:border-slate-200 transition-all cursor-pointer"
             >
               <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center border-2 border-emerald-500 uppercase text-sm overflow-hidden">
                 {profile.fotoPerfil ? (

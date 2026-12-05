@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+﻿import { describe, it, expect, beforeEach } from 'vitest';
 import { HashService } from '../../backend/src/services/hash.service.js';
 import { TokenService, TokenBlacklistStore } from '../../backend/src/services/token.service.js';
 import { InMemoryUserRepository } from '../../backend/src/repositories/in-memory-user.repository.js';
@@ -560,7 +560,7 @@ describe('Sistema de Autenticação e Gerenciamento de Usuários (MVC & RESTful)
       let lastStatus = 0;
       let lastBody: any = null;
       const res: any = {
-        setHeader: () => {},
+        setHeader: () => { },
         status: (code: number) => {
           lastStatus = code;
           return {

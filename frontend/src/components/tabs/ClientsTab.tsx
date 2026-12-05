@@ -130,7 +130,7 @@ export const ClientsTab: React.FC<ClientsTabProps> = ({
         <div>
           <h2 className="text-base font-bold text-slate-800 flex items-center gap-2">
             <i className="ph ph-users text-emerald-600 text-lg"></i>
-            Tutores e Pacientes Cadastrados
+            Acompanhe aqui os seus Tutores e Pets cadastrados
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Gerencie o cadastro de clientes, dados de contato e vincule animais individualmente a cada um.
@@ -345,8 +345,8 @@ export const ClientsTab: React.FC<ClientsTabProps> = ({
                         onClick={() => setCurrentPage(item)}
                         aria-current={currentPage === item ? 'page' : undefined}
                         className={`min-w-[32px] h-8 px-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${currentPage === item
-                            ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/20'
-                            : 'border border-slate-200 text-slate-600 hover:bg-slate-50'
+                          ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/20'
+                          : 'border border-slate-200 text-slate-600 hover:bg-slate-50'
                           }`}
                       >
                         {item}

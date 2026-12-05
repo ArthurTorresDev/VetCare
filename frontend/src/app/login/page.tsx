@@ -1,15 +1,15 @@
-'use client';
+﻿'use client';
 
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/index';
 import { registerUser } from '../../services/auth.service';
 import { VetCareLogo } from '../../components/ui/VetCareLogo';
 import { formatPhoneBR, isValidPhoneBR } from '../../utils/masks';
-import { useRouteTransition } from '../../components/RouteTransition';
 
 export default function LoginPage() {
-  const { navigate } = useRouteTransition();
+  const router = useRouter();
   const { login, setUser } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -24,8 +24,6 @@ export default function LoginPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-
-  const navigateToDashboard = () => navigate('/', 'replace');
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -58,14 +56,16 @@ export default function LoginPage() {
           role: 'RECEPTIONIST',
         });
         setUser(result.user);
-        navigateToDashboard();
+        router.replace('/');
         return;
       }
 
       await login(email, password);
       setNotice('Autenticado com sucesso! Entrando...');
 
-      window.setTimeout(navigateToDashboard, 490);
+      setTimeout(() => {
+        router.replace('/');
+      }, 700);
     } catch (err: any) {
       setIsError(true);
       setNotice(err.message || 'Falha ao processar solicitação.');
@@ -285,11 +285,10 @@ export default function LoginPage() {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Repita sua senha"
-                      className={`w-full rounded-xl border bg-slate-50/80 py-3 pl-10 pr-11 text-sm tracking-wider text-slate-800 shadow-sm transition-all placeholder:text-slate-400 hover:bg-slate-50 focus:bg-white focus:outline-none focus:ring-4 ${
-                        confirmPassword && confirmPassword !== password
-                          ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15'
-                          : 'border-slate-200/80 focus:border-[#0a5f7a] focus:ring-[#0a5f7a]/15'
-                      }`}
+                      className={`w-full rounded-xl border bg-slate-50/80 py-3 pl-10 pr-11 text-sm tracking-wider text-slate-800 shadow-sm transition-all placeholder:text-slate-400 hover:bg-slate-50 focus:bg-white focus:outline-none focus:ring-4 ${confirmPassword && confirmPassword !== password
+                        ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15'
+                        : 'border-slate-200/80 focus:border-[#0a5f7a] focus:ring-[#0a5f7a]/15'
+                        }`}
                     />
                     <button
                       type="button"
@@ -328,8 +327,8 @@ export default function LoginPage() {
                   role="status"
                   aria-live="polite"
                   className={`rounded-lg border p-3 text-xs ${isError
-                      ? 'border-rose-200 bg-rose-50 text-rose-800'
-                      : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                    ? 'border-rose-200 bg-rose-50 text-rose-800'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-800'
                     }`}
                 >
                   {notice}

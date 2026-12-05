@@ -1,8 +1,9 @@
-import { Request, Response } from 'express';
+﻿import { Request, Response } from 'express';
+import { ServiceCategory } from '@vetcare/shared';
 import { ServiceRepository } from '../repositories/service.repository.js';
 import { AuditRepository } from '../repositories/audit.repository.js';
-import { ServiceCategory } from '@vetcare/shared';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
+import { asyncHandler } from '../utils/index.js';
 
 export class ServiceController {
   private serviceRepo: ServiceRepository;
@@ -13,14 +14,14 @@ export class ServiceController {
     this.auditRepo = auditRepo;
   }
 
-  list = async (req: Request, res: Response) => {
+  list = asyncHandler(async (req: Request, res: Response) => {
     const userId = (req as AuthenticatedRequest).user?.id;
     const onlyActive = req.query.active === 'true';
     const list = await this.serviceRepo.findAll(onlyActive, userId);
     res.json(list);
-  };
+  });
 
-  getById = async (req: Request, res: Response) => {
+  getById = asyncHandler(async (req: Request, res: Response) => {
     const userId = (req as AuthenticatedRequest).user?.id;
     const id = String(req.params.id);
     const service = await this.serviceRepo.findById(id, userId);
@@ -28,25 +29,23 @@ export class ServiceController {
       return res.status(404).json({ error: 'Serviço não encontrado.' });
     }
     res.json(service);
-  };
+  });
 
-  create = async (req: Request, res: Response) => {
+  create = asyncHandler(async (req: Request, res: Response) => {
     const userId = (req as AuthenticatedRequest).user?.id;
-    // Requisito estrito: cadastro recebe exclusivamente nome, categoria, duracao_minutos (ou durationMinutes / duracaoMinutos)
     const nome = req.body.nome || req.body.name;
     const categoria = req.body.categoria || req.body.category;
-    const duracaoRaw = req.body.duracao_minutos !== undefined ? req.body.duracao_minutos : (req.body.durationMinutes || req.body.duracaoMinutos);
+    const duracaoRaw =
+      req.body.duracao_minutos !== undefined
+        ? req.body.duracao_minutos
+        : req.body.durationMinutes || req.body.duracaoMinutos;
 
     if (!nome || typeof nome !== 'string' || !nome.trim()) {
-      return res.status(400).json({
-        error: 'O campo nome (string) é obrigatório.',
-      });
+      return res.status(400).json({ error: 'O campo nome (string) é obrigatório.' });
     }
 
     if (!categoria || typeof categoria !== 'string' || !categoria.trim()) {
-      return res.status(400).json({
-        error: 'O campo categoria (string) é obrigatório.',
-      });
+      return res.status(400).json({ error: 'O campo categoria (string) é obrigatório.' });
     }
 
     const duracaoMinutos = Number(duracaoRaw);
@@ -76,14 +75,14 @@ export class ServiceController {
       action: 'CREATE',
       targetId: created.id,
       targetType: 'SERVICE',
-      user: 'Administração VetCare',
+      user: (req as AuthenticatedRequest).user?.email || 'Administração VetCare',
       details: `Novo serviço cadastrado: ${created.name} (${created.durationMinutes} min)`,
     });
 
     res.status(201).json(created);
-  };
+  });
 
-  update = async (req: Request, res: Response) => {
+  update = asyncHandler(async (req: Request, res: Response) => {
     const userId = (req as AuthenticatedRequest).user?.id;
     const id = String(req.params.id);
     const existing = await this.serviceRepo.findById(id, userId);
@@ -113,14 +112,14 @@ export class ServiceController {
       action: 'UPDATE_STATUS',
       targetId: id,
       targetType: 'SERVICE',
-      user: 'Administração VetCare',
+      user: (req as AuthenticatedRequest).user?.email || 'Administração VetCare',
       details: `Serviço clínico atualizado: ${updated.name}`,
     });
 
     res.json(updated);
-  };
+  });
 
-  delete = async (req: Request, res: Response) => {
+  delete = asyncHandler(async (req: Request, res: Response) => {
     const userId = (req as AuthenticatedRequest).user?.id;
     const id = String(req.params.id);
     const service = await this.serviceRepo.findById(id, userId);
@@ -133,10 +132,10 @@ export class ServiceController {
       action: 'CANCEL',
       targetId: id,
       targetType: 'SERVICE',
-      user: 'Administração VetCare',
+      user: (req as AuthenticatedRequest).user?.email || 'Administração VetCare',
       details: `Serviço ${service.name} removido do catálogo.`,
     });
 
     res.json({ message: 'Serviço removido com sucesso.', id });
-  };
+  });
 }
