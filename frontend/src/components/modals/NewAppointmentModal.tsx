@@ -1,11 +1,7 @@
 ﻿'use client';
 
 import React from 'react';
-import {
-  ClinicService,
-  DateCheckResult,
-  formatCurrencyBRL,
-} from '@vetcare/shared';
+import { ClinicService, DateCheckResult, formatCurrencyBRL, Veterinario } from '@vetcare/shared';
 import { ClientWithPets } from '../../types/index';
 import { VETS_LIST } from '../../config/constants';
 import DatePicker from 'react-datepicker';
@@ -31,6 +27,7 @@ interface NewAppointmentModalProps {
   serviceId: string;
   onServiceChange: (val: string) => void;
   services: ClinicService[];
+  veterinarios: Veterinario[];
   vetName: string;
   setVetName: (val: string) => void;
   date: string;
@@ -74,6 +71,7 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
   serviceId,
   onServiceChange,
   services,
+  veterinarios,
   vetName,
   setVetName,
   date,
@@ -98,6 +96,10 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
 }) => {
   if (!isOpen) return null;
 
+  const veterinarianNames = veterinarios.length
+    ? veterinarios.map((veterinario) => veterinario.nome)
+    : VETS_LIST;
+
   const selectedService = services.find((s) => s.id === serviceId);
 
   return (
@@ -121,7 +123,8 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
               {isEditing ? 'Atualizar Consulta ou Procedimento' : 'Marcar Consulta ou Procedimento'}
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              Siga os passos abaixo. O sistema verificará feriados, disponibilidade e sincronizará no calendário.
+              Siga os passos abaixo. O sistema verificará feriados, disponibilidade e sincronizará
+              no calendário.
             </p>
           </div>
           <button
@@ -136,10 +139,11 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
         {/* Guia Didático por Etapas */}
         <div className="grid grid-cols-3 gap-2 mb-5 text-center text-[11px] font-semibold">
           <div
-            className={`py-1.5 px-2 rounded-lg border flex items-center justify-center gap-1.5 ${selectedClient && petId
-              ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
-              : 'bg-slate-50 border-slate-200 text-slate-600'
-              }`}
+            className={`py-1.5 px-2 rounded-lg border flex items-center justify-center gap-1.5 ${
+              selectedClient && petId
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+                : 'bg-slate-50 border-slate-200 text-slate-600'
+            }`}
           >
             <span className="w-4 h-4 rounded-full bg-slate-200 text-slate-700 text-[10px] flex items-center justify-center font-bold">
               1
@@ -147,10 +151,11 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
             <span>Paciente</span>
           </div>
           <div
-            className={`py-1.5 px-2 rounded-lg border flex items-center justify-center gap-1.5 ${serviceId
-              ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
-              : 'bg-slate-50 border-slate-200 text-slate-600'
-              }`}
+            className={`py-1.5 px-2 rounded-lg border flex items-center justify-center gap-1.5 ${
+              serviceId
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+                : 'bg-slate-50 border-slate-200 text-slate-600'
+            }`}
           >
             <span className="w-4 h-4 rounded-full bg-slate-200 text-slate-700 text-[10px] flex items-center justify-center font-bold">
               2
@@ -158,10 +163,11 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
             <span>Serviço</span>
           </div>
           <div
-            className={`py-1.5 px-2 rounded-lg border flex items-center justify-center gap-1.5 ${date && time
-              ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
-              : 'bg-slate-50 border-slate-200 text-slate-600'
-              }`}
+            className={`py-1.5 px-2 rounded-lg border flex items-center justify-center gap-1.5 ${
+              date && time
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+                : 'bg-slate-50 border-slate-200 text-slate-600'
+            }`}
           >
             <span className="w-4 h-4 rounded-full bg-slate-200 text-slate-700 text-[10px] flex items-center justify-center font-bold">
               3
@@ -178,17 +184,27 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
           >
             <i className="ph-fill ph-warning text-base text-amber-600 shrink-0 mt-0.5"></i>
             <div>
-              <p className="font-bold text-amber-900">Aviso informativo de sobreposição de horário:</p>
+              <p className="font-bold text-amber-900">
+                Aviso informativo de sobreposição de horário:
+              </p>
               <p className="mt-0.5 text-amber-800 leading-relaxed">
                 Já existe outro atendimento registrado neste intervalo de horário:
               </p>
               <div className="mt-1 text-[11px] text-amber-900 bg-amber-100/70 p-2 rounded-lg border border-amber-200">
-                <strong>Paciente:</strong> {conflictingAppointment.patientName || conflictingAppointment.petName || 'Paciente'} (
-                {conflictingAppointment.procedure || conflictingAppointment.serviceName || 'Consulta'}) &bull;{' '}
-                <strong>Profissional:</strong> {conflictingAppointment.veterinarian || conflictingAppointment.veterinarianName || 'Clínico'}
+                <strong>Paciente:</strong>{' '}
+                {conflictingAppointment.patientName || conflictingAppointment.petName || 'Paciente'}{' '}
+                (
+                {conflictingAppointment.procedure ||
+                  conflictingAppointment.serviceName ||
+                  'Consulta'}
+                ) &bull; <strong>Profissional:</strong>{' '}
+                {conflictingAppointment.veterinarian ||
+                  conflictingAppointment.veterinarianName ||
+                  'Clínico'}
               </div>
               <p className="mt-1 text-[10px] text-amber-700 italic">
-                * Você pode continuar e salvar o agendamento normalmente como atendimento simultâneo ou encaixe.
+                * Você pode continuar e salvar o agendamento normalmente como atendimento simultâneo
+                ou encaixe.
               </p>
             </div>
           </div>
@@ -416,9 +432,7 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
 
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  Data:
-                </label>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Data:</label>
 
                 <DatePicker
                   selected={date ? new Date(`${date}T12:00:00`) : null}
@@ -426,11 +440,11 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
                     setDate(
                       selectedDate
                         ? [
-                          selectedDate.getFullYear(),
-                          String(selectedDate.getMonth() + 1).padStart(2, '0'),
-                          String(selectedDate.getDate()).padStart(2, '0'),
-                        ].join('-')
-                        : ''
+                            selectedDate.getFullYear(),
+                            String(selectedDate.getMonth() + 1).padStart(2, '0'),
+                            String(selectedDate.getDate()).padStart(2, '0'),
+                          ].join('-')
+                        : '',
                     );
                   }}
                   dateFormat="dd/MM/yyyy"
@@ -477,7 +491,8 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
                 <span>Verificando feriados nacionais e expediente da clínica...</span>
               </div>
             ) : (
-              dateCheckResult && dateCheckResult.hasWarning && (
+              dateCheckResult &&
+              dateCheckResult.hasWarning && (
                 <div className="bg-amber-50/90 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 animate-fadeIn space-y-1.5 shadow-xs">
                   <div className="flex items-center gap-1.5 font-bold text-amber-800">
                     <i className="ph-fill ph-warning-circle text-base text-amber-600"></i>
@@ -507,7 +522,12 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
                 onChange={(e) => setVetName(e.target.value)}
                 className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
               >
-                {VETS_LIST.map((vet) => (
+                {vetName && !veterinarianNames.includes(vetName) && (
+                  <option key={vetName} value={vetName}>
+                    {vetName} (do agendamento)
+                  </option>
+                )}
+                {veterinarianNames.map((vet) => (
                   <option key={vet} value={vet}>
                     {vet}
                   </option>

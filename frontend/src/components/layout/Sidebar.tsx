@@ -1,5 +1,4 @@
-﻿
-'use client';
+﻿'use client';
 
 import React from 'react';
 import { CalendarCheck } from '@phosphor-icons/react/dist/csr/CalendarCheck';
@@ -16,18 +15,19 @@ const NAV_ITEMS: [TabType, string, string][] = [
   ['DASHBOARD', 'ph-squares-four', 'Agenda'],
   ['CLIENTES', 'ph-users', 'Tutores & Pets'],
   ['SERVICOS', 'ph-stethoscope', 'Serviços'],
+  ['VETERINARIOS', 'ph-user-list', 'Veterinários'],
   ['CONSULTAS_REALIZADAS', 'ph-calendar-check', 'Realizadas'],
   ['CANCELADAS', 'ph-calendar-x', 'Canceladas'],
   ['RELATORIOS', 'ph-chart-line-up', 'Relatórios XML'],
   ['HISTORICO', 'ph-clock-counter-clockwise', 'Auditoria'],
 ];
 
-export const Sidebar: React.FC<SidebarProps> = ({
-  activeTab,
-  setActiveTab,
-}) => {
+export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
   return (
-    <aside aria-label="Navegação principal" className="sidebar fixed inset-y-0 left-0 bg-slate-900 text-white shadow-xl flex flex-col justify-between py-6 overflow-hidden z-50">
+    <aside
+      aria-label="Navegação principal"
+      className="sidebar fixed inset-y-0 left-0 bg-slate-900 text-white shadow-xl flex flex-col justify-between py-6 overflow-hidden z-50"
+    >
       <div>
         <VetCareLogo
           size="sidebar"
@@ -48,23 +48,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 title={label}
                 aria-label={label}
                 aria-current={isActive ? 'page' : undefined}
-                className={`w-full flex items-center gap-4 px-3 py-2.5 rounded-lg transition-colors text-left ${isActive
-                  ? 'bg-emerald-500/10 text-emerald-400 font-semibold'
-                  : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200 font-medium'
-                  }`}
+                className={`w-full flex items-center gap-4 px-3 py-2.5 rounded-lg transition-colors text-left ${
+                  isActive
+                    ? 'bg-emerald-500/10 text-emerald-400 font-semibold'
+                    : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200 font-medium'
+                }`}
               >
                 {tab === 'CONSULTAS_REALIZADAS' ? (
-                  <CalendarCheck
-                    size={24}
-                    weight="regular"
-                    className="shrink-0"
-                  />
+                  <CalendarCheck size={24} weight="regular" className="shrink-0" />
                 ) : tab === 'CANCELADAS' ? (
-                  <CalendarX
-                    size={24}
-                    weight="regular"
-                    className="shrink-0"
-                  />
+                  <CalendarX size={24} weight="regular" className="shrink-0" />
                 ) : (
                   <i className={`ph ${icon} text-2xl shrink-0`}></i>
                 )}

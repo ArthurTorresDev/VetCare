@@ -1,6 +1,38 @@
-﻿import { Request, Response } from 'express';
+import { Request, Response } from 'express';
 import { VeterinarioRepository } from '../repositories/veterinario.repository.js';
 import { AuditRepository } from '../repositories/audit.repository.js';
+import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
+
+function validateVeterinario(data: Record<string, unknown>, partial = false): string | null {
+  const has = (key: string) => Object.prototype.hasOwnProperty.call(data, key);
+  if (!partial || has('nome')) {
+    if (typeof data.nome !== 'string' || !data.nome.trim()) return 'Nome é obrigatório.';
+    if (data.nome.trim().length > 150) return 'O nome deve ter no máximo 150 caracteres.';
+  }
+  if (!partial || has('crmv')) {
+    if (typeof data.crmv !== 'string' || !data.crmv.trim()) return 'CRMV é obrigatório.';
+    if (!/^CRMV-[A-Z]{2}-\d{1,5}$/i.test(data.crmv.trim())) {
+      return 'Informe o CRMV no formato CRMV-UF-12345 (máximo de 13 caracteres).';
+    }
+  }
+  if (!partial || has('email')) {
+    if (typeof data.email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
+      return 'Informe um e-mail válido.';
+    }
+    if (data.email.trim().length > 150) return 'O e-mail deve ter no máximo 150 caracteres.';
+  }
+  if (
+    has('telefone') &&
+    data.telefone !== undefined &&
+    data.telefone !== null &&
+    String(data.telefone).trim()
+  ) {
+    const digits = String(data.telefone).replace(/\D/g, '');
+    if (digits.length !== 10 && digits.length !== 11)
+      return 'Informe um telefone válido com DDD (10 ou 11 dígitos).';
+  }
+  return null;
+}
 
 export class VeterinarioController {
   private repo: VeterinarioRepository;
@@ -13,76 +45,132 @@ export class VeterinarioController {
 
   list = async (_req: Request, res: Response) => {
     try {
-      const vets = await this.repo.findAll();
-      res.json(vets);
+      res.json(await this.repo.findAll());
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Erro ao listar veterinários' });
+      res.status(500).json({ error: err.message || 'Erro ao listar veterinários.' });
     }
   };
 
   getById = async (req: Request, res: Response) => {
     try {
-      const id = String(req.params.id);
-      const vet = await this.repo.findById(id);
-      if (!vet) {
-        return res.status(404).json({ error: 'Veterinário não encontrado' });
-      }
+      const vet = await this.repo.findById(String(req.params.id));
+      if (!vet) return res.status(404).json({ error: 'Veterinário não encontrado.' });
       res.json(vet);
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Erro ao buscar veterinário' });
+      res.status(500).json({ error: err.message || 'Erro ao buscar veterinário.' });
     }
   };
 
   create = async (req: Request, res: Response) => {
     try {
-      const { nome, crmv, telefone, email } = req.body;
-      if (!nome || !crmv || !email) {
-        return res.status(400).json({ error: 'Nome, CRMV e e-mail são obrigatórios' });
-      }
+      const data = req.body ?? {};
+      const validationError = validateVeterinario(data);
+      if (validationError) return res.status(400).json({ error: validationError });
 
-      const existing = await this.repo.findByCrmv(crmv);
-      if (existing) {
-        return res.status(409).json({ error: 'Já existe um veterinário com este CRMV' });
-      }
+      const crmv = String(data.crmv).trim().toUpperCase();
+      const email = String(data.email).trim().toLowerCase();
+      if (await this.repo.findByCrmv(crmv))
+        return res.status(409).json({ error: 'Já existe um veterinário com este CRMV.' });
+      if (await this.repo.findByEmail(email))
+        return res.status(409).json({ error: 'Já existe um veterinário com este e-mail.' });
 
-      const created = await this.repo.create({ nome, crmv, telefone, email });
+      const created = await this.repo.create({
+        nome: String(data.nome).trim(),
+        crmv,
+        telefone: data.telefone ? String(data.telefone).trim() : undefined,
+        email,
+      });
+      const user = (req as AuthenticatedRequest).user;
       this.audit.log({
         action: 'CREATE',
         targetId: created.id,
-        targetType: 'CLIENT', // audit categorizado
-        user: 'Administração VetCare',
+        targetType: 'VETERINARIO',
+        user: user?.email || 'Administração VetCare',
         details: `Veterinário cadastrado: ${created.nome} (CRMV: ${created.crmv})`,
       });
-
       res.status(201).json(created);
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Erro ao criar veterinário' });
+      if (err.code === '23505')
+        return res
+          .status(409)
+          .json({ error: 'CRMV ou e-mail já cadastrado para outro veterinário.' });
+      res.status(500).json({ error: err.message || 'Erro ao criar veterinário.' });
     }
   };
 
   update = async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
-      const updated = await this.repo.update(id, req.body);
-      if (!updated) {
-        return res.status(404).json({ error: 'Veterinário não encontrado' });
+      const data = req.body ?? {};
+      const validationError = validateVeterinario(data, true);
+      if (validationError) return res.status(400).json({ error: validationError });
+
+      const current = await this.repo.findById(id);
+      if (!current) return res.status(404).json({ error: 'Veterinário não encontrado.' });
+
+      if (typeof data.crmv === 'string') {
+        const existing = await this.repo.findByCrmv(data.crmv);
+        if (existing && existing.id !== id)
+          return res.status(409).json({ error: 'Já existe um veterinário com este CRMV.' });
       }
+      if (typeof data.email === 'string') {
+        const existing = await this.repo.findByEmail(data.email);
+        if (existing && existing.id !== id)
+          return res.status(409).json({ error: 'Já existe um veterinário com este e-mail.' });
+      }
+
+      const updated = await this.repo.update(id, {
+        ...(typeof data.nome === 'string' ? { nome: data.nome.trim() } : {}),
+        ...(typeof data.crmv === 'string' ? { crmv: data.crmv.trim().toUpperCase() } : {}),
+        ...(typeof data.email === 'string' ? { email: data.email.trim().toLowerCase() } : {}),
+        ...(Object.prototype.hasOwnProperty.call(data, 'telefone')
+          ? { telefone: data.telefone ? String(data.telefone).trim() : '' }
+          : {}),
+      });
+      if (!updated) return res.status(404).json({ error: 'Veterinário não encontrado.' });
+
+      const user = (req as AuthenticatedRequest).user;
+      this.audit.log({
+        action: 'UPDATE',
+        targetId: id,
+        targetType: 'VETERINARIO',
+        user: user?.email || 'Administração VetCare',
+        details: `Cadastro do veterinário ${updated.nome} atualizado.`,
+      });
       res.json(updated);
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Erro ao atualizar veterinário' });
+      if (err.code === '23505')
+        return res
+          .status(409)
+          .json({ error: 'CRMV ou e-mail já cadastrado para outro veterinário.' });
+      res.status(500).json({ error: err.message || 'Erro ao atualizar veterinário.' });
     }
   };
 
   delete = async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
+      const vet = await this.repo.findById(id);
+      if (!vet) return res.status(404).json({ error: 'Veterinário não encontrado.' });
+
       const success = await this.repo.delete(id);
-      if (!success) {
-        return res.status(404).json({ error: 'Veterinário não encontrado' });
-      }
-      res.json({ message: 'Veterinário removido com sucesso', id });
+      if (!success) return res.status(404).json({ error: 'Veterinário não encontrado.' });
+
+      const user = (req as AuthenticatedRequest).user;
+      this.audit.log({
+        action: 'DELETE',
+        targetId: id,
+        targetType: 'VETERINARIO',
+        user: user?.email || 'Administração VetCare',
+        details: `Veterinário ${vet.nome} removido da equipe.`,
+      });
+      res.json({ message: 'Veterinário removido com sucesso.', id });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Erro ao excluir veterinário' });
+      if (err.code === '23503')
+        return res.status(409).json({
+          error: 'Este veterinário possui atendimentos vinculados e não pode ser excluído.',
+        });
+      res.status(500).json({ error: err.message || 'Erro ao excluir veterinário.' });
     }
   };
 }

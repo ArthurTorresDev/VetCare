@@ -4,19 +4,25 @@ import {
   filterClientsByPrefix,
   AppointmentDetailedView,
   DateCheckResult,
+  Veterinario,
+  Pet,
 } from '@vetcare/shared';
 import { ClientWithPets } from '../types/index';
 import * as appointmentService from '../services/appointment.service';
 import { checkDateAvailability, formatToDateISO } from '../services/holiday.service';
+import { VETS_LIST } from '../config/constants';
 
 export function useScheduleForm(
   clientes: ClientWithPets[],
   services: ClinicService[],
   onSuccess: (saved: AppointmentDetailedView, isEdit: boolean) => void,
+  veterinarios: Veterinario[] = [],
+  loggedInUserName = '',
 ) {
   const [isOpen, setIsOpen] = useState(false);
-  const [editingAppointment, setEditingAppointment] =
-    useState<AppointmentDetailedView | null>(null);
+  const [editingAppointment, setEditingAppointment] = useState<AppointmentDetailedView | null>(
+    null,
+  );
   const [tutorSearchInput, setTutorSearchInput] = useState('');
   const [isTutorDropdownOpen, setIsTutorDropdownOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<ClientWithPets | null>(null);
@@ -24,7 +30,9 @@ export function useScheduleForm(
   const [serviceId, setServiceId] = useState('');
   const [vetName, setVetName] = useState('Veterinário(a) Clínico');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-  const [previousValidDate, setPreviousValidDate] = useState(new Date().toISOString().split('T')[0]);
+  const [previousValidDate, setPreviousValidDate] = useState(
+    new Date().toISOString().split('T')[0],
+  );
   const [time, setTime] = useState('14:30');
   const [duration, setDuration] = useState(30);
   const [notes, setNotes] = useState('');
@@ -89,17 +97,20 @@ export function useScheduleForm(
     };
   }, [isOpen, date, time, duration, holidayConfirmedForDate, editingAppointment]);
 
-  const handleDateChange = useCallback((newDateRaw: string) => {
-    const isoDate = formatToDateISO(newDateRaw);
-    if (isoDate !== date) {
-      setPreviousValidDate(date);
-      setDate(isoDate);
-      // Reseta confirmação para a nova data
-      if (holidayConfirmedForDate !== isoDate) {
-        setHolidayConfirmedForDate(null);
+  const handleDateChange = useCallback(
+    (newDateRaw: string) => {
+      const isoDate = formatToDateISO(newDateRaw);
+      if (isoDate !== date) {
+        setPreviousValidDate(date);
+        setDate(isoDate);
+        // Reseta confirmação para a nova data
+        if (holidayConfirmedForDate !== isoDate) {
+          setHolidayConfirmedForDate(null);
+        }
       }
-    }
-  }, [date, holidayConfirmedForDate]);
+    },
+    [date, holidayConfirmedForDate],
+  );
 
   const openModal = useCallback(
     (datePreset?: string, timePreset?: string) => {
@@ -114,10 +125,13 @@ export function useScheduleForm(
       setShowHolidayConfirmation(false);
       setHolidayConfirmedForDate(null);
 
-      const targetDate = datePreset ? formatToDateISO(datePreset) : new Date().toISOString().split('T')[0];
+      const targetDate = datePreset
+        ? formatToDateISO(datePreset)
+        : new Date().toISOString().split('T')[0];
       setDate(targetDate);
       setPreviousValidDate(targetDate);
       if (timePreset) setTime(timePreset);
+      setVetName(veterinarios[0]?.nome || VETS_LIST[0]);
 
       if (services.length > 0) {
         setServiceId(services[0].id);
@@ -126,7 +140,7 @@ export function useScheduleForm(
 
       setIsOpen(true);
     },
-    [services],
+    [services, veterinarios],
   );
 
   const openForEdit = useCallback(
@@ -134,8 +148,7 @@ export function useScheduleForm(
       if (appt.status === 'CONCLUIDO') return;
 
       setEditingAppointment(appt);
-      const matchingClient =
-        clientes.find((c) => c.id === appt.clientId) || null;
+      const matchingClient = clientes.find((c) => c.id === appt.clientId) || null;
       setSelectedClient(matchingClient);
       setTutorSearchInput(matchingClient?.name || appt.clientName || '');
       setIsTutorDropdownOpen(false);
@@ -187,6 +200,21 @@ export function useScheduleForm(
     tutorInputRef.current?.focus();
   }, []);
 
+  const addPetToSelectedClient = useCallback((pet: Pet, isEdit = false) => {
+    setSelectedClient((current) => {
+      if (!current) return current;
+      const alreadySelected = current.pets.some((item) => item.id === pet.id);
+      return {
+        ...current,
+        pets: isEdit
+          ? current.pets.map((item) => (item.id === pet.id ? pet : item))
+          : alreadySelected
+            ? current.pets
+            : [...current.pets, pet],
+      };
+    });
+  }, []);
+
   const handleServiceChange = useCallback(
     (newServiceId: string) => {
       setServiceId(newServiceId);
@@ -224,7 +252,7 @@ export function useScheduleForm(
           startTime: startIso,
           durationMinutes: Number(duration),
           notes,
-          updatedByUser: 'Recepção (VetCare)',
+          updatedByUser: loggedInUserName || 'Usuário autenticado',
         });
         onSuccess(updated, true);
       } else {
@@ -236,7 +264,7 @@ export function useScheduleForm(
           startTime: startIso,
           durationMinutes: Number(duration),
           notes,
-          createdByUser: 'Recepção (VetCare)',
+          createdByUser: loggedInUserName || 'Usuário autenticado',
         });
         onSuccess(created, false);
       }
@@ -259,6 +287,7 @@ export function useScheduleForm(
     time,
     duration,
     notes,
+    loggedInUserName,
     onSuccess,
     closeModal,
   ]);
@@ -281,14 +310,26 @@ export function useScheduleForm(
       }
 
       // Se houver aviso de feriado ou horário especial e ainda não tiver sido confirmado explicitamente:
-      if (dateCheckResult?.hasWarning && !showHolidayConfirmation && holidayConfirmedForDate !== date) {
+      if (
+        dateCheckResult?.hasWarning &&
+        !showHolidayConfirmation &&
+        holidayConfirmedForDate !== date
+      ) {
         setShowHolidayConfirmation(true);
         return;
       }
 
       await executeCreateAppointment();
     },
-    [selectedClient, petId, dateCheckResult, showHolidayConfirmation, holidayConfirmedForDate, date, executeCreateAppointment],
+    [
+      selectedClient,
+      petId,
+      dateCheckResult,
+      showHolidayConfirmation,
+      holidayConfirmedForDate,
+      date,
+      executeCreateAppointment,
+    ],
   );
 
   /**
@@ -323,6 +364,7 @@ export function useScheduleForm(
     tutorRecommendations,
     selectTutor,
     clearTutor,
+    addPetToSelectedClient,
     petId,
     setPetId,
     serviceId,

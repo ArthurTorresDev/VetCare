@@ -4,19 +4,22 @@ import { fetchServices } from './service.service';
 import { fetchAuditLogs } from './audit.service';
 import { fetchNotifications } from './notification.service';
 import { fetchHolidays } from './holiday.service';
+import { fetchVeterinarios } from './clinical-ops.service';
 
 export async function loadCoreAppData() {
-  const [appointmentsResult, clientesResult, servicesResult] = await Promise.allSettled([
-    fetchAppointments(),
-    fetchClients(),
-    fetchServices(),
-  ]);
+  const [appointmentsResult, clientesResult, servicesResult, veterinariosResult] =
+    await Promise.allSettled([
+      fetchAppointments(),
+      fetchClients(),
+      fetchServices(),
+      fetchVeterinarios(),
+    ]);
 
   return {
-    appointments:
-      appointmentsResult.status === 'fulfilled' ? appointmentsResult.value : [],
+    appointments: appointmentsResult.status === 'fulfilled' ? appointmentsResult.value : [],
     clientes: clientesResult.status === 'fulfilled' ? clientesResult.value : [],
     services: servicesResult.status === 'fulfilled' ? servicesResult.value : [],
+    veterinarios: veterinariosResult.status === 'fulfilled' ? veterinariosResult.value : [],
   };
 }
 
@@ -30,9 +33,7 @@ export async function loadSupplementaryAppData() {
 
   return {
     auditLogs: auditLogsResult.status === 'fulfilled' ? auditLogsResult.value : [],
-    notifications:
-      notificationsResult.status === 'fulfilled' ? notificationsResult.value : [],
-    holidays:
-      holidaysResult.status === 'fulfilled' ? holidaysResult.value : [],
+    notifications: notificationsResult.status === 'fulfilled' ? notificationsResult.value : [],
+    holidays: holidaysResult.status === 'fulfilled' ? holidaysResult.value : [],
   };
 }

@@ -5,20 +5,10 @@
 // ─── Tipos de Status ──────────────────────────────────────────────────────────
 
 export type AppointmentStatus =
-  | 'AGENDADO'
-  | 'CONFIRMADO'
-  | 'EM_ATENDIMENTO'
-  | 'CONCLUIDO'
-  | 'CANCELADO'
-  | 'NAO_COMPARECEU';
+  'AGENDADO' | 'CONFIRMADO' | 'EM_ATENDIMENTO' | 'CONCLUIDO' | 'CANCELADO' | 'NAO_COMPARECEU';
 
 export type AtendimentoStatus =
-  | 'Agendado'
-  | 'Confirmado'
-  | 'Em Atendimento'
-  | 'Concluído'
-  | 'Cancelado'
-  | string;
+  'Agendado' | 'Confirmado' | 'Em Atendimento' | 'Concluído' | 'Cancelado' | string;
 
 // ─── Entidades vetcare.sql ─────────────────────────────────────────────────────
 
@@ -54,11 +44,7 @@ export interface Atendimento {
   criadoEm?: string;
 }
 
-export type GoogleCalendarioSyncStatus =
-  | 'SYNCED'
-  | 'PENDING'
-  | 'FAILED'
-  | 'MOCKED';
+export type GoogleCalendarioSyncStatus = 'SYNCED' | 'PENDING' | 'FAILED' | 'MOCKED';
 
 // ─── Tipos de Filtro de Período ───────────────────────────────────────────────
 
@@ -109,12 +95,7 @@ export interface Pet {
 }
 
 export type ServiceCategory =
-  | 'CONSULTA'
-  | 'VACINA'
-  | 'CIRURGIA'
-  | 'CHECKUP'
-  | 'RETORNO'
-  | 'EMERGENCIA';
+  'CONSULTA' | 'VACINA' | 'CIRURGIA' | 'CHECKUP' | 'RETORNO' | 'EMERGENCIA';
 
 export interface ClinicService {
   id: string;
@@ -191,9 +172,21 @@ export interface AuditLogEntry {
   id: string;
   userId?: string;
   timestamp: string;
-  action: 'CREATE' | 'UPDATE_STATUS' | 'RESCHEDULE' | 'CANCEL' | 'SYNC_GCAL' | 'REGISTER' | 'LOGIN' | 'LOGOUT' | 'PASSWORD_CHANGE' | 'ACCOUNT_DELETE';
+  action:
+    | 'CREATE'
+    | 'UPDATE'
+    | 'UPDATE_STATUS'
+    | 'RESCHEDULE'
+    | 'CANCEL'
+    | 'DELETE'
+    | 'SYNC_GCAL'
+    | 'REGISTER'
+    | 'LOGIN'
+    | 'LOGOUT'
+    | 'PASSWORD_CHANGE'
+    | 'ACCOUNT_DELETE';
   targetId: string;
-  targetType: 'APPOINTMENT' | 'CLIENT' | 'PET' | 'SERVICE' | 'USER' | 'AUTH';
+  targetType: 'APPOINTMENT' | 'CLIENT' | 'PET' | 'SERVICE' | 'VETERINARIO' | 'USER' | 'AUTH';
   user: string;
   details: string;
 }
@@ -264,11 +257,7 @@ export interface TokenPayload {
   exp: number;
 }
 
-export type NotificationType =
-  | 'CONFIRMACAO'
-  | 'LEMBRETE'
-  | 'ALTERACAO'
-  | 'CANCELAMENTO';
+export type NotificationType = 'CONFIRMACAO' | 'LEMBRETE' | 'ALTERACAO' | 'CANCELAMENTO';
 
 export interface EmailNotification {
   id: string;

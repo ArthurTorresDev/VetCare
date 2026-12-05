@@ -8,6 +8,7 @@ export type TabType =
   | 'DASHBOARD'
   | 'CLIENTES'
   | 'SERVICOS'
+  | 'VETERINARIOS'
   | 'CONSULTAS_REALIZADAS'
   | 'CANCELADAS'
   | 'RELATORIOS'

@@ -6,6 +6,7 @@ import {
   ClinicService,
   EmailNotification,
   formatDateBR,
+  Veterinario,
 } from '@vetcare/shared';
 import { TabType } from '../types/index';
 import { TAB_LABELS, TAB_SUBTITLES } from '../config/constants';
@@ -20,6 +21,8 @@ import { useCalendarView } from '../hooks/useCalendarView';
 import { useScheduleForm } from '../hooks/useScheduleForm';
 import { useTutorForm } from '../hooks/useTutorForm';
 import { usePetForm } from '../hooks/usePetForm';
+import { useVeterinarios } from '../hooks/useVeterinarios';
+import { useAuth } from '../context';
 
 // Layout & View Components
 import { Sidebar } from './layout/Sidebar';
@@ -27,6 +30,7 @@ import { Header } from './layout/Header';
 import { DashboardTab } from './tabs/DashboardTab';
 import { ClientsTab } from './tabs/ClientsTab';
 import { ServicesTab } from './tabs/ServicesTab';
+import { VeterinariosTab } from './tabs/VeterinariosTab';
 import { CompletedTab } from './tabs/CompletedTab';
 import { CancelledTab } from './tabs/CancelledTab';
 import { ReportsTab } from './tabs/ReportsTab';
@@ -39,14 +43,13 @@ import { NewAppointmentModal } from './modals/NewAppointmentModal';
 import { NewTutorModal } from './modals/NewTutorModal';
 import { NewPetModal } from './modals/NewPetModal';
 import { ServiceModal } from './modals/ServiceModal';
-import {
-  RescheduleConfirmModal,
-  PendingReschedule,
-} from './modals/RescheduleConfirmModal';
+import { VeterinarioModal } from './modals/VeterinarioModal';
+import { RescheduleConfirmModal, PendingReschedule } from './modals/RescheduleConfirmModal';
 import { ToastContainer, ToastMessage } from './ui/Toast';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 
 export default function VetCareDashboard() {
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<TabType>('DASHBOARD');
   const [searchQuery, setSearchQuery] = useState('');
   const [holidays, setHolidays] = useState<HolidayItem[]>([]);
@@ -54,12 +57,15 @@ export default function VetCareDashboard() {
   const [notifications, setNotifications] = useState<EmailNotification[]>([]);
   const [isServiceModalOpen, setIsServiceModalOpen] = useState(false);
   const [editingService, setEditingService] = useState<ClinicService | null>(null);
+  const [isVeterinarioModalOpen, setIsVeterinarioModalOpen] = useState(false);
+  const [editingVeterinario, setEditingVeterinario] = useState<Veterinario | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
   const initialLoadStarted = useRef(false);
   const [pendingReschedule, setPendingReschedule] = useState<PendingReschedule | null>(null);
   const [confirmAction, setConfirmAction] = useState<
     | { type: 'cancel' | 'delete'; appointmentId: string; petName: string }
     | { type: 'deleteClient'; clientId: string; clientName: string; petCount: number }
+    | { type: 'deleteVeterinario'; veterinarioId: string; veterinarioName: string }
     | null
   >(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -86,16 +92,15 @@ export default function VetCareDashboard() {
   } = useAppointments();
 
   // Hook: Clientes e Pets
-  const { clientes, setClients, addClient, editClient, removeClient, addPet, editPet } = useClients();
+  const { clientes, setClients, addClient, editClient, removeClient, addPet, editPet } =
+    useClients();
+
+  const { veterinarios, setVeterinarios, addVeterinario, editVeterinario, removeVeterinario } =
+    useVeterinarios();
 
   // Hook: Catálogo de Serviços (Req 3.3)
-  const {
-    services,
-    setServices,
-    addService,
-    editService,
-    toggleServiceActive,
-  } = useServiceCatalog();
+  const { services, setServices, addService, editService, toggleServiceActive } =
+    useServiceCatalog();
 
   // Hook: Calendário / Grade / Filtros de período
   const {
@@ -123,6 +128,7 @@ export default function VetCareDashboard() {
       setAppointments(coreData.appointments);
       setClients(coreData.clientes);
       setServices(coreData.services);
+      setVeterinarios(coreData.veterinarios);
       setInitialLoading(false);
 
       await supplementaryData;
@@ -131,7 +137,7 @@ export default function VetCareDashboard() {
     } finally {
       setInitialLoading(false);
     }
-  }, [setAppointments, setClients, setServices, loadSupplementaryData]);
+  }, [setAppointments, setClients, setServices, setVeterinarios, loadSupplementaryData]);
 
   useEffect(() => {
     if (initialLoadStarted.current) return;
@@ -140,20 +146,26 @@ export default function VetCareDashboard() {
   }, [loadData]);
 
   // Hook: Formulário de Agendamento (Criação e Edição)
-  const scheduleForm = useScheduleForm(clientes, services, async (saved, isEdit) => {
-    if (isEdit) {
-      setAppointments((prev) => prev.map((a) => (a.id === saved.id ? saved : a)));
-      addToast({
-        type: 'success',
-        title: 'Consulta atualizada',
-        message: `Agendamento de ${saved.petName} salvo com sucesso no banco de dados.`,
-      });
-    } else {
-      setAppointments((prev) => [saved, ...prev]);
-    }
-    // Recarrega auditoria e notificações
-    loadSupplementaryData();
-  });
+  const scheduleForm = useScheduleForm(
+    clientes,
+    services,
+    async (saved, isEdit) => {
+      if (isEdit) {
+        setAppointments((prev) => prev.map((a) => (a.id === saved.id ? saved : a)));
+        addToast({
+          type: 'success',
+          title: 'Consulta atualizada',
+          message: `Agendamento de ${saved.petName} salvo com sucesso no banco de dados.`,
+        });
+      } else {
+        setAppointments((prev) => [saved, ...prev]);
+      }
+      // Recarrega auditoria e notificações
+      loadSupplementaryData();
+    },
+    veterinarios,
+    user?.name,
+  );
 
   // Hook: Formulário de Tutor (Criação e Edição)
   const tutorForm = useTutorForm(async (savedClient, isEdit) => {
@@ -170,7 +182,7 @@ export default function VetCareDashboard() {
 
   // Hook: Formulário de Pet (Criação e Edição)
   const petForm = usePetForm(async (savedPet, isEdit) => {
-    scheduleForm.addPetToSelectedClient(savedPet);
+    scheduleForm.addPetToSelectedClient(savedPet, isEdit);
     loadSupplementaryData();
     addToast({
       type: 'success',
@@ -188,10 +200,7 @@ export default function VetCareDashboard() {
   return (
     <div className="text-slate-800 antialiased min-h-screen bg-slate-50 flex">
       {/* SIDEBAR */}
-      <Sidebar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-      />
+      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
 
       {/* ÁREA PRINCIPAL */}
       <main className="main-content flex-1 min-h-screen flex flex-col">
@@ -275,6 +284,28 @@ export default function VetCareDashboard() {
             />
           )}
 
+          {activeTab === 'VETERINARIOS' && (
+            <VeterinariosTab
+              veterinarios={veterinarios}
+              loading={initialLoading}
+              onCreate={() => {
+                setEditingVeterinario(null);
+                setIsVeterinarioModalOpen(true);
+              }}
+              onEdit={(veterinario) => {
+                setEditingVeterinario(veterinario);
+                setIsVeterinarioModalOpen(true);
+              }}
+              onDelete={(veterinario) =>
+                setConfirmAction({
+                  type: 'deleteVeterinario',
+                  veterinarioId: veterinario.id,
+                  veterinarioName: veterinario.nome,
+                })
+              }
+            />
+          )}
+
           {activeTab === 'CONSULTAS_REALIZADAS' && (
             <CompletedTab
               appointments={filteredAppointments}
@@ -292,7 +323,6 @@ export default function VetCareDashboard() {
           {activeTab === 'RELATORIOS' && <ReportsTab />}
 
           {activeTab === 'HISTORICO' && <AuditTab logs={auditLogs} />}
-
         </div>
       </main>
 
@@ -345,6 +375,7 @@ export default function VetCareDashboard() {
         serviceId={scheduleForm.serviceId}
         onServiceChange={scheduleForm.handleServiceChange}
         services={services}
+        veterinarios={veterinarios}
         vetName={scheduleForm.vetName}
         setVetName={scheduleForm.setVetName}
         date={scheduleForm.date}
@@ -443,6 +474,33 @@ export default function VetCareDashboard() {
         }}
       />
 
+      <VeterinarioModal
+        isOpen={isVeterinarioModalOpen}
+        editingVeterinario={editingVeterinario}
+        onClose={() => {
+          setIsVeterinarioModalOpen(false);
+          setEditingVeterinario(null);
+        }}
+        onSave={async (data, editingId) => {
+          if (editingId) {
+            await editVeterinario(editingId, data);
+            addToast({
+              type: 'success',
+              title: 'Veterinário atualizado',
+              message: `${data.nome} foi atualizado com sucesso.`,
+            });
+          } else {
+            await addVeterinario(data);
+            addToast({
+              type: 'success',
+              title: 'Veterinário cadastrado',
+              message: `${data.nome} foi adicionado à equipe.`,
+            });
+          }
+          loadSupplementaryData();
+        }}
+      />
+
       {/* 6. Confirmação de Remarcação (Drag & Drop na Grade) */}
       <RescheduleConfirmModal
         pending={pendingReschedule}
@@ -468,16 +526,20 @@ export default function VetCareDashboard() {
         title={
           confirmAction?.type === 'deleteClient'
             ? 'Excluir tutor e pets'
-            : confirmAction?.type === 'delete'
-            ? 'Excluir Agendamento'
-            : 'Cancelar Consulta'
+            : confirmAction?.type === 'deleteVeterinario'
+              ? 'Excluir veterinário'
+              : confirmAction?.type === 'delete'
+                ? 'Excluir Agendamento'
+                : 'Cancelar Consulta'
         }
         message={
           confirmAction?.type === 'deleteClient'
             ? `Tem certeza que deseja excluir o tutor ${confirmAction.clientName} e ${confirmAction.petCount} ${confirmAction.petCount === 1 ? 'pet vinculado' : 'pets vinculados'}? Essa acao e permanente.`
-            : confirmAction?.type === 'delete'
-            ? `Tem certeza que deseja excluir permanentemente o agendamento de ${confirmAction.petName}? Esta ação remove o registro de tudo, inclusive do banco de dados.`
-            : `Deseja cancelar a consulta de ${confirmAction?.petName}? Ela continuará visível na grade com o status Cancelado.`
+            : confirmAction?.type === 'deleteVeterinario'
+              ? `Tem certeza que deseja excluir ${confirmAction.veterinarioName} da equipe? Registros de atendimento vinculados podem impedir a exclusão.`
+              : confirmAction?.type === 'delete'
+                ? `Tem certeza que deseja excluir permanentemente o agendamento de ${confirmAction.petName}? Esta ação remove o registro de tudo, inclusive do banco de dados.`
+                : `Deseja cancelar a consulta de ${confirmAction?.petName}? Ela continuará visível na grade com o status Cancelado.`
         }
         confirmLabel={confirmAction?.type === 'cancel' ? 'Sim, Cancelar' : 'Sim, Excluir'}
         cancelLabel="Voltar"
@@ -494,6 +556,13 @@ export default function VetCareDashboard() {
                 type: 'success',
                 title: 'Tutor excluido',
                 message: `${action.clientName} e seus pets vinculados foram removidos.`,
+              });
+            } else if (action.type === 'deleteVeterinario') {
+              await removeVeterinario(action.veterinarioId);
+              addToast({
+                type: 'success',
+                title: 'Veterinário excluído',
+                message: `${action.veterinarioName} foi removido da equipe.`,
               });
             } else if (action.type === 'cancel') {
               await cancel(action.appointmentId);

@@ -43,6 +43,18 @@ export class VeterinarioRepository {
     return this.store.veterinarios.find((v) => v.crmv.toUpperCase() === norm) || null;
   }
 
+  async findByEmail(email: string): Promise<Veterinario | null> {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (db.isAvailable()) {
+      const res = await db.query<any>(
+        'SELECT id, nome, crmv, telefone, email, criado_em AS "criadoEm" FROM veterinario WHERE LOWER(email) = $1 LIMIT 1',
+        [normalizedEmail],
+      );
+      return res.rows[0] || null;
+    }
+    return this.store.veterinarios.find((v) => v.email.toLowerCase() === normalizedEmail) || null;
+  }
+
   async create(data: Omit<Veterinario, 'id' | 'criadoEm'>): Promise<Veterinario> {
     const now = new Date().toISOString();
     const id = crypto.randomUUID();
@@ -52,7 +64,13 @@ export class VeterinarioRepository {
         `INSERT INTO veterinario (id, nome, crmv, telefone, email, criado_em)
          VALUES ($1, $2, $3, $4, $5, NOW())
          RETURNING id, nome, crmv, telefone, email, criado_em AS "criadoEm"`,
-        [id, data.nome.trim(), data.crmv.trim().toUpperCase(), data.telefone || null, data.email.trim().toLowerCase()],
+        [
+          id,
+          data.nome.trim(),
+          data.crmv.trim().toUpperCase(),
+          data.telefone || null,
+          data.email.trim().toLowerCase(),
+        ],
       );
       return res.rows[0];
     }
@@ -69,7 +87,10 @@ export class VeterinarioRepository {
     return created;
   }
 
-  async update(id: string, data: Partial<Omit<Veterinario, 'id' | 'criadoEm'>>): Promise<Veterinario | null> {
+  async update(
+    id: string,
+    data: Partial<Omit<Veterinario, 'id' | 'criadoEm'>>,
+  ): Promise<Veterinario | null> {
     if (db.isAvailable()) {
       const current = await this.findById(id);
       if (!current) return null;

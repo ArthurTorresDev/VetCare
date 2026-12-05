@@ -1,8 +1,11 @@
 import { Router } from 'express';
 import { VeterinarioController } from '../controllers/veterinario.controller.js';
+import { optionalAuthenticateToken } from '../middleware/auth.middleware.js';
 
 const router = Router();
 const controller = new VeterinarioController();
+
+router.use(optionalAuthenticateToken);
 
 router.get('/veterinarios', controller.list);
 router.post('/veterinarios', controller.create);
