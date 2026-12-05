@@ -1,5 +1,6 @@
 import { API_URL } from '../config/constants';
 import { DateCheckResult } from '@vetcare/shared';
+import { apiFetch } from './auth.service';
 
 export interface HolidayItem {
   date: string; // YYYY-MM-DD
@@ -55,7 +56,7 @@ export async function fetchHolidays(year?: number): Promise<HolidayItem[]> {
 
   const promise = (async () => {
     try {
-      const res = await fetch(`${API_URL}/holidays?year=${yr}`);
+      const res = await apiFetch(`${API_URL}/holidays?year=${yr}`);
       if (!res.ok) {
         throw new Error(`Erro ao buscar feriados para o ano ${yr}`);
       }
@@ -85,12 +86,12 @@ export async function checkDateAvailability(date: string, time?: string): Promis
   const isoDate = formatToDateISO(cleanDate);
   const brDate = formatToDateBR(isoDate);
 
-  const url = new URL(`${API_URL}/holidays/check-date`);
+  const url = new URL(`${API_URL}/holidays/check-date`, window.location.origin);
   url.searchParams.set('date', isoDate);
   if (time) url.searchParams.set('time', time);
 
   try {
-    const res = await fetch(url.toString());
+    const res = await apiFetch(url.toString());
     if (res.ok) {
       return await res.json();
     }

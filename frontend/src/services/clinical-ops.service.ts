@@ -46,7 +46,7 @@ export async function deleteVeterinario(id: string): Promise<void> {
 }
 
 export async function fetchAtendentes(): Promise<Atendente[]> {
-  const res = await fetch(`${API_URL}/atendentes`);
+  const res = await apiFetch(`${API_URL}/atendentes`);
   if (!res.ok) throw new Error('Falha ao buscar atendentes');
   return res.json();
 }
@@ -54,7 +54,7 @@ export async function fetchAtendentes(): Promise<Atendente[]> {
 export async function createAtendente(
   data: Omit<Atendente, 'id' | 'criadoEm'>,
 ): Promise<Atendente> {
-  const res = await fetch(`${API_URL}/atendentes`, {
+  const res = await apiFetch(`${API_URL}/atendentes`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -68,7 +68,7 @@ export async function createAtendente(
 
 export async function fetchAtendimentos(petId?: string): Promise<Atendimento[]> {
   const url = petId ? `${API_URL}/atendimentos?petId=${petId}` : `${API_URL}/atendimentos`;
-  const res = await fetch(url);
+  const res = await apiFetch(url);
   if (!res.ok) throw new Error('Falha ao buscar atendimentos');
   return res.json();
 }
@@ -76,7 +76,7 @@ export async function fetchAtendimentos(petId?: string): Promise<Atendimento[]> 
 export async function createAtendimento(
   data: Omit<Atendimento, 'id' | 'criadoEm'>,
 ): Promise<Atendimento> {
-  const res = await fetch(`${API_URL}/atendimentos`, {
+  const res = await apiFetch(`${API_URL}/atendimentos`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),

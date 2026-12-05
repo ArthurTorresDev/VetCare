@@ -1,6 +1,8 @@
 import { TabType } from '../types/index';
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
+// As chamadas passam pelo proxy do Next para não depender do localhost do navegador
+// nem de CORS. O Next encaminha /api para o backend usando API_BASE_URL.
+export const API_URL = '/api';
 
 export const TAB_LABELS: Record<TabType, string> = {
   DASHBOARD: 'Agenda de Atendimentos',

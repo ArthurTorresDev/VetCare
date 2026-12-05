@@ -13,13 +13,23 @@ const USER_KEY = 'vetcare_auth_user';
  */
 export async function apiFetch(url: string, options: RequestInit = {}): Promise<Response> {
   const token = getStoredToken();
-  const res = await fetch(url, {
-    ...options,
-    headers: {
-      ...(options.headers ?? {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      ...options,
+      headers: {
+        ...(options.headers ?? {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error(
+        'Não foi possível conectar à API do VetCare. Verifique se o servidor está iniciado e tente novamente.',
+      );
+    }
+    throw error;
+  }
 
   if (res.status === 401) {
     let errorCode = 'GENERIC';
@@ -78,7 +88,7 @@ export function clearStoredAuth(): void {
 }
 
 export async function loginUser(dto: LoginDTO): Promise<AuthResponse> {
-  const res = await fetch(`${API_URL}/auth/login`, {
+  const res = await apiFetch(`${API_URL}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(dto),
@@ -94,7 +104,7 @@ export async function loginUser(dto: LoginDTO): Promise<AuthResponse> {
 }
 
 export async function registerUser(dto: RegisterUserDTO): Promise<AuthResponse> {
-  const res = await fetch(`${API_URL}/auth/register`, {
+  const res = await apiFetch(`${API_URL}/auth/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(dto),
@@ -115,7 +125,7 @@ export async function logoutUser(): Promise<void> {
   clearStoredAuth();
   if (token) {
     try {
-      await fetch(`${API_URL}/auth/logout`, {
+      await apiFetch(`${API_URL}/auth/logout`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

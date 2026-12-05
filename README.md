@@ -73,6 +73,8 @@ Após iniciar:
 - **Backend:** http://localhost:4000
 - **Healthcheck:** http://localhost:4000/api/health
 
+O frontend acessa a API pelo caminho `/api` na mesma origem, e o Next.js encaminha as requisições para `API_BASE_URL`. Em desenvolvimento, o padrão é `http://localhost:4000`. Em produção, configure `API_BASE_URL` no servidor do frontend com o endereço acessível do backend; não use `localhost` quando frontend e API estiverem em máquinas ou contêineres diferentes.
+
 ## 🧪 Testes e validação
 
 ```bash

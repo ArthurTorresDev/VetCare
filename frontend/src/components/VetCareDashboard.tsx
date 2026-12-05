@@ -66,6 +66,7 @@ export default function VetCareDashboard() {
     | { type: 'cancel' | 'delete'; appointmentId: string; petName: string }
     | { type: 'deleteClient'; clientId: string; clientName: string; petCount: number }
     | { type: 'deleteVeterinario'; veterinarioId: string; veterinarioName: string }
+    | { type: 'deleteService'; serviceId: string; serviceName: string }
     | null
   >(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -99,7 +100,7 @@ export default function VetCareDashboard() {
     useVeterinarios();
 
   // Hook: Catálogo de Serviços (Req 3.3)
-  const { services, setServices, addService, editService, toggleServiceActive } =
+  const { services, setServices, addService, editService, toggleServiceActive, removeService } =
     useServiceCatalog();
 
   // Hook: Calendário / Grade / Filtros de período
@@ -281,6 +282,13 @@ export default function VetCareDashboard() {
                 setIsServiceModalOpen(true);
               }}
               onToggleActive={toggleServiceActive}
+              onDeleteService={(serviceId, serviceName) =>
+                setConfirmAction({
+                  type: 'deleteService',
+                  serviceId,
+                  serviceName,
+                })
+              }
             />
           )}
 
@@ -526,20 +534,24 @@ export default function VetCareDashboard() {
         title={
           confirmAction?.type === 'deleteClient'
             ? 'Excluir tutor e pets'
-            : confirmAction?.type === 'deleteVeterinario'
-              ? 'Excluir veterinário'
-              : confirmAction?.type === 'delete'
-                ? 'Excluir Agendamento'
-                : 'Cancelar Consulta'
+            : confirmAction?.type === 'deleteService'
+              ? 'Excluir serviço clínico'
+              : confirmAction?.type === 'deleteVeterinario'
+                ? 'Excluir veterinário'
+                : confirmAction?.type === 'delete'
+                  ? 'Excluir Agendamento'
+                  : 'Cancelar Consulta'
         }
         message={
           confirmAction?.type === 'deleteClient'
             ? `Tem certeza que deseja excluir o tutor ${confirmAction.clientName} e ${confirmAction.petCount} ${confirmAction.petCount === 1 ? 'pet vinculado' : 'pets vinculados'}? Essa acao e permanente.`
-            : confirmAction?.type === 'deleteVeterinario'
-              ? `Tem certeza que deseja excluir ${confirmAction.veterinarioName} da equipe? Registros de atendimento vinculados podem impedir a exclusão.`
-              : confirmAction?.type === 'delete'
-                ? `Tem certeza que deseja excluir permanentemente o agendamento de ${confirmAction.petName}? Esta ação remove o registro de tudo, inclusive do banco de dados.`
-                : `Deseja cancelar a consulta de ${confirmAction?.petName}? Ela continuará visível na grade com o status Cancelado.`
+            : confirmAction?.type === 'deleteService'
+              ? `Deseja excluir permanentemente o serviço ${confirmAction.serviceName} do catálogo? Os agendamentos existentes serão mantidos, mas podem deixar de exibir os dados deste serviço.`
+              : confirmAction?.type === 'deleteVeterinario'
+                ? `Tem certeza que deseja excluir ${confirmAction.veterinarioName} da equipe? Registros de atendimento vinculados podem impedir a exclusão.`
+                : confirmAction?.type === 'delete'
+                  ? `Tem certeza que deseja excluir permanentemente o agendamento de ${confirmAction.petName}? Esta ação remove o registro de tudo, inclusive do banco de dados.`
+                  : `Deseja cancelar a consulta de ${confirmAction?.petName}? Ela continuará visível na grade com o status Cancelado.`
         }
         confirmLabel={confirmAction?.type === 'cancel' ? 'Sim, Cancelar' : 'Sim, Excluir'}
         cancelLabel="Voltar"
@@ -556,6 +568,13 @@ export default function VetCareDashboard() {
                 type: 'success',
                 title: 'Tutor excluido',
                 message: `${action.clientName} e seus pets vinculados foram removidos.`,
+              });
+            } else if (action.type === 'deleteService') {
+              await removeService(action.serviceId);
+              addToast({
+                type: 'success',
+                title: 'Serviço excluído',
+                message: `${action.serviceName} foi removido do catálogo.`,
               });
             } else if (action.type === 'deleteVeterinario') {
               await removeVeterinario(action.veterinarioId);
