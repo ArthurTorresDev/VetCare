@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+﻿import { Request, Response } from 'express';
 import { db } from '../database/db.js';
 
 export class HealthController {

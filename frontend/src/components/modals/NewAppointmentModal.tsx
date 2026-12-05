@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import {
@@ -567,7 +567,7 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
           >
             <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-amber-200">
               <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3">
-                <i className="ph-fill ph-Calendario-x text-2xl"></i>
+                <i className="ph-fill ph-calendar-x text-2xl"></i>
               </div>
               <h4 className="text-base font-bold text-slate-800 text-center">
                 {dateCheckResult.isHoliday
