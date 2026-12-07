@@ -246,7 +246,8 @@ export class UserService {
 
     // Excluir no Supabase Auth caso o cliente Supabase esteja configurado
     const supabase = getSupabaseClient();
-    if (supabase) {
+    const isPostgresUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId);
+    if (supabase && isPostgresUuid) {
       try {
         await supabase.auth.admin.deleteUser(userId);
       } catch (sbErr) {

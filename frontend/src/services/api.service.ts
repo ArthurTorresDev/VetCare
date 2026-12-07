@@ -6,20 +6,49 @@ import { fetchNotifications } from './notification.service';
 import { fetchHolidays } from './holiday.service';
 import { fetchVeterinarios } from './clinical-ops.service';
 
-export async function loadCoreAppData() {
-  const [appointmentsResult, clientesResult, servicesResult, veterinariosResult] =
-    await Promise.allSettled([
-      fetchAppointments(),
-      fetchClients(),
-      fetchServices(),
-      fetchVeterinarios(),
-    ]);
+export interface CoreAppData {
+  appointments: Awaited<ReturnType<typeof fetchAppointments>>;
+  clientes: Awaited<ReturnType<typeof fetchClients>>;
+  services: Awaited<ReturnType<typeof fetchServices>>;
+  veterinarios: Awaited<ReturnType<typeof fetchVeterinarios>>;
+}
+
+export type CoreAppDataUpdate = {
+  [K in keyof CoreAppData]: { key: K; value: CoreAppData[K]; failed?: boolean };
+}[keyof CoreAppData];
+
+export async function loadCoreAppData(onUpdate?: (update: CoreAppDataUpdate) => void) {
+  const data: CoreAppData = {
+    appointments: [],
+    clientes: [],
+    services: [],
+    veterinarios: [],
+  };
+
+  const load = async <K extends keyof CoreAppData>(
+    key: K,
+    fetchData: () => Promise<CoreAppData[K]>,
+  ) => {
+    try {
+      const value = await fetchData();
+      data[key] = value;
+      onUpdate?.({ key, value } as CoreAppDataUpdate);
+    } catch {
+      onUpdate?.({ key, value: data[key], failed: true } as CoreAppDataUpdate);
+    }
+  };
+
+  // Carrega a agenda primeiro e só depois inicia consultas auxiliares para
+  // reduzir concorrência no backend durante a primeira pintura do painel.
+  await load('appointments', fetchAppointments);
+  await Promise.all([
+    load('clientes', fetchClients),
+    load('services', fetchServices),
+    load('veterinarios', fetchVeterinarios),
+  ]);
 
   return {
-    appointments: appointmentsResult.status === 'fulfilled' ? appointmentsResult.value : [],
-    clientes: clientesResult.status === 'fulfilled' ? clientesResult.value : [],
-    services: servicesResult.status === 'fulfilled' ? servicesResult.value : [],
-    veterinarios: veterinariosResult.status === 'fulfilled' ? veterinariosResult.value : [],
+    ...data,
   };
 }
 

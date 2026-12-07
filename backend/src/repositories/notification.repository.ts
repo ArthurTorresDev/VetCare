@@ -10,23 +10,35 @@ export class NotificationRepository {
     this.store = store;
   }
 
-  async findAll(limit = 200): Promise<EmailNotification[]> {
+  async findAll(limit = 200, userId?: string): Promise<EmailNotification[]> {
     if (db.isAvailable()) {
+      const ownerFilter = userId
+        ? `WHERE EXISTS (
+             SELECT 1 FROM appointments a
+             WHERE a.id::text = email_notifications.appointment_id AND a.user_id = $2
+           )`
+        : '';
+      const params = userId ? [limit, userId] : [limit];
       const res = await db.query<any>(
         `SELECT id, appointment_id AS "appointmentId", type,
                 recipient_email AS "recipientEmail", recipient_name AS "recipientName",
                 subject, body, status, sent_at AS "createdAt"
          FROM email_notifications
+         ${ownerFilter}
          ORDER BY sent_at DESC
          LIMIT $1`,
-        [limit],
+        params,
       );
       return res.rows.map((r) => ({
         ...r,
         createdAt: new Date(r.createdAt).toISOString(),
       }));
     }
-    return this.store.emailNotifications;
+    if (!userId) return this.store.emailNotifications;
+    const ownedAppointmentIds = new Set(
+      this.store.appointments.filter((appointment) => appointment.userId === userId).map((appointment) => appointment.id),
+    );
+    return this.store.emailNotifications.filter((notification) => ownedAppointmentIds.has(notification.appointmentId)).slice(0, limit);
   }
 
   async findByAppointmentId(appointmentId: string): Promise<EmailNotification[]> {

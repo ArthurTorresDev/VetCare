@@ -13,6 +13,7 @@ type SortOption = 'RECENTES' | 'NOME_AZ' | 'MAIS_PETS';
 
 interface ClientsTabProps {
   clientes: ClientWithPets[];
+  loading?: boolean;
   onOpenNewTutorModal: () => void;
   onOpenNewPetModal: (client: ClientWithPets) => void;
   onScheduleForClient: (client: ClientWithPets) => void;
@@ -23,6 +24,7 @@ interface ClientsTabProps {
 
 export const ClientsTab: React.FC<ClientsTabProps> = ({
   clientes,
+  loading = false,
   onOpenNewTutorModal,
   onOpenNewPetModal,
   onScheduleForClient,
@@ -122,6 +124,15 @@ export const ClientsTab: React.FC<ClientsTabProps> = ({
     setPetPresence('TODOS');
     setSortBy('RECENTES');
   };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-56 items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-400" role="status" aria-live="polite">
+        <span className="h-5 w-5 animate-spin rounded-full border-2 border-emerald-100 border-t-emerald-600" />
+        Carregando tutores e pets...
+      </div>
+    );
+  }
 
   return (
     <div>

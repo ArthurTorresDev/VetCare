@@ -74,9 +74,13 @@ export class AppointmentController {
   };
 
   create = async (req: Request, res: Response) => {
-    const userId = (req as AuthenticatedRequest).user?.id;
+    const currentUser = (req as AuthenticatedRequest).user;
+    const userId = currentUser?.id;
     try {
-      const result = await this.service.createAppointment(req.body, userId);
+      const result = await this.service.createAppointment({
+        ...req.body,
+        createdByUser: currentUser?.name || currentUser?.email,
+      }, userId);
       res.status(201).json({
         ...result.appointment,
         warning: result.warning,
@@ -91,10 +95,14 @@ export class AppointmentController {
   };
 
   update = async (req: Request, res: Response) => {
-    const userId = (req as AuthenticatedRequest).user?.id;
+    const currentUser = (req as AuthenticatedRequest).user;
+    const userId = currentUser?.id;
     const id = String(req.params.id);
     try {
-      const result = await this.service.updateAppointment(id, req.body, userId);
+      const result = await this.service.updateAppointment(id, {
+        ...req.body,
+        updatedByUser: currentUser?.name || currentUser?.email,
+      }, userId);
       res.json({
         ...result.appointment,
         warning: result.warning,
@@ -109,9 +117,10 @@ export class AppointmentController {
   };
 
   updateStatus = async (req: Request, res: Response) => {
-    const userId = (req as AuthenticatedRequest).user?.id;
+    const currentUser = (req as AuthenticatedRequest).user;
+    const userId = currentUser?.id;
     const id = String(req.params.id);
-    const { status, user } = req.body;
+    const { status } = req.body;
 
     const validStatuses = [
       'AGENDADO',
@@ -129,7 +138,12 @@ export class AppointmentController {
     }
 
     try {
-      const updated = await this.service.updateAppointmentStatus(id, status, user, userId);
+      const updated = await this.service.updateAppointmentStatus(
+        id,
+        status,
+        currentUser?.name || currentUser?.email || 'Usuário autenticado',
+        userId,
+      );
       res.json(updated);
     } catch (err: any) {
       const statusCode = err.statusCode || 500;
@@ -138,10 +152,11 @@ export class AppointmentController {
   };
 
   delete = async (req: Request, res: Response) => {
-    const userId = (req as AuthenticatedRequest).user?.id;
+    const currentUser = (req as AuthenticatedRequest).user;
+    const userId = currentUser?.id;
     const id = String(req.params.id);
     try {
-      await this.service.deleteAppointment(id, undefined, userId);
+      await this.service.deleteAppointment(id, currentUser?.name || currentUser?.email, userId);
       res.json({ message: 'Agendamento excluído permanentemente com sucesso.', id });
     } catch (err: any) {
       const statusCode = err.statusCode || 500;

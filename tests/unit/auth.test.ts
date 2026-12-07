@@ -169,6 +169,15 @@ describe('Sistema de Autenticação e Gerenciamento de Usuários (MVC & RESTful)
       expect(valid.isValid).toBe(true);
       expect(valid.sanitized?.name).toBe('Arthur Steiner');
       expect(valid.sanitized?.email).toBe('arthur@vetcare.com');
+      expect(valid.sanitized?.role).toBe('CLIENT');
+
+      const escalation = validateRegisterDTO({
+        name: 'Conta Admin',
+        email: 'admin@vetcare.com',
+        password: 'SenhaForte#2026',
+        role: 'ADMIN',
+      });
+      expect(escalation.isValid).toBe(false);
     });
 
     it('deve rejeitar campos protegidos em UpdateUserDTO', () => {
@@ -202,6 +211,7 @@ describe('Sistema de Autenticação e Gerenciamento de Usuários (MVC & RESTful)
       expect(result.user.id).toBeDefined();
       expect(result.user.name).toBe('Arthur Steiner');
       expect(result.user.email).toBe('arthur@vetcare.com');
+      expect(result.user.role).toBe('CLIENT');
       // Garantir categoricamente que password ou passwordHash NUNCA trafegam
       expect((result.user as any).password).toBeUndefined();
       expect((result.user as any).passwordHash).toBeUndefined();
@@ -256,7 +266,6 @@ describe('Sistema de Autenticação e Gerenciamento de Usuários (MVC & RESTful)
         name: 'Dra. Camila',
         email: 'camila@vetcare.com',
         password: 'SenhaForte#2026',
-        role: 'VET',
       });
     });
 

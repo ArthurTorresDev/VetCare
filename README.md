@@ -9,6 +9,7 @@ Sistema de gestão veterinária e agendamento clínico, desenvolvido para facili
 - 📅 Agendamento e gerenciamento de consultas com detecção informativa de sobreposição de horários e integração com Brasil API (feriados).
 - 🐶 Cadastro e gerenciamento completo de tutores e animais com upload de fotos no Supabase Storage (`pet-fotos`).
 - 🩺 Catálogo de serviços e procedimentos veterinários com validação estrita de payload.
+- 🧑‍⚕️ Cadastro e gestão de veterinários com validação de CRMV e e-mail.
 - 👤 Gestão completa de perfil de usuário com atualização, troca de senha e exclusão segura da conta.
 - 📋 Auditoria operacional e exportação de registros em XML.
 
@@ -17,7 +18,7 @@ Sistema de gestão veterinária e agendamento clínico, desenvolvido para facili
 O projeto utiliza uma arquitetura **Monorepo**, organizada em aplicações e pacotes compartilhados via npm Workspaces:
 
 - **`backend` (`@vetcare/api`)** — Backend MVC em Express 5 e TypeScript, com suporte a PostgreSQL, Supabase e in-memory store.
-- **`frontend` (`@vetcare/web`)** — Frontend desenvolvido com Next.js 15, React 18 e Tailwind CSS.
+- **`frontend` (`@vetcare/web`)** — Frontend desenvolvido com Next.js 15 e React 19.
 - **`packages/shared` (`@vetcare/shared`)** — Tipagens, entidades, validações e utilitários compartilhados entre frontend e backend.
 - **`packages/ui` (`@vetcare/ui`)** — Design tokens, componentes e configurações visuais.
 
@@ -74,6 +75,8 @@ Após iniciar:
 - **Healthcheck:** http://localhost:4000/api/health
 
 O frontend acessa a API pelo caminho `/api` na mesma origem, e o Next.js encaminha as requisições para `API_BASE_URL`. Em desenvolvimento, o padrão é `http://localhost:4000`. Em produção, configure `API_BASE_URL` no servidor do frontend com o endereço acessível do backend; não use `localhost` quando frontend e API estiverem em máquinas ou contêineres diferentes.
+
+O cadastro público cria somente contas de clientes. Contas internas devem ser provisionadas com o perfil adequado; operações administrativas, como auditoria e gestão da equipe, são protegidas por autorização no backend.
 
 ## 🧪 Testes e validação
 

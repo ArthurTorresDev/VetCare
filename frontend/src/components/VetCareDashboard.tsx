@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import {
   AuditLogEntry,
   ClinicService,
@@ -11,6 +12,7 @@ import {
 import { TabType } from '../types/index';
 import { TAB_LABELS, TAB_SUBTITLES } from '../config/constants';
 import { loadCoreAppData, loadSupplementaryAppData } from '../services/api.service';
+import { readCachedAppointments, writeCachedAppointments } from '../services/appointment-cache.service';
 import { HolidayItem } from '../services/holiday.service';
 
 // Hooks (Controllers)
@@ -28,28 +30,36 @@ import { useAuth } from '../context';
 import { Sidebar } from './layout/Sidebar';
 import { Header } from './layout/Header';
 import { DashboardTab } from './tabs/DashboardTab';
-import { ClientsTab } from './tabs/ClientsTab';
-import { ServicesTab } from './tabs/ServicesTab';
-import { VeterinariosTab } from './tabs/VeterinariosTab';
-import { CompletedTab } from './tabs/CompletedTab';
-import { CancelledTab } from './tabs/CancelledTab';
-import { ReportsTab } from './tabs/ReportsTab';
-import { AuditTab } from './tabs/AuditTab';
-import { NotificationsTab } from './tabs/NotificationsTab';
+const LazyTabFallback = () => (
+  <div className="flex min-h-48 items-center justify-center text-sm text-slate-400" role="status">
+    Carregando seção...
+  </div>
+);
+
+const ClientsTab = dynamic(() => import('./tabs/ClientsTab').then((module) => module.ClientsTab), { loading: LazyTabFallback });
+const ServicesTab = dynamic(() => import('./tabs/ServicesTab').then((module) => module.ServicesTab), { loading: LazyTabFallback });
+const VeterinariosTab = dynamic(() => import('./tabs/VeterinariosTab').then((module) => module.VeterinariosTab), { loading: LazyTabFallback });
+const CompletedTab = dynamic(() => import('./tabs/CompletedTab').then((module) => module.CompletedTab), { loading: LazyTabFallback });
+const CancelledTab = dynamic(() => import('./tabs/CancelledTab').then((module) => module.CancelledTab), { loading: LazyTabFallback });
+const ReportsTab = dynamic(() => import('./tabs/ReportsTab').then((module) => module.ReportsTab), { loading: LazyTabFallback });
+const AuditTab = dynamic(() => import('./tabs/AuditTab').then((module) => module.AuditTab), { loading: LazyTabFallback });
+const NotificationsTab = dynamic(() => import('./tabs/NotificationsTab').then((module) => module.NotificationsTab), { loading: LazyTabFallback });
 
 // Modals
-import { AppointmentDetailModal } from './modals/AppointmentDetailModal';
-import { NewAppointmentModal } from './modals/NewAppointmentModal';
-import { NewTutorModal } from './modals/NewTutorModal';
-import { NewPetModal } from './modals/NewPetModal';
-import { ServiceModal } from './modals/ServiceModal';
-import { VeterinarioModal } from './modals/VeterinarioModal';
-import { RescheduleConfirmModal, PendingReschedule } from './modals/RescheduleConfirmModal';
+import type { PendingReschedule } from './modals/RescheduleConfirmModal';
+const AppointmentDetailModal = dynamic(() => import('./modals/AppointmentDetailModal').then((module) => module.AppointmentDetailModal));
+const NewAppointmentModal = dynamic(() => import('./modals/NewAppointmentModal').then((module) => module.NewAppointmentModal));
+const NewTutorModal = dynamic(() => import('./modals/NewTutorModal').then((module) => module.NewTutorModal));
+const NewPetModal = dynamic(() => import('./modals/NewPetModal').then((module) => module.NewPetModal));
+const ServiceModal = dynamic(() => import('./modals/ServiceModal').then((module) => module.ServiceModal));
+const VeterinarioModal = dynamic(() => import('./modals/VeterinarioModal').then((module) => module.VeterinarioModal));
+const RescheduleConfirmModal = dynamic(() => import('./modals/RescheduleConfirmModal').then((module) => module.RescheduleConfirmModal));
 import { ToastContainer, ToastMessage } from './ui/Toast';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 
 export default function VetCareDashboard() {
   const { user } = useAuth();
+  const cachedAppointments = useMemo(() => readCachedAppointments(user?.id), [user?.id]);
   const [activeTab, setActiveTab] = useState<TabType>('DASHBOARD');
   const [searchQuery, setSearchQuery] = useState('');
   const [holidays, setHolidays] = useState<HolidayItem[]>([]);
@@ -59,7 +69,10 @@ export default function VetCareDashboard() {
   const [editingService, setEditingService] = useState<ClinicService | null>(null);
   const [isVeterinarioModalOpen, setIsVeterinarioModalOpen] = useState(false);
   const [editingVeterinario, setEditingVeterinario] = useState<Veterinario | null>(null);
-  const [initialLoading, setInitialLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(cachedAppointments === null);
+  const [appointmentsLoaded, setAppointmentsLoaded] = useState(cachedAppointments !== null);
+  const [clientsLoading, setClientsLoading] = useState(true);
+  const [veterinariosLoading, setVeterinariosLoading] = useState(true);
   const initialLoadStarted = useRef(false);
   const [pendingReschedule, setPendingReschedule] = useState<PendingReschedule | null>(null);
   const [confirmAction, setConfirmAction] = useState<
@@ -90,7 +103,11 @@ export default function VetCareDashboard() {
     cancel,
     remove,
     getFilteredAppointments,
-  } = useAppointments();
+  } = useAppointments(cachedAppointments ?? []);
+
+  useEffect(() => {
+    if (appointmentsLoaded) writeCachedAppointments(user?.id, appointments);
+  }, [appointmentsLoaded, appointments, user?.id]);
 
   // Hook: Clientes e Pets
   const { clientes, setClients, addClient, editClient, removeClient, addPet, editPet } =
@@ -120,17 +137,35 @@ export default function VetCareDashboard() {
     setHolidays(data.holidays);
   }, []);
 
-  // Exibe agenda, tutores e serviços assim que estiverem prontos;
-  // auditoria, notificações e feriados continuam carregando em paralelo.
+  // A agenda é priorizada; os demais dados chegam sem bloquear o painel.
   const loadData = useCallback(async () => {
-    const supplementaryData = loadSupplementaryData();
+    let supplementaryData: Promise<void> | undefined;
     try {
-      const coreData = await loadCoreAppData();
-      setAppointments(coreData.appointments);
-      setClients(coreData.clientes);
-      setServices(coreData.services);
-      setVeterinarios(coreData.veterinarios);
-      setInitialLoading(false);
+      await loadCoreAppData(({ key, value, failed }) => {
+        switch (key) {
+          case 'appointments':
+            if (!failed) {
+              setAppointments(value);
+              setAppointmentsLoaded(true);
+            }
+            setInitialLoading(false);
+            supplementaryData = loadSupplementaryData();
+            break;
+          case 'clientes':
+            setClients(value);
+            setClientsLoading(false);
+            break;
+          case 'services':
+            setServices(value);
+            break;
+          case 'veterinarios':
+            setVeterinarios(value);
+            setVeterinariosLoading(false);
+            break;
+        }
+
+        // As abas auxiliares recebem estados de carregamento próprios.
+      });
 
       await supplementaryData;
     } catch (err) {
@@ -250,6 +285,7 @@ export default function VetCareDashboard() {
           {activeTab === 'CLIENTES' && (
             <ClientsTab
               clientes={clientes}
+              loading={clientsLoading}
               onOpenNewTutorModal={tutorForm.openModal}
               onOpenNewPetModal={petForm.openForTutor}
               onEditClient={tutorForm.openForEdit}
@@ -295,7 +331,7 @@ export default function VetCareDashboard() {
           {activeTab === 'VETERINARIOS' && (
             <VeterinariosTab
               veterinarios={veterinarios}
-              loading={initialLoading}
+              loading={veterinariosLoading}
               onCreate={() => {
                 setEditingVeterinario(null);
                 setIsVeterinarioModalOpen(true);
@@ -336,7 +372,7 @@ export default function VetCareDashboard() {
 
       {/* MODAIS */}
       {/* 1. Detalhes do Agendamento */}
-      <AppointmentDetailModal
+      {selectedAppointment && <AppointmentDetailModal
         appointment={selectedAppointment}
         onClose={() => setSelectedAppointment(null)}
         onEdit={(appt) => {
@@ -361,10 +397,10 @@ export default function VetCareDashboard() {
             petName: selectedAppointment?.petName || 'este pet',
           });
         }}
-      />
+      />}
 
       {/* 2. Agendamento (Criação e Edição) */}
-      <NewAppointmentModal
+      {scheduleForm.isOpen && <NewAppointmentModal
         isOpen={scheduleForm.isOpen}
         isEditing={Boolean(scheduleForm.editingAppointment)}
         onClose={scheduleForm.closeModal}
@@ -404,10 +440,10 @@ export default function VetCareDashboard() {
         showHolidayConfirmation={scheduleForm.showHolidayConfirmation}
         confirmHolidayAndSave={scheduleForm.confirmHolidayAndSave}
         dismissHolidayPrompt={scheduleForm.dismissHolidayPrompt}
-      />
+      />}
 
       {/* 3. Tutor (Criação e Edição) */}
-      <NewTutorModal
+      {tutorForm.isOpen && <NewTutorModal
         isOpen={tutorForm.isOpen}
         isEditing={Boolean(tutorForm.editingClient)}
         onClose={tutorForm.closeModal}
@@ -425,10 +461,10 @@ export default function VetCareDashboard() {
           e.preventDefault();
           tutorForm.submit(addClient, editClient);
         }}
-      />
+      />}
 
       {/* 4. Pet (Criação e Edição) */}
-      <NewPetModal
+      {petForm.selectedTutor && <NewPetModal
         selectedTutor={petForm.selectedTutor}
         isEditing={Boolean(petForm.editingPet)}
         onClose={petForm.close}
@@ -452,10 +488,10 @@ export default function VetCareDashboard() {
           e.preventDefault();
           petForm.submit(addPet, editPet);
         }}
-      />
+      />}
 
       {/* 5. Serviço Clínico (Criação e Edição) */}
-      <ServiceModal
+      {isServiceModalOpen && <ServiceModal
         isOpen={isServiceModalOpen}
         editingService={editingService}
         onClose={() => {
@@ -480,9 +516,9 @@ export default function VetCareDashboard() {
           }
           loadSupplementaryData();
         }}
-      />
+      />}
 
-      <VeterinarioModal
+      {isVeterinarioModalOpen && <VeterinarioModal
         isOpen={isVeterinarioModalOpen}
         editingVeterinario={editingVeterinario}
         onClose={() => {
@@ -507,10 +543,10 @@ export default function VetCareDashboard() {
           }
           loadSupplementaryData();
         }}
-      />
+      />}
 
       {/* 6. Confirmação de Remarcação (Drag & Drop na Grade) */}
-      <RescheduleConfirmModal
+      {pendingReschedule && <RescheduleConfirmModal
         pending={pendingReschedule}
         onCancel={() => setPendingReschedule(null)}
         onConfirm={async (appointmentId, newStartTimeIso, durationMinutes) => {
@@ -526,7 +562,7 @@ export default function VetCareDashboard() {
               : 'Horário atualizado com sucesso.',
           });
         }}
-      />
+      />}
 
       {/* Diálogo de Confirmação: Cancelar ou Excluir Agendamento */}
       <ConfirmDialog

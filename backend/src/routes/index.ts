@@ -12,6 +12,7 @@ import docsRoutes from './docs.routes.js';
 import veterinarioRoutes from './veterinario.routes.js';
 import atendenteRoutes from './atendente.routes.js';
 import atendimentoRoutes from './atendimento.routes.js';
+import notificationRoutes from './notification.routes.js';
 
 const apiRouter = Router();
 
@@ -32,6 +33,7 @@ apiRouter.use(atendimentoRoutes);
 apiRouter.use(serviceRoutes);
 apiRouter.use(appointmentRoutes);
 apiRouter.use(auditRoutes);
+apiRouter.use(notificationRoutes);
 apiRouter.use(holidayRoutes);
 
 export default apiRouter;

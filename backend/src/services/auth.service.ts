@@ -96,7 +96,8 @@ export class AuthService {
       name: sanitized.name,
       email: sanitized.email,
       passwordHash,
-      role: sanitized.role || 'CLIENT',
+      // Public self-registration must never grant staff or administrator access.
+      role: 'CLIENT',
       phone: sanitized.phone,
       isActive: true,
     });

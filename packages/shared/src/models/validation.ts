@@ -141,8 +141,9 @@ export function validateRegisterDTO(data: unknown): {
     errors.push('A confirmação de senha não confere com a senha informada.');
   }
 
-  const allowedRoles = ['ADMIN', 'VET', 'RECEPTIONIST', 'CLIENT'];
-  if (role && !allowedRoles.includes(String(role))) {
+  // O cadastro público só pode criar contas de clientes.
+  const allowedRoles = ['CLIENT'];
+  if (role && role !== 'CLIENT') {
     errors.push(`Perfil inválido. Perfis aceitos: ${allowedRoles.join(', ')}.`);
   }
 
@@ -159,7 +160,7 @@ export function validateRegisterDTO(data: unknown): {
       password: String(password),
       confirmPassword: confirmPassword ? String(confirmPassword) : undefined,
       phone: phone ? sanitizeString(phone) : undefined,
-      role: (role as RegisterUserDTO['role']) || 'CLIENT',
+      role: 'CLIENT',
     },
   };
 }

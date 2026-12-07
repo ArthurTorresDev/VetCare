@@ -53,7 +53,7 @@ export default function LoginPage() {
           password,
           confirmPassword,
           phone,
-          role: 'RECEPTIONIST',
+          role: 'CLIENT',
         });
         setUser(result.user);
         router.replace('/');

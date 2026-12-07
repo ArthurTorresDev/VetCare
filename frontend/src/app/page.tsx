@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { useAuth } from '../context/index';
 import { VetCareLogo } from '../components/ui/VetCareLogo';
 import { useRouteTransition } from '../components/RouteTransition';
+import { getStoredToken } from '../services/auth.service';
 
 const VetCareDashboard = dynamic(
   () => import('../components/VetCareDashboard'),
@@ -25,6 +26,12 @@ const VetCareDashboard = dynamic(
 export default function Page() {
   const { navigate } = useRouteTransition();
   const { user, isAuthenticated, isLoading, isSessionTerminated } = useAuth();
+
+  useEffect(() => {
+    // Aquece o bloco do painel enquanto a sessão é revalidada, evitando
+    // esperar pelo download/compilação só depois do redirecionamento.
+    if (getStoredToken()) void import('../components/VetCareDashboard');
+  }, []);
 
   useEffect(() => {
     // Redireciona apenas se não estiver carregando, não autenticado E o modal explicativo não estiver ativo

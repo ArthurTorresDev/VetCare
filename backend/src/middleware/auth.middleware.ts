@@ -6,6 +6,7 @@ import type { UserRole } from '@vetcare/shared';
 export interface AuthenticatedUser {
   id: string;
   email: string;
+  name?: string;
   role: UserRole;
   jti: string;
 }
@@ -13,6 +14,21 @@ export interface AuthenticatedUser {
 export interface AuthenticatedRequest extends Request {
   user?: AuthenticatedUser;
   token?: string;
+}
+
+/** Restringe operações internas a papéis explicitamente autorizados. */
+export function authorizeRoles(...roles: UserRole[]) {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
+    if (!req.user) {
+      res.status(401).json({ error: 'Autenticação necessária.', code: 'AUTH_REQUIRED' });
+      return;
+    }
+    if (!roles.includes(req.user.role)) {
+      res.status(403).json({ error: 'Você não tem permissão para esta operação.', code: 'FORBIDDEN' });
+      return;
+    }
+    next();
+  };
 }
 
 /**
@@ -98,6 +114,7 @@ export async function authenticateToken(
       req.user = {
         id: dbUser.id,
         email: dbUser.email,
+        name: dbUser.name,
         role: dbUser.role,
         jti: verification.payload.jti,
       };
@@ -106,6 +123,7 @@ export async function authenticateToken(
       req.user = {
         id: verification.payload.sub,
         email: verification.payload.email,
+        name: verification.payload.email,
         role: verification.payload.role,
         jti: verification.payload.jti,
       };

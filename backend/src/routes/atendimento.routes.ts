@@ -1,8 +1,11 @@
 import { Router } from 'express';
 import { AtendimentoController } from '../controllers/atendimento.controller.js';
+import { authenticateToken, authorizeRoles } from '../middleware/auth.middleware.js';
 
 const router = Router();
 const controller = new AtendimentoController();
+
+router.use(authenticateToken, authorizeRoles('ADMIN', 'VET', 'RECEPTIONIST'));
 
 router.get('/atendimentos', controller.list);
 router.post('/atendimentos', controller.create);

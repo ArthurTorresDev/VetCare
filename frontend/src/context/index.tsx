@@ -1,20 +1,25 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import type { PublicUser } from '@vetcare/shared';
 import {
   getStoredToken,
+  getStoredUser,
   loginUser as apiLogin,
   logoutUser as apiLogout,
   fetchCurrentUser,
   clearStoredAuth,
 } from '../services/auth.service';
-import {
-  SessionTerminatedModal,
+import type {
   SessionTerminationDetails,
   SessionTerminationReason,
 } from '../components/modals/SessionTerminatedModal';
 import { useRouteTransition } from '../components/RouteTransition';
+
+const SessionTerminatedModal = dynamic(
+  () => import('../components/modals/SessionTerminatedModal').then((module) => module.SessionTerminatedModal),
+);
 
 /** Intervalo de revalidação periódica da sessão (ms). */
 const SESSION_REVALIDATION_INTERVAL_MS = 30_000;
@@ -54,19 +59,30 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const initAuth = useCallback(async () => {
     const token = getStoredToken();
 
-    if (token) {
-      try {
-        const fresh = await fetchCurrentUser();
-        setUser(fresh);
-      } catch {
-        clearStoredAuth();
-        setUser(null);
-      }
-    } else {
+    if (!token) {
       clearStoredAuth();
       setUser(null);
+      setIsLoading(false);
+      return;
     }
-    setIsLoading(false);
+
+    // Reusa a identidade já validada nesta sessão para exibir o painel sem
+    // aguardar uma ida ao servidor; a confirmação atualiza ou encerra a sessão em segundo plano.
+    const cachedUser = getStoredUser();
+    if (cachedUser) {
+      setUser(cachedUser);
+      setIsLoading(false);
+    }
+
+    try {
+      const fresh = await fetchCurrentUser();
+      setUser(fresh);
+    } catch {
+      clearStoredAuth();
+      setUser(null);
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -171,11 +187,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }}
     >
       {children}
-      <SessionTerminatedModal
+      {isTerminationModalOpen && <SessionTerminatedModal
         isOpen={isTerminationModalOpen}
         details={terminationDetails}
         onConfirm={handleConfirmTermination}
-      />
+      />}
     </AuthContext.Provider>
   );
 };

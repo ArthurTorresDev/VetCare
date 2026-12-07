@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { NotificationRepository } from '../repositories/notification.repository.js';
+import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 
 export class NotificationController {
   private repo: NotificationRepository;
@@ -8,9 +9,10 @@ export class NotificationController {
     this.repo = repo;
   }
 
-  list = async (_req: Request, res: Response, next: NextFunction) => {
+  list = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const notifications = await this.repo.findAll();
+      const userId = (req as AuthenticatedRequest).user?.id;
+      const notifications = await this.repo.findAll(200, userId);
       res.json(notifications);
     } catch (err) {
       next(err);

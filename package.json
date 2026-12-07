@@ -16,6 +16,7 @@
     "start:api": "npx tsx backend/src/server.ts",
     "start:web": "npm run start --workspace=@vetcare/web",
     "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
