@@ -6,7 +6,7 @@ import { authenticateToken } from '../middleware/auth.middleware.js';
 const router = Router();
 const controller = new PetController();
 
-router.use(authenticateToken);
+router.use('/pets', authenticateToken);
 
 router.get('/pets', controller.list);
 router.post('/pets', controller.create);

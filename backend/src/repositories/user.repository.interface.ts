@@ -12,6 +12,7 @@ export interface CreateUserData {
 export interface UpdateUserData {
   name?: string;
   email?: string;
+  role?: User['role'];
   phone?: string;
   passwordHash?: string;
   isActive?: boolean;

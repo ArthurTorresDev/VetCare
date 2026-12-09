@@ -5,7 +5,7 @@ import { authenticateToken, authorizeRoles } from '../middleware/auth.middleware
 const router = Router();
 const controller = new VeterinarioController();
 
-router.use(authenticateToken);
+router.use('/veterinarios', authenticateToken);
 
 router.get('/veterinarios', controller.list);
 router.post('/veterinarios', authorizeRoles('ADMIN'), controller.create);

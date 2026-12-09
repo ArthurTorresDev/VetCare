@@ -20,7 +20,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
 }) => {
   return (
     <div>
-      <div className="bg-white rounded-xl border border-slate-200/80 p-5 mb-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 mb-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-slate-800 flex items-center gap-2">
             <i className="ph ph-stethoscope text-emerald-600 text-lg"></i>
@@ -39,11 +39,11 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
         {services.map((s) => (
           <div
             key={s.id}
-            className={`bg-white rounded-xl border p-5 shadow-sm flex flex-col justify-between transition-all hover:shadow-md ${s.isActive ? 'border-slate-200/90' : 'border-slate-200 opacity-60 bg-slate-50/60'
+            className={`bg-white rounded-xl border p-4 shadow-sm flex flex-col justify-between transition-all hover:shadow-md ${s.isActive ? 'border-slate-200/90' : 'border-slate-200 opacity-60 bg-slate-50/60'
               }`}
           >
             <div>

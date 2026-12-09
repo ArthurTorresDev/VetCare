@@ -14,6 +14,16 @@
   --vc-border: #e2e8f0;
   --vc-border-subtle: #f1f5f9;
   --vc-brand: #15965b;
+
+  /* Global layout & density tokens */
+  --vc-sidebar-width: 72px;
+  --vc-sidebar-expanded: 248px;
+  --vc-header-height: 56px;
+  --vc-page-pad-x: clamp(0.75rem, 1.5vw, 1.5rem);
+  --vc-page-pad-y: clamp(0.625rem, 1.1vw, 1.125rem);
+  --vc-section-gap: clamp(0.625rem, 1vw, 0.875rem);
+  --vc-card-pad: clamp(0.75rem, 1.1vw, 1.125rem);
+  --vc-radius-card: 0.75rem;
 }
 
 html[data-theme='dark'] {
@@ -97,6 +107,12 @@ html[data-theme='dark'] {
 }
 
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   background-color: var(--vc-background);
@@ -116,17 +132,17 @@ body {
   min-height: 100vh;
   height: 100vh;
   height: 100dvh;
-  width: 80px;
-  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  width: var(--vc-sidebar-width);
+  transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 50;
   align-self: stretch;
   box-sizing: border-box;
-  padding-top: max(1.5rem, env(safe-area-inset-top));
-  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  padding-top: max(1rem, env(safe-area-inset-top));
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 
 .sidebar:hover {
-  width: 260px;
+  width: var(--vc-sidebar-expanded);
 }
 
 .sidebar-text {
@@ -144,8 +160,15 @@ body {
 
 /* Ajuste do conteúdo principal para não ser sobreposto pela sidebar quando recolhida */
 .main-content {
-  margin-left: 80px;
-  transition: margin-left 0.3s ease;
+  margin-left: var(--vc-sidebar-width);
+  min-width: 0;
+  transition: margin-left 0.28s ease;
+}
+
+@media (max-width: 639px) {
+  :root {
+    --vc-sidebar-width: 60px;
+  }
 }
 
 /* Scrollbar estilizada */

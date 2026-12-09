@@ -52,6 +52,7 @@ export class InMemoryUserRepository implements IUserRepository {
       ...existing,
       name: data.name !== undefined ? data.name.trim() : existing.name,
       email: data.email !== undefined ? data.email.trim().toLowerCase() : existing.email,
+      role: data.role !== undefined ? data.role : existing.role,
       phone: data.phone !== undefined ? data.phone : existing.phone,
       passwordHash: data.passwordHash !== undefined ? data.passwordHash : existing.passwordHash,
       isActive: data.isActive !== undefined ? data.isActive : existing.isActive,

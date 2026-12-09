@@ -7,14 +7,21 @@ if (envFile) {
   loadDotenv({ path: envFile });
 }
 
+const nodeEnv = process.env.NODE_ENV || 'development';
+const isProduction = nodeEnv === 'production';
+
+if (isProduction && !process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET não definida. Configure uma chave secreta forte nas variáveis de ambiente de produção.');
+}
+
 /**
  * Configuração centralizada de variáveis de ambiente com validação e defaults seguros
  */
 export const env = {
   port: Number(process.env.API_PORT || process.env.PORT) || 4000,
-  nodeEnv: process.env.NODE_ENV || 'development',
-  isProduction: process.env.NODE_ENV === 'production',
-  isTest: process.env.NODE_ENV === 'test',
+  nodeEnv,
+  isProduction,
+  isTest: nodeEnv === 'test',
 
   // Autenticação e Segurança
   jwtSecret: process.env.JWT_SECRET || 'vetcare-dev-super-secret-jwt-key-min32chars-2026',
@@ -27,6 +34,9 @@ export const env = {
 
   // Banco de Dados
   databaseUrl: process.env.DATABASE_URL,
+  databaseSslCa: process.env.DATABASE_SSL_CA
+    ? process.env.DATABASE_SSL_CA.replace(/\\n/g, '\n')
+    : undefined,
   databaseSslCaPath: process.env.DATABASE_SSL_CA_PATH
     ? resolve(process.cwd(), process.env.DATABASE_SSL_CA_PATH)
     : [
@@ -42,5 +52,6 @@ export const env = {
   // CORS
   allowedOrigins: (process.env.CORS_ALLOWED_ORIGINS || 'http://localhost:3000,http://127.0.0.1:3000')
     .split(',')
-    .map((o) => o.trim()),
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter(Boolean),
 };

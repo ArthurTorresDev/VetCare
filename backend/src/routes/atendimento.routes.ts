@@ -5,7 +5,7 @@ import { authenticateToken, authorizeRoles } from '../middleware/auth.middleware
 const router = Router();
 const controller = new AtendimentoController();
 
-router.use(authenticateToken, authorizeRoles('ADMIN', 'VET', 'RECEPTIONIST'));
+router.use('/atendimentos', authenticateToken, authorizeRoles('ADMIN', 'VET', 'RECEPTIONIST'));
 
 router.get('/atendimentos', controller.list);
 router.post('/atendimentos', controller.create);

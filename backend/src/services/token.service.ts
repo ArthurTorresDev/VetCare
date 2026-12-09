@@ -191,9 +191,12 @@ export class TokenService {
       };
     }
 
-    // 2. Parse do payload
+    // 2. Parse e validação do header e payload
+    let header: { alg?: unknown; typ?: unknown };
     let payload: TokenPayload;
     try {
+      const headerJson = this.fromBase64Url(headerB64).toString('utf-8');
+      header = JSON.parse(headerJson);
       const payloadJson = this.fromBase64Url(payloadB64).toString('utf-8');
       payload = JSON.parse(payloadJson);
     } catch {
@@ -205,9 +208,36 @@ export class TokenService {
       };
     }
 
-    // 3. Verificação de expiração temporal
+    if (header.alg !== authConfig.jwt.algorithm || header.typ !== 'JWT') {
+      return {
+        isValid: false,
+        isExpired: false,
+        isRevoked: false,
+        error: 'Cabeçalho do token inválido.',
+      };
+    }
+
+    if (!payload || typeof payload.sub !== 'string' || !payload.sub.trim()) {
+      return {
+        isValid: false,
+        isExpired: false,
+        isRevoked: false,
+        error: 'Identificador de usuário ausente no token.',
+      };
+    }
+
+    // 3. Verificação de expiração temporal (exp obrigatório)
+    if (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp)) {
+      return {
+        isValid: false,
+        isExpired: false,
+        isRevoked: false,
+        error: 'Expiração ausente ou inválida no token.',
+      };
+    }
+
     const now = Math.floor(Date.now() / 1000);
-    if (payload.exp && payload.exp <= now) {
+    if (payload.exp <= now) {
       return {
         isValid: false,
         isExpired: true,

@@ -5,13 +5,15 @@ import { authenticateToken, authorizeRoles } from '../middleware/auth.middleware
 const router = Router();
 const controller = new ServiceController();
 
-router.use(authenticateToken);
+router.use('/services', authenticateToken);
 
 router.get('/services', controller.list);
-router.post('/services', authorizeRoles('ADMIN', 'RECEPTIONIST'), controller.create);
+// A tela do catálogo já está disponível para usuários autenticados; permita que
+// eles cadastrem serviços próprios, que ficam vinculados ao userId no repositório.
+router.post('/services', controller.create);
 router.get('/services/:id', controller.getById);
-router.put('/services/:id', authorizeRoles('ADMIN', 'RECEPTIONIST'), controller.update);
-router.patch('/services/:id', authorizeRoles('ADMIN', 'RECEPTIONIST'), controller.update);
-router.delete('/services/:id', authorizeRoles('ADMIN'), controller.delete);
+router.put('/services/:id', authorizeRoles('ADMIN', 'VET', 'RECEPTIONIST'), controller.update);
+router.patch('/services/:id', authorizeRoles('ADMIN', 'VET', 'RECEPTIONIST'), controller.update);
+router.delete('/services/:id', authorizeRoles('ADMIN', 'RECEPTIONIST'), controller.delete);
 
 export default router;

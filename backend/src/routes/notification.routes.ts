@@ -5,7 +5,7 @@ import { authenticateToken } from '../middleware/auth.middleware.js';
 const router = Router();
 const controller = new NotificationController();
 
-router.use(authenticateToken);
+router.use('/notifications', authenticateToken);
 router.get('/notifications', controller.list);
 
 export default router;

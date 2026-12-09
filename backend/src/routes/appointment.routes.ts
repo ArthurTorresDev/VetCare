@@ -5,7 +5,7 @@ import { authenticateToken } from '../middleware/auth.middleware.js';
 const router = Router();
 const controller = new AppointmentController();
 
-router.use(authenticateToken);
+router.use('/appointments', authenticateToken);
 
 router.get('/appointments/stats/kpi', controller.getKPIStats);
 router.get('/appointments/export/xml', controller.exportXml);

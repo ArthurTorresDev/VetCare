@@ -102,49 +102,52 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   const periodLabel = periodFilter === 'SEMANA' ? 'semana' : periodFilter === 'HOJE' ? 'hoje' : 'mês';
 
   return (
-    <div className="view-mode-transition space-y-4" key={displayMode}>
-      <section className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm md:flex-row md:items-center">
-        <div>
-          <h2 className="flex items-center gap-2 text-base font-bold text-slate-800">
-            <i className="ph ph-calendar-dots text-lg text-emerald-600" aria-hidden="true" />
-            Acompanhe os agendamentos e atendimentos
-          </h2>
-          <p className="mt-1 text-xs leading-relaxed text-slate-500">
-            Consulte a agenda da clínica e organize os compromissos por período, status e serviço.
-          </p>
-        </div>
-        <div className="flex items-center justify-between gap-4 sm:justify-end">
-          <div className="hidden text-right sm:block">
-            <span className="block text-xs font-bold text-slate-700">
-              {periodAppointments.length} {periodAppointments.length === 1 ? 'agendamento' : 'agendamentos'}
-            </span>
-            <span className="text-[11px] text-slate-400">no período selecionado</span>
-          </div>
-          <button
-            type="button"
-            onClick={onOpenNewAppointmentModal}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-500/20 transition-colors hover:bg-emerald-600"
-          >
-            <i className="ph ph-calendar-plus text-base" aria-hidden="true" /> Novo Agendamento
-          </button>
-        </div>
-      </section>
-
+    <div
+      className={`view-mode-transition ${
+        displayMode === 'Calendario_WEEK'
+          ? 'flex-1 min-h-0 flex flex-col gap-2'
+          : 'space-y-3'
+      }`}
+      key={displayMode}
+    >
       {displayMode === 'CARDS' && (
-        <section className="space-y-3 rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <div className="flex flex-col gap-3 xl:flex-row">
+      <section className="space-y-2.5 rounded-xl border border-slate-200/80 bg-white p-3.5 sm:p-4 shadow-sm">
+        <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:items-center">
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-2 text-sm sm:text-base font-bold text-slate-800">
+              <i className="ph ph-calendar-dots text-lg text-emerald-600" aria-hidden="true" />
+              Agendamentos e atendimentos
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Organize os compromissos por período, status e serviço.
+            </p>
+          </div>
+          <div className="flex items-center justify-between gap-3 sm:justify-end shrink-0">
+            <span className="hidden rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 sm:inline-flex">
+              {periodAppointments.length} {periodAppointments.length === 1 ? 'agendamento' : 'agendamentos'} ({periodLabel})
+            </span>
+            <button
+              type="button"
+              onClick={onOpenNewAppointmentModal}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-500/20 transition-colors hover:bg-emerald-600"
+            >
+              <i className="ph ph-calendar-plus text-base" aria-hidden="true" /> Novo Agendamento
+            </button>
+          </div>
+        </div>
+        <div className="flex flex-col gap-2.5 border-t border-slate-100 pt-2.5 xl:flex-row">
             <div className="relative min-w-0 flex-1">
-              <i className="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-base text-slate-400" aria-hidden="true" />
+              <i className="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-base text-slate-400" aria-hidden="true" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(event) => onSearchQueryChange(event.target.value)}
                 placeholder="Buscar por tutor, pet, procedimento ou veterinário..."
                 aria-label="Pesquisar agendamentos"
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-10 pr-9 text-xs text-slate-700 placeholder:text-slate-400 transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-9 pr-8 text-xs text-slate-700 placeholder:text-slate-400 transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
               {searchQuery && (
-                <button type="button" onClick={() => onSearchQueryChange('')} aria-label="Limpar pesquisa" className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer p-1 text-slate-400 hover:text-slate-600">
+                <button type="button" onClick={() => onSearchQueryChange('')} aria-label="Limpar pesquisa" className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer p-1 text-slate-400 hover:text-slate-600">
                   <i className="ph ph-x text-xs" aria-hidden="true" />
                 </button>
               )}
@@ -163,20 +166,20 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 {services.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}
               </select>
               {hasActiveFilters && (
-                <button type="button" onClick={resetFilters} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100">
+                <button type="button" onClick={resetFilters} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100">
                   <i className="ph ph-funnel-x text-sm" aria-hidden="true" /> Limpar filtros
                 </button>
               )}
             </div>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
             <span>
               {filteredAppointments.length === 0 ? 'Nenhum registro encontrado' : `Mostrando ${filteredAppointments.length} de ${periodAppointments.length} agendamentos`}
               {hasActiveFilters && ' · filtros aplicados'}
             </span>
             <span>Período: {periodLabel}</span>
           </div>
-        </section>
+      </section>
       )}
 
       {displayMode === 'CARDS' ? (
@@ -213,8 +216,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                   {filteredAppointments.length} {filteredAppointments.length === 1 ? 'atendimento' : 'atendimentos'}
                 </span>
               </div>
-              <div className="bg-slate-50/70 p-4">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="bg-slate-50/70 p-3.5">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                   {filteredAppointments.map((appointment) => <AppointmentCard key={appointment.id} appointment={appointment} onClick={onSelectAppointment} />)}
                 </div>
               </div>
@@ -222,16 +225,26 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           )}
         </>
       ) : (
-        <section className="overflow-hidden rounded-xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-4">
-          <div className="mb-3 flex items-center gap-3 border-b border-slate-100 pb-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600"><i className="ph ph-calendar text-lg" aria-hidden="true" /></span>
-            <div>
-              <h2 className="text-sm font-bold text-slate-800">Agenda da clínica</h2>
-              <p className="mt-0.5 text-xs text-slate-500">Selecione um horário para criar um agendamento ou abra um atendimento existente.</p>
+        <div className="flex-1 min-h-0 flex flex-col">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <p className="text-xs text-slate-500">
+              Clique em um horário vazio para agendar ou arraste um atendimento para remarcar.
+            </p>
+            <div className="flex items-center gap-2.5">
+              <span className="hidden sm:inline-flex rounded-full border border-emerald-100 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                {periodAppointments.length} {periodAppointments.length === 1 ? 'atendimento' : 'atendimentos'} ({periodLabel})
+              </span>
+              <button
+                type="button"
+                onClick={onOpenNewAppointmentModal}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm shadow-emerald-500/20 transition-colors hover:bg-emerald-600"
+              >
+                <i className="ph ph-calendar-plus text-sm" aria-hidden="true" /> Novo Agendamento
+              </button>
             </div>
           </div>
           <CalendarGrid gridDays={gridDays} periodFilter={periodFilter} appointmentsByDateHour={appointmentsByDateHour} holidays={holidays} onSelectAppointment={onSelectAppointment} onSelectSlot={onSelectSlot} onRequestReschedule={onRequestReschedule} />
-        </section>
+        </div>
       )}
     </div>
   );

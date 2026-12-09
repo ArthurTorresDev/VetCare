@@ -31,31 +31,29 @@ export class ServiceRepository {
 
   private async ensureDefaultServicesSeeded(): Promise<void> {
     if (this.seededDb || !db.isAvailable()) return;
-    const countRes = await db.query<{ total: string }>(`SELECT COUNT(*)::text AS total FROM clinic_services`);
-    const total = Number(countRes.rows[0]?.total || 0);
-    if (total === 0) {
-      for (const srv of initialServices) {
-        await db.query(
-          `INSERT INTO clinic_services (
-             id, user_id, name, category, duration_minutes, price, description,
-             color_hex, is_active, required_professional, required_resource, instructions
-           ) VALUES ($1, NULL, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-           ON CONFLICT (id) DO NOTHING`,
-          [
-            srv.id,
-            srv.name,
-            srv.category,
-            srv.durationMinutes,
-            srv.price,
-            srv.description || null,
-            srv.colorHex || '#0284c7',
-            srv.isActive !== false,
-            srv.requiredProfessional || null,
-            srv.requiredResource || null,
-            srv.instructions || null,
-          ],
-        );
-      }
+    // Preenche serviços base que ainda não existam, mesmo em bases já utilizadas.
+    // ON CONFLICT preserva qualquer edição feita pela clínica.
+    for (const srv of initialServices) {
+      await db.query(
+        `INSERT INTO clinic_services (
+           id, user_id, name, category, duration_minutes, price, description,
+           color_hex, is_active, required_professional, required_resource, instructions
+         ) VALUES ($1, NULL, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+         ON CONFLICT (id) DO NOTHING`,
+        [
+          srv.id,
+          srv.name,
+          srv.category,
+          srv.durationMinutes,
+          srv.price,
+          srv.description || null,
+          srv.colorHex || '#0284c7',
+          srv.isActive !== false,
+          srv.requiredProfessional || null,
+          srv.requiredResource || null,
+          srv.instructions || null,
+        ],
+      );
     }
     this.seededDb = true;
   }

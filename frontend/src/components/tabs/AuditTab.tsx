@@ -9,8 +9,8 @@ interface AuditTabProps {
 
 export const AuditTab: React.FC<AuditTabProps> = ({ logs }) => {
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-sm divide-y divide-slate-100">
-      <div className="p-4 bg-slate-50/70">
+    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col max-h-[calc(100dvh-165px)]">
+      <div className="px-4 py-3 bg-slate-50/70 border-b border-slate-100 shrink-0">
         <h3 className="font-bold text-slate-700 text-sm">
           Trilha de Auditoria & Segurança ({logs.length} registros)
         </h3>
@@ -24,34 +24,36 @@ export const AuditTab: React.FC<AuditTabProps> = ({ logs }) => {
           Nenhum log registrado até o momento.
         </div>
       ) : (
-        logs.map((log) => (
-          <div
-            key={log.id}
-            className="p-4 flex items-center justify-between text-sm hover:bg-slate-50/40 transition-colors"
-          >
-            <div className="flex items-center gap-3">
-              <span
-                className={`w-2 h-2 rounded-full shrink-0 ${
-                  log.action === 'CREATE'
-                    ? 'bg-emerald-500'
-                    : log.action === 'CANCEL'
-                    ? 'bg-rose-500'
-                    : 'bg-amber-500'
-                }`}
-              ></span>
-              <div>
-                <p className="font-semibold text-slate-800">{log.details}</p>
-                <p className="text-xs text-slate-400">
-                  Responsável: <strong className="text-slate-600">{log.user}</strong> &bull;
-                  Ação: {log.action}
-                </p>
+        <div className="overflow-y-auto divide-y divide-slate-100">
+          {logs.map((log) => (
+            <div
+              key={log.id}
+              className="px-4 py-2.5 flex items-center justify-between gap-3 text-sm hover:bg-slate-50/40 transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    log.action === 'CREATE'
+                      ? 'bg-emerald-500'
+                      : log.action === 'CANCEL'
+                      ? 'bg-rose-500'
+                      : 'bg-amber-500'
+                  }`}
+                ></span>
+                <div className="min-w-0">
+                  <p className="font-semibold text-slate-800 truncate">{log.details}</p>
+                  <p className="text-xs text-slate-400">
+                    Responsável: <strong className="text-slate-600">{log.user}</strong> &bull;
+                    Ação: {log.action}
+                  </p>
+                </div>
               </div>
+              <span className="text-xs text-slate-400 whitespace-nowrap ml-4 shrink-0">
+                {formatDateTimeBR(log.timestamp)}
+              </span>
             </div>
-            <span className="text-xs text-slate-400 whitespace-nowrap ml-4">
-              {formatDateTimeBR(log.timestamp)}
-            </span>
-          </div>
-        ))
+          ))}
+        </div>
       )}
     </div>
   );

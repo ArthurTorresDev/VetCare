@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { HashService } from '../../backend/src/services/hash.service.js';
 import { TokenService, TokenBlacklistStore } from '../../backend/src/services/token.service.js';
 import { InMemoryUserRepository } from '../../backend/src/repositories/in-memory-user.repository.js';
@@ -507,7 +507,7 @@ describe('Sistema de Autenticação e Gerenciamento de Usuários (MVC & RESTful)
 
   // ─── 9. Middlewares (Auth & Rate Limiting) ──────────────────────────────────
   describe('9. Middlewares de Segurança e Proteção', () => {
-    it('deve rejeitar requisição protegida sem cabeçalho Authorization', () => {
+    it('deve rejeitar requisição protegida sem cabeçalho Authorization', async () => {
       const req: Partial<AuthenticatedRequest> = { headers: {} };
       let statusCode = 0;
       let responseBody: any = null;
@@ -524,7 +524,7 @@ describe('Sistema de Autenticação e Gerenciamento de Usuários (MVC & RESTful)
       };
 
       let nextCalled = false;
-      authenticateToken(req as any, res, () => {
+      await authenticateToken(req as any, res, () => {
         nextCalled = true;
       });
 
@@ -533,11 +533,20 @@ describe('Sistema de Autenticação e Gerenciamento de Usuários (MVC & RESTful)
       expect(responseBody.code).toBe('AUTH_HEADER_MISSING');
     });
 
-    it('deve autorizar requisição com token Bearer válido e injetar req.user', () => {
-      const { token } = tokenService.generateToken({
-        id: 'usr_valid_123',
+    it('deve autorizar requisição com token Bearer válido e injetar req.user', async () => {
+      const userRepo = new InMemoryUserRepository();
+      const created = userRepo.create({
+        name: 'Usuário Válido',
         email: 'valido@vetcare.com',
+        passwordHash: 'hash',
         role: 'CLIENT',
+        isActive: true,
+      });
+
+      const { token } = tokenService.generateToken({
+        id: created.id,
+        email: created.email,
+        role: created.role,
       });
 
       const req: Partial<AuthenticatedRequest> = {
@@ -549,13 +558,14 @@ describe('Sistema de Autenticação e Gerenciamento de Usuários (MVC & RESTful)
       let nextCalled = false;
       const res: any = {};
 
-      authenticateToken(req as any, res, () => {
+      await authenticateToken(req as any, res, () => {
         nextCalled = true;
       });
 
       expect(nextCalled).toBe(true);
-      expect(req.user?.id).toBe('usr_valid_123');
+      expect(req.user?.id).toBe(created.id);
       expect(req.user?.email).toBe('valido@vetcare.com');
+      expect(req.user?.role).toBe('CLIENT');
       expect(req.token).toBe(token);
     });
 

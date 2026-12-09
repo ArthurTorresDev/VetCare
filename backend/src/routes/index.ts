@@ -1,4 +1,4 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
 import healthRoutes from './health.routes.js';
 import clientRoutes from './client.routes.js';
 import petRoutes from './pet.routes.js';
@@ -23,8 +23,11 @@ apiRouter.use(docsRoutes);
 apiRouter.use(authRoutes);
 apiRouter.use(userRoutes);
 
-// Rotas de Domínio da Clínica e vetcare.sql
+// Rotas Públicas de Saúde e Feriados (antes dos middlewares globais de autenticação)
 apiRouter.use(healthRoutes);
+apiRouter.use(holidayRoutes);
+
+// Rotas de Domínio da Clínica e vetcare.sql
 apiRouter.use(clientRoutes);
 apiRouter.use(petRoutes);
 apiRouter.use(veterinarioRoutes);
@@ -34,6 +37,5 @@ apiRouter.use(serviceRoutes);
 apiRouter.use(appointmentRoutes);
 apiRouter.use(auditRoutes);
 apiRouter.use(notificationRoutes);
-apiRouter.use(holidayRoutes);
 
 export default apiRouter;

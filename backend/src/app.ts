@@ -5,6 +5,9 @@ import apiRouter from './routes/index.js';
 
 export const app = express();
 
+// Confia no primeiro proxy reverso (Render, Vercel, etc.) para preservar IP real em req.ip
+app.set('trust proxy', 1);
+
 // Middlewares
 app.use(corsMiddleware);
 

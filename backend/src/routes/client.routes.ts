@@ -5,7 +5,7 @@ import { authenticateToken } from '../middleware/auth.middleware.js';
 const router = Router();
 const controller = new ClientController();
 
-router.use(authenticateToken);
+router.use('/clientes', authenticateToken);
 
 router.get('/clientes', controller.list);
 router.post('/clientes', controller.create);

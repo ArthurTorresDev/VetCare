@@ -5,7 +5,7 @@ import { authenticateToken, authorizeRoles } from '../middleware/auth.middleware
 const router = Router();
 const controller = new AuditController();
 
-router.use(authenticateToken, authorizeRoles('ADMIN'));
+router.use('/audit-logs', authenticateToken, authorizeRoles('ADMIN'));
 
 router.get('/audit-logs', controller.list);
 

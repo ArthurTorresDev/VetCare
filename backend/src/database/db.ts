@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { Pool } from 'pg';
 import { env } from '../config/env.js';
 
@@ -83,15 +83,25 @@ class DatabaseConnection {
   }
 
   private getSupabaseSslOptions() {
-    if (!env.databaseSslCaPath) {
-      throw new Error(
-        'DATABASE_SSL_CA_PATH não definida ou arquivo de certificado não encontrado. Baixe o certificado raiz do Supabase e configure o caminho no .env.',
-      );
+    if (env.databaseSslCa) {
+      return {
+        ca: env.databaseSslCa,
+        rejectUnauthorized: true,
+      };
     }
 
+    if (env.databaseSslCaPath && existsSync(env.databaseSslCaPath)) {
+      return {
+        ca: readFileSync(env.databaseSslCaPath, 'utf8'),
+        rejectUnauthorized: true,
+      };
+    }
+
+    console.warn(
+      '[Database] Certificado CA do Supabase não encontrado localmente. Usando TLS sem verificação estrita de CA (configure DATABASE_SSL_CA para validação estrita em produção).',
+    );
     return {
-      ca: readFileSync(env.databaseSslCaPath, 'utf8'),
-      rejectUnauthorized: true,
+      rejectUnauthorized: false,
     };
   }
 

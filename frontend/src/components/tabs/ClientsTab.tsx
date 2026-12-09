@@ -137,7 +137,7 @@ export const ClientsTab: React.FC<ClientsTabProps> = ({
   return (
     <div>
       {/* Cabeçalho */}
-      <div className="bg-white rounded-xl border border-slate-200/80 p-5 mb-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 mb-3 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-slate-800 flex items-center gap-2">
             <i className="ph ph-users text-emerald-600 text-lg"></i>
@@ -168,7 +168,7 @@ export const ClientsTab: React.FC<ClientsTabProps> = ({
       </div>
 
       {/* Barra de Pesquisa e Filtros */}
-      <div className="bg-white rounded-xl border border-slate-200/80 p-4 mb-6 shadow-sm space-y-3">
+      <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 mb-3.5 shadow-sm space-y-2.5">
         <div className="flex flex-col lg:flex-row gap-3">
           {/* Busca textual */}
           <div className="relative flex-1">
@@ -294,7 +294,7 @@ export const ClientsTab: React.FC<ClientsTabProps> = ({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3.5">
             {paginatedClientes.map((c) => (
               <ClientCard
                 key={c.id}

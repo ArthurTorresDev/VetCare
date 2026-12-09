@@ -45,8 +45,8 @@ export const VeterinariosTab: React.FC<VeterinariosTabProps> = ({
   const lastItem = Math.min(page * PAGE_SIZE, filteredVeterinarios.length);
 
   return (
-    <div className="space-y-4">
-      <section className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm md:flex-row md:items-center">
+    <div className="space-y-3">
+      <section className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200/80 bg-white p-3.5 sm:p-4 shadow-sm md:flex-row md:items-center">
         <div>
           <h2 className="flex items-center gap-2 text-base font-bold text-slate-800">
             <i className="ph ph-stethoscope text-lg text-emerald-600" aria-hidden="true" /> Equipe
@@ -73,7 +73,7 @@ export const VeterinariosTab: React.FC<VeterinariosTabProps> = ({
         </div>
       </section>
 
-      <section className="space-y-3 rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
+      <section className="space-y-2.5 rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-sm">
         <div className="relative">
           <i
             className="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-base text-slate-400"
@@ -152,11 +152,11 @@ export const VeterinariosTab: React.FC<VeterinariosTabProps> = ({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {visibleVeterinarios.map((veterinario) => (
               <article
                 key={veterinario.id}
-                className="group flex min-w-0 flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all hover:border-slate-300 hover:shadow-md"
+                className="group flex min-w-0 flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm transition-all hover:border-slate-300 hover:shadow-md"
               >
                 <div>
                   <div className="mb-4 flex items-start justify-between gap-3">

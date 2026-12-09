@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React from 'react';
 import { Pet, getPetIcon, calculateAgeDescription } from '@vetcare/shared';
@@ -22,21 +22,21 @@ export const ClientCard: React.FC<ClientCardProps> = ({
   onDeleteClient,
 }) => {
   return (
-    <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between hover:border-slate-300 hover:shadow-md transition-all group">
+    <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm flex flex-col justify-between hover:border-slate-300 hover:shadow-md transition-all group">
       <div>
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-base border border-emerald-100">
+        <div className="flex items-start justify-between gap-2.5 mb-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-sm border border-emerald-100 shrink-0">
               {client.name[0]}
             </div>
-            <div>
-              <h4 className="font-bold text-slate-800 text-sm leading-tight group-hover:text-emerald-700 transition-colors">
+            <div className="min-w-0">
+              <h4 className="font-bold text-slate-800 text-sm leading-tight group-hover:text-emerald-700 transition-colors truncate">
                 {client.name}
               </h4>
               <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
                 <i className="ph ph-phone text-slate-400"></i> {client.phone}
               </p>
-              <p className="text-[11px] text-slate-400 truncate max-w-[190px]">
+              <p className="text-[11px] text-slate-400 truncate">
                 {client.email}
               </p>
             </div>
@@ -72,8 +72,8 @@ export const ClientCard: React.FC<ClientCardProps> = ({
           </p>
         )}
 
-        <div className="pt-3 border-t border-slate-100">
-          <div className="flex justify-between items-center mb-2.5">
+        <div className="pt-2.5 border-t border-slate-100">
+          <div className="flex justify-between items-center mb-2">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
               <i className="ph ph-paw-print text-emerald-500"></i>
               Animais ({client.pets.length})

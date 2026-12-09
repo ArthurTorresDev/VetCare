@@ -110,7 +110,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      <header className="bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 py-3 sticky top-0 z-40 flex flex-wrap items-center justify-between gap-3 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
+      <header className="bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-5 lg:px-6 py-2 min-h-[var(--vc-header-height)] sticky top-0 z-40 shrink-0 flex flex-wrap items-center justify-between gap-2.5 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
         <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-5">
           {/* Filtro de Período da Agenda */}
           {activeTab === 'DASHBOARD' && (
@@ -152,7 +152,7 @@ export const Header: React.FC<HeaderProps> = ({
                   : 'text-slate-500 hover:text-slate-800'
                   }`}
               >
-                <i className="ph ph-Calendario text-base"></i>
+                <i className="ph ph-calendar text-base"></i>
                 Grade
               </button>
             </div>
@@ -182,7 +182,7 @@ export const Header: React.FC<HeaderProps> = ({
               aria-controls="profile-menu"
               className="flex items-center gap-2 hover:bg-slate-50 p-1 rounded-xl pr-2 border border-transparent hover:border-slate-200 transition-all cursor-pointer"
             >
-              <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center border-2 border-emerald-500 uppercase text-sm overflow-hidden">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center border-2 border-emerald-500 uppercase text-xs sm:text-sm overflow-hidden">
                 {profile.fotoPerfil ? (
                   <img
                     src={profile.fotoPerfil}

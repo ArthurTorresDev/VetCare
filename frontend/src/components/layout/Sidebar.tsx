@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React from 'react';
 import { CalendarCheck } from '@phosphor-icons/react/dist/csr/CalendarCheck';
@@ -32,11 +32,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => 
         <VetCareLogo
           size="sidebar"
           onDarkBackground
-          className="px-6 mb-8"
+          className="px-4 sm:px-5 mb-5"
           wordmarkClassName="sidebar-text tracking-wide"
         />
 
-        <nav className="flex flex-col gap-1.5 px-3">
+        <nav className="flex flex-col gap-1 px-2.5">
           {NAV_ITEMS.map(([tab, icon, label]) => {
             const isActive = activeTab === tab;
 
@@ -48,7 +48,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => 
                 title={label}
                 aria-label={label}
                 aria-current={isActive ? 'page' : undefined}
-                className={`w-full flex items-center gap-4 px-3 py-2.5 rounded-lg transition-colors text-left ${
+                className={`w-full flex items-center gap-3.5 px-3 py-2 rounded-lg transition-colors text-left ${
                   isActive
                     ? 'bg-emerald-500/10 text-emerald-400 font-semibold'
                     : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200 font-medium'

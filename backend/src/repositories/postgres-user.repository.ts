@@ -42,12 +42,6 @@ export class PostgresUserRepository implements IUserRepository {
       FROM users u
       LEFT JOIN atendente a ON a.user_id = u.id
       WHERE u.id = $1
-        AND u.is_active = TRUE
-        AND (
-          (u.role = 'RECEPTIONIST' AND EXISTS (SELECT 1 FROM atendente a WHERE LOWER(a.email) = LOWER(u.email)))
-          OR (u.role = 'VET' AND EXISTS (SELECT 1 FROM veterinario v WHERE LOWER(v.email) = LOWER(u.email)))
-          OR (u.role IN ('ADMIN', 'CLIENT'))
-        )
       LIMIT 1;
     `;
     const result = await db.query<User>(query, [id]);
@@ -65,12 +59,6 @@ export class PostgresUserRepository implements IUserRepository {
       FROM users u
       LEFT JOIN atendente a ON a.user_id = u.id
       WHERE LOWER(u.email) = LOWER($1)
-        AND u.is_active = TRUE
-        AND (
-          (u.role = 'RECEPTIONIST' AND EXISTS (SELECT 1 FROM atendente a WHERE LOWER(a.email) = LOWER(u.email)))
-          OR (u.role = 'VET' AND EXISTS (SELECT 1 FROM veterinario v WHERE LOWER(v.email) = LOWER(u.email)))
-          OR (u.role IN ('ADMIN', 'CLIENT'))
-        )
       LIMIT 1;
     `;
     const result = await db.query<User>(query, [email.trim()]);
@@ -125,6 +113,10 @@ export class PostgresUserRepository implements IUserRepository {
     if (data.email !== undefined) {
       updates.push(`email = LOWER($${paramIndex++})`);
       params.push(data.email.trim());
+    }
+    if (data.role !== undefined) {
+      updates.push(`role = $${paramIndex++}`);
+      params.push(data.role);
     }
     if (data.phone !== undefined) {
       updates.push(`phone = $${paramIndex++}`);

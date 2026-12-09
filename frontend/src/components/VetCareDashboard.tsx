@@ -233,13 +233,24 @@ export default function VetCareDashboard() {
     [getFilteredAppointments, activeTab, searchQuery],
   );
 
+  const isGridViewportLocked =
+    activeTab === 'DASHBOARD' && displayMode === 'Calendario_WEEK';
+
   return (
-    <div className="text-slate-800 antialiased min-h-screen bg-slate-50 flex">
+    <div
+      className={`text-slate-800 antialiased bg-slate-50 flex ${
+        isGridViewportLocked ? 'h-dvh overflow-hidden' : 'min-h-dvh'
+      }`}
+    >
       {/* SIDEBAR */}
       <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
 
       {/* ÁREA PRINCIPAL */}
-      <main className="main-content flex-1 min-h-screen flex flex-col">
+      <main
+        className={`main-content flex-1 min-w-0 flex flex-col ${
+          isGridViewportLocked ? 'h-dvh overflow-hidden' : 'min-h-dvh'
+        }`}
+      >
         {/* HEADER */}
         <Header
           activeTab={activeTab}
@@ -251,12 +262,29 @@ export default function VetCareDashboard() {
         />
 
         {/* CONTEÚDO PRINCIPAL DA ABA */}
-        <div key={activeTab} className="screen-content-transition flex-1 p-4 sm:p-6 lg:p-8">
+        <div
+          key={activeTab}
+          className={`screen-content-transition flex-1 min-h-0 flex flex-col px-[var(--vc-page-pad-x)] py-[var(--vc-page-pad-y)] ${
+            isGridViewportLocked ? 'overflow-hidden' : ''
+          }`}
+        >
           {/* Título & Subtítulo da Seção */}
-          <div className="mb-5 flex justify-between items-end">
-            <div>
-              <h1 className="text-2xl font-bold text-slate-800">{TAB_LABELS[activeTab]}</h1>
-              <p className="text-slate-500 text-sm mt-1">{TAB_SUBTITLES[activeTab]}</p>
+          <div
+            className={`${
+              isGridViewportLocked ? 'mb-2 shrink-0' : 'mb-3.5'
+            } flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5`}
+          >
+            <div className="min-w-0">
+              <h1
+                className={`font-bold text-slate-800 leading-tight ${
+                  isGridViewportLocked ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl'
+                }`}
+              >
+                {TAB_LABELS[activeTab]}
+              </h1>
+              <p className="text-slate-500 text-xs sm:text-[13px] mt-0.5 truncate">
+                {TAB_SUBTITLES[activeTab]}
+              </p>
             </div>
           </div>
 

@@ -15,7 +15,7 @@
     "start": "concurrently -n \"API,WEB\" -c \"cyan,magenta\" \"npm run start:api\" \"npm run start:web\"",
     "start:api": "npx tsx backend/src/server.ts",
     "start:web": "npm run start --workspace=@vetcare/web",
-    "build": "npm run build --workspaces",
+    "build": "npm run build --workspace=@vetcare/shared --workspace=@vetcare/ui --workspace=@vetcare/api --workspace=@vetcare/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "test": "vitest run",
