@@ -75,6 +75,7 @@ export default function VetCareDashboard() {
   const [veterinariosLoading, setVeterinariosLoading] = useState(true);
   const initialLoadStarted = useRef(false);
   const [pendingReschedule, setPendingReschedule] = useState<PendingReschedule | null>(null);
+  const [isConfirmLoading, setIsConfirmLoading] = useState(false);
   const [confirmAction, setConfirmAction] = useState<
     | { type: 'cancel' | 'delete'; appointmentId: string; petName: string }
     | { type: 'deleteClient'; clientId: string; clientName: string; petCount: number }
@@ -295,7 +296,7 @@ export default function VetCareDashboard() {
               searchQuery={searchQuery}
               onSearchQueryChange={setSearchQuery}
               displayMode={displayMode}
-              appointments={filteredAppointments}
+              appointments={getFilteredAppointments('DASHBOARD', '')}
               services={services}
               gridDays={gridDays}
               periodFilter={periodFilter}
@@ -409,7 +410,7 @@ export default function VetCareDashboard() {
         }}
         onUpdateStatus={async (id, status) => {
           await changeStatus(id, status);
-          loadSupplementaryData();
+          void loadSupplementaryData();
         }}
         onCancel={(id) => {
           setConfirmAction({
@@ -444,6 +445,8 @@ export default function VetCareDashboard() {
         onOpenNewPetModal={petForm.openForTutor}
         petId={scheduleForm.petId}
         setPetId={scheduleForm.setPetId}
+        selectedPetIds={scheduleForm.selectedPetIds}
+        onTogglePet={scheduleForm.togglePetSelection}
         serviceId={scheduleForm.serviceId}
         onServiceChange={scheduleForm.handleServiceChange}
         services={services}
@@ -460,6 +463,8 @@ export default function VetCareDashboard() {
         setNotes={scheduleForm.setNotes}
         submitting={scheduleForm.submitting}
         errorMessage={scheduleForm.errorMessage}
+        isEmergencyMode={scheduleForm.isEmergencyMode}
+        onApplyEmergency={scheduleForm.applyEmergencyNow}
         conflictingAppointment={scheduleForm.conflictingAppointment}
         onSubmit={scheduleForm.handleSubmit}
         tutorInputRef={scheduleForm.tutorInputRef}
@@ -619,12 +624,16 @@ export default function VetCareDashboard() {
         }
         confirmLabel={confirmAction?.type === 'cancel' ? 'Sim, Cancelar' : 'Sim, Excluir'}
         cancelLabel="Voltar"
+        loadingLabel={confirmAction?.type === 'cancel' ? 'Cancelando...' : 'Excluindo...'}
+        isLoading={isConfirmLoading}
         isDestructive={confirmAction?.type !== 'cancel'}
-        onCancel={() => setConfirmAction(null)}
+        onCancel={() => {
+          if (!isConfirmLoading) setConfirmAction(null);
+        }}
         onConfirm={async () => {
-          if (!confirmAction) return;
+          if (!confirmAction || isConfirmLoading) return;
           const action = confirmAction;
-          setConfirmAction(null);
+          setIsConfirmLoading(true);
           try {
             if (action.type === 'deleteClient') {
               await removeClient(action.clientId);
@@ -662,13 +671,16 @@ export default function VetCareDashboard() {
                 message: `O agendamento de ${action.petName} foi removido permanentemente do sistema e do banco.`,
               });
             }
-            loadSupplementaryData();
+            void loadSupplementaryData();
           } catch (err: any) {
             addToast({
               type: 'error',
               title: 'Erro na operação',
               message: err?.message || 'Não foi possível concluir a ação.',
             });
+          } finally {
+            setIsConfirmLoading(false);
+            setConfirmAction(null);
           }
         }}
       />

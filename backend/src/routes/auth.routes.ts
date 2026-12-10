@@ -11,6 +11,8 @@ const authRoutes = Router();
  * @access  Público (com Rate Limiting)
  */
 authRoutes.post('/auth/register', authRateLimiter.middleware, authController.register);
+authRoutes.post('/auth/verify-email', authRateLimiter.middleware, authController.verifyEmail);
+authRoutes.post('/auth/verify-email/resend', authRateLimiter.middleware, authController.resendEmailVerification);
 
 /**
  * @route   POST /auth/login

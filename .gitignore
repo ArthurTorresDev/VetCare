@@ -65,6 +65,7 @@ secrets/
 *.db
 *.dump
 *.sql
+!backend/migrations/*.sql
 pgdata/
 db-data/
 

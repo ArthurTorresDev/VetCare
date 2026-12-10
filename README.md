@@ -12,6 +12,8 @@ Sistema de gestão veterinária e agendamento clínico, desenvolvido para facili
 - 🧑‍⚕️ Cadastro e gestão de veterinários com validação de CRMV e e-mail.
 - 👤 Gestão completa de perfil de usuário com atualização, troca de senha e exclusão segura da conta.
 - 📋 Auditoria operacional e exportação de registros em XML.
+- 🔔 Outbox transacional para notificações e webhooks com entrega idempotente, limites de requisição compartilhados e confirmação de e-mail em produção.
+- 📄 Resumo de consulta formatado para copiar para prontuários externos.
 
 ## 🏗️ Arquitetura
 
@@ -91,3 +93,7 @@ npm run build
 Consulte a documentação técnica para conhecer a arquitetura, os diagramas e as decisões de engenharia do projeto:
 
 [📖 Documentação de Arquitetura](./docs/ARCHITECTURE.md)
+
+- [Etapa 2 — triagem e agendamento clínico](./docs/PHASE-2-CLINICAL-SCHEDULING.md)
+- [Etapa 3 — páginas públicas e SEO](./docs/PHASE-3-PUBLIC-SEO.md)
+- [Etapa 4 — automações, interoperabilidade e segurança](./docs/PHASE-4-ASYNC-SECURITY.md)

@@ -107,8 +107,10 @@ export interface ClinicService {
   description?: string;
   colorHex: string;
   isActive: boolean;
+  emailVerified?: boolean;
   requiredProfessional?: string;
   requiredResource?: string;
+  resourceBufferMinutes?: number;
   instructions?: string;
 }
 
@@ -123,6 +125,7 @@ export interface Appointment {
   endTime: string;
   status: AppointmentStatus;
   notes?: string;
+  triageAnswers?: Record<string, boolean>;
   googleEventId?: string;
   googleCalendarioHtmlLink?: string;
   googleSyncStatus: GoogleCalendarioSyncStatus;
@@ -135,12 +138,38 @@ export interface Appointment {
 export interface CreateAppointmentDTO {
   clientId: string;
   petId: string;
+  petIds?: string[];
+  patients?: { petId: string; serviceId: string }[];
   serviceId: string;
   veterinarianName?: string;
   startTime: string;
   durationMinutes?: number;
   notes?: string;
+  triageAnswers?: Record<string, boolean>;
   createdByUser?: string;
+}
+
+export interface TriageQuestion {
+  id: string;
+  label: string;
+  critical?: boolean;
+}
+
+export const TRIAGE_QUESTION_LABELS: Readonly<Record<string, string>> = {
+  breathing_difficulty: 'Dificuldade para respirar',
+  heavy_bleeding: 'Sangramento intenso',
+  seizure: 'Convulsão recente ou em curso',
+  poisoning: 'Suspeita de intoxicação',
+  vaccine_reaction: 'Reação importante a vacina anterior',
+  fasting_confirmed: 'Jejum pré-operatório confirmado',
+  recent_medication: 'Uso recente de medicamento',
+  symptoms_present: 'Sintomas atuais relatados',
+};
+
+export interface AppointmentTriage {
+  serviceId: string;
+  questions: TriageQuestion[];
+  emergencyContact?: string;
 }
 
 export interface UpdateAppointmentDTO {
@@ -152,6 +181,7 @@ export interface UpdateAppointmentDTO {
   durationMinutes?: number;
   status?: AppointmentStatus;
   notes?: string;
+  triageAnswers?: Record<string, boolean>;
   updatedByUser?: string;
 }
 
@@ -203,6 +233,7 @@ export interface User {
   role: UserRole;
   phone?: string;
   isActive: boolean;
+  emailVerified?: boolean;
   createdAt: string;
   updatedAt: string;
   lastLoginAt?: string;
@@ -247,6 +278,13 @@ export interface AuthResponse {
   expiresIn: string;
   tokenType: 'Bearer';
 }
+
+export interface VerificationRequiredResponse {
+  verificationRequired: true;
+  email: string;
+}
+
+export type RegistrationResponse = AuthResponse | VerificationRequiredResponse;
 
 export interface TokenPayload {
   sub: string;

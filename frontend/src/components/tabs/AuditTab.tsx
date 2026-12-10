@@ -33,18 +33,21 @@ export const AuditTab: React.FC<AuditTabProps> = ({ logs }) => {
               <div className="flex items-center gap-3 min-w-0">
                 <span
                   className={`w-2 h-2 rounded-full shrink-0 ${
-                    log.action === 'CREATE'
+                    log.action === 'CREATE' || log.action === 'REGISTER'
                       ? 'bg-emerald-500'
-                      : log.action === 'CANCEL'
+                      : log.action === 'CANCEL' || log.action === 'DELETE' || log.action === 'ACCOUNT_DELETE'
                       ? 'bg-rose-500'
+                      : log.action === 'LOGIN' || log.action === 'LOGOUT'
+                      ? 'bg-sky-500'
                       : 'bg-amber-500'
                   }`}
                 ></span>
                 <div className="min-w-0">
                   <p className="font-semibold text-slate-800 truncate">{log.details}</p>
                   <p className="text-xs text-slate-400">
-                    Responsável: <strong className="text-slate-600">{log.user}</strong> &bull;
-                    Ação: {log.action}
+                    Responsável: <strong className="text-slate-600">{log.user}</strong> &bull;{' '}
+                    Ação: <span className="font-medium text-slate-600">{log.action}</span> &bull;{' '}
+                    Alvo: {log.targetType}
                   </p>
                 </div>
               </div>

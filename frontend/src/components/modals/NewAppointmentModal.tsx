@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { ClinicService, DateCheckResult, formatCurrencyBRL, Veterinario } from '@vetcare/shared';
+import React, { useEffect } from 'react';
+import { ClinicService, DateCheckResult, formatCurrencyBRL, getPetIcon, Veterinario } from '@vetcare/shared';
 import { ClientWithPets } from '../../types/index';
 import { VETS_LIST } from '../../config/constants';
 import DatePicker from 'react-datepicker';
@@ -24,6 +24,8 @@ interface NewAppointmentModalProps {
   onOpenNewPetModal: (tutor: ClientWithPets) => void;
   petId: string;
   setPetId: (val: string) => void;
+  selectedPetIds: string[];
+  onTogglePet: (id: string) => void;
   serviceId: string;
   onServiceChange: (val: string) => void;
   services: ClinicService[];
@@ -40,6 +42,8 @@ interface NewAppointmentModalProps {
   setNotes: (val: string) => void;
   submitting: boolean;
   errorMessage: string | null;
+  isEmergencyMode?: boolean;
+  onApplyEmergency?: () => void;
   conflictingAppointment: any | null;
   onSubmit: (e: React.FormEvent) => void;
   tutorInputRef: React.RefObject<HTMLInputElement | null>;
@@ -68,6 +72,8 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
   onOpenNewPetModal,
   petId,
   setPetId,
+  selectedPetIds,
+  onTogglePet,
   serviceId,
   onServiceChange,
   services,
@@ -84,6 +90,8 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
   setNotes,
   submitting,
   errorMessage,
+  isEmergencyMode = false,
+  onApplyEmergency,
   conflictingAppointment,
   onSubmit,
   tutorInputRef,
@@ -94,6 +102,20 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
   confirmHolidayAndSave,
   dismissHolidayPrompt,
 }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (showHolidayConfirmation && dismissHolidayPrompt) {
+        dismissHolidayPrompt();
+      } else {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, showHolidayConfirmation, dismissHolidayPrompt, onClose]);
+
   if (!isOpen) return null;
 
   const veterinarianNames = veterinarios.length
@@ -176,7 +198,43 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
           </div>
         </div>
 
-        {/* Alerta Visual de Conflito de Horário - MERAMENTE INFORMATIVO, SEM IMPEDIR SALVAMENTO */}
+        {/* Atalho de Urgência / Emergência */}
+        {!isEditing && onApplyEmergency && (
+          <div className="mb-4 flex flex-col gap-2 rounded-xl border border-rose-200 bg-rose-50/70 p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="text-xs text-rose-900">
+              <p className="font-bold flex items-center gap-1.5">
+                <i className="ph-fill ph-siren text-rose-600 text-sm"></i>
+                Atendimento imediato de urgência?
+              </p>
+              <p className="text-[11px] text-rose-700 mt-0.5">
+                Define o horário para este exato instante e seleciona o serviço de emergência.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onApplyEmergency}
+              className="shrink-0 rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 cursor-pointer transition-colors inline-flex items-center justify-center gap-1.5"
+            >
+              <i className="ph-fill ph-lightning text-sm"></i>
+              {isEmergencyMode ? 'Atualizar horário de urgência' : 'É uma urgência (Agendar agora)'}
+            </button>
+          </div>
+        )}
+
+        {isEmergencyMode && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-4 rounded-xl border border-rose-300 bg-rose-100/80 px-3.5 py-2.5 text-xs font-semibold text-rose-900 flex items-center gap-2"
+          >
+            <i className="ph-fill ph-warning-octagon text-base text-rose-600 shrink-0"></i>
+            <span>
+              Modo Emergência ativo: horário definido para agora ({time}) com atendimento prioritário.
+            </span>
+          </div>
+        )}
+
+        {/* Horário ocupado por profissional ou recurso compartilhado */}
         {conflictingAppointment && (
           <div
             role="alert"
@@ -185,10 +243,10 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
             <i className="ph-fill ph-warning text-base text-amber-600 shrink-0 mt-0.5"></i>
             <div>
               <p className="font-bold text-amber-900">
-                Aviso informativo de sobreposição de horário:
+                Horário indisponível:
               </p>
               <p className="mt-0.5 text-amber-800 leading-relaxed">
-                Já existe outro atendimento registrado neste intervalo de horário:
+                O profissional ou o recurso necessário já está reservado neste intervalo:
               </p>
               <div className="mt-1 text-[11px] text-amber-900 bg-amber-100/70 p-2 rounded-lg border border-amber-200">
                 <strong>Paciente:</strong>{' '}
@@ -203,8 +261,7 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
                   'Clínico'}
               </div>
               <p className="mt-1 text-[10px] text-amber-700 italic">
-                * Você pode continuar e salvar o agendamento normalmente como atendimento simultâneo
-                ou encaixe.
+                Escolha outro horário para evitar conflito de agenda ou de recurso clínico.
               </p>
             </div>
           </div>
@@ -370,19 +427,79 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
                   </button>
                 </div>
               ) : (
-                <select
-                  value={petId}
-                  onChange={(e) => setPetId(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
-                  required
-                >
-                  <option value="">Selecione o pet deste tutor...</option>
-                  {selectedClient.pets.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} ({p.species} &bull; {p.breed} &bull; {p.sex || 'Sexo não informado'})
-                    </option>
-                  ))}
-                </select>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                    <span>
+                      {isEditing
+                        ? 'Selecione o pet deste atendimento:'
+                        : 'Selecione um ou mais pets para esta visita:'}
+                    </span>
+                    {!isEditing && selectedPetIds.length > 0 && (
+                      <span className="font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                        {selectedPetIds.length} {selectedPetIds.length === 1 ? 'selecionado' : 'selecionados'}
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {selectedClient.pets.map((p) => {
+                      const isSelected = isEditing ? petId === p.id : selectedPetIds.includes(p.id);
+                      const petIcon = getPetIcon(p.species);
+                      return (
+                        <label
+                          key={p.id}
+                          className={`group flex cursor-pointer items-center justify-between gap-2.5 rounded-xl border p-2.5 transition-all focus-within:ring-2 focus-within:ring-emerald-500 ${
+                            isSelected
+                              ? 'border-emerald-400 bg-emerald-50/70 shadow-xs'
+                              : 'border-slate-200 bg-white hover:border-emerald-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          <input
+                            type={isEditing ? 'radio' : 'checkbox'}
+                            name={isEditing ? 'editing-pet' : undefined}
+                            checked={isSelected}
+                            onChange={() => (isEditing ? setPetId(p.id) : onTogglePet(p.id))}
+                            className="sr-only"
+                          />
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div
+                              className={`w-8 h-8 rounded-full flex items-center justify-center text-base shrink-0 border transition-colors ${
+                                isSelected
+                                  ? 'bg-emerald-600 text-white border-emerald-600'
+                                  : 'bg-slate-100 text-slate-500 border-slate-200 group-hover:bg-emerald-50 group-hover:text-emerald-600'
+                              }`}
+                            >
+                              <i className={`ph-fill ${petIcon}`}></i>
+                            </div>
+                            <div className="min-w-0">
+                              <div className="font-bold text-xs text-slate-800 truncate">{p.name}</div>
+                              <div className="text-[11px] text-slate-500 truncate">
+                                {p.species}{p.breed ? ` • ${p.breed}` : ''}
+                              </div>
+                            </div>
+                          </div>
+                          <span
+                            aria-hidden="true"
+                            className={`w-5 h-5 rounded-full flex items-center justify-center text-xs shrink-0 border transition-colors ${
+                              isSelected
+                                ? 'bg-emerald-600 border-emerald-600 text-white'
+                                : 'bg-white border-slate-300 text-transparent group-hover:border-emerald-300'
+                            }`}
+                          >
+                            <i className="ph-bold ph-check"></i>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {!isEditing && selectedPetIds.length > 1 && (
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-[11px] font-semibold text-emerald-800 flex items-center gap-1.5">
+                      <i className="ph-fill ph-calendar-check text-sm text-emerald-600 shrink-0"></i>
+                      <span>
+                        Serão reservados {selectedPetIds.length} blocos consecutivos na agenda deste profissional.
+                      </span>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           </div>
@@ -390,11 +507,12 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
           {/* SEÇÃO 2: SERVIÇO & DURAÇÃO */}
           <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200/80 space-y-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
+              <label htmlFor="appointment-service" className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
                 <i className="ph ph-stethoscope text-emerald-600"></i>
                 2. Procedimento / Serviço Clínico:
               </label>
               <select
+                id="appointment-service"
                 value={serviceId}
                 onChange={(e) => onServiceChange(e.target.value)}
                 className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
@@ -402,7 +520,7 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
               >
                 {services.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name} ({s.durationMinutes} min) — {formatCurrencyBRL(s.price)}
+                    {s.name} ({s.durationMinutes > 0 ? `${s.durationMinutes} min` : 'Sem duração fixa'}) — {formatCurrencyBRL(s.price)}
                   </option>
                 ))}
               </select>
@@ -456,10 +574,11 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                <label htmlFor="appointment-time" className="block text-[11px] font-semibold text-slate-600 mb-1">
                   Horário de Início:
                 </label>
                 <input
+                  id="appointment-time"
                   type="time"
                   value={time}
                   onChange={(e) => setTime(e.target.value)}
@@ -469,17 +588,17 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                <label htmlFor="appointment-duration" className="block text-[11px] font-semibold text-slate-600 mb-1">
                   Duração (minutos):
                 </label>
                 <input
+                  id="appointment-duration"
                   type="number"
                   step={5}
-                  min={10}
+                  min={0}
                   value={duration}
                   onChange={(e) => setDuration(Number(e.target.value))}
                   className="w-full bg-white border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
-                  required
                 />
               </div>
             </div>
@@ -514,10 +633,11 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
             )}
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+              <label htmlFor="appointment-vet" className="block text-[11px] font-semibold text-slate-600 mb-1">
                 Veterinário Responsável:
               </label>
               <select
+                id="appointment-vet"
                 value={vetName}
                 onChange={(e) => setVetName(e.target.value)}
                 className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
@@ -536,10 +656,11 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+              <label htmlFor="appointment-notes" className="block text-[11px] font-semibold text-slate-600 mb-1">
                 Observações Clínicas / Instruções de Jejum:
               </label>
               <textarea
+                id="appointment-notes"
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AppointmentDetailedView,
   PeriodFilter,
@@ -40,6 +40,8 @@ interface DashboardTabProps {
 const inputClassName =
   'rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 transition-colors focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500';
 
+const FILTER_EXIT_DURATION_MS = 200;
+
 export const DashboardTab: React.FC<DashboardTabProps> = ({
   loading,
   searchQuery,
@@ -78,10 +80,55 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   const filteredAppointments = useMemo(
     () => periodAppointments.filter((appointment) =>
       (statusFilter === 'TODOS' || appointment.status === statusFilter) &&
-      (serviceFilter === 'TODOS' || appointment.serviceId === serviceFilter),
+      (serviceFilter === 'TODOS' || appointment.serviceId === serviceFilter) &&
+      (!searchQuery.trim() || [
+        appointment.clientName,
+        appointment.petName,
+        appointment.serviceName,
+        appointment.veterinarianName,
+      ].some((value) => value.toLowerCase().includes(searchQuery.trim().toLowerCase()))),
     ),
-    [periodAppointments, statusFilter, serviceFilter],
+    [periodAppointments, statusFilter, serviceFilter, searchQuery],
   );
+
+  const [displayedAppointments, setDisplayedAppointments] = useState(filteredAppointments);
+  const [exitingAppointmentIds, setExitingAppointmentIds] = useState<Set<string>>(() => new Set());
+  const displayedAppointmentsRef = useRef(displayedAppointments);
+  displayedAppointmentsRef.current = displayedAppointments;
+
+  useEffect(() => {
+    const visibleIds = new Set(filteredAppointments.map((appointment) => appointment.id));
+    const currentAppointments = displayedAppointmentsRef.current;
+
+    setDisplayedAppointments((current) => {
+      const retained = current.filter((appointment) => !visibleIds.has(appointment.id));
+      return [...filteredAppointments, ...retained];
+    });
+    setExitingAppointmentIds((current) => {
+      const next = new Set(current);
+      currentAppointments.forEach((appointment) => {
+        if (!visibleIds.has(appointment.id)) next.add(appointment.id);
+      });
+      visibleIds.forEach((id) => next.delete(id));
+      return next;
+    });
+
+    const exitingIds = currentAppointments
+      .filter((appointment) => !visibleIds.has(appointment.id))
+      .map((appointment) => appointment.id);
+    if (exitingIds.length === 0) return;
+
+    const timeout = window.setTimeout(() => {
+      setDisplayedAppointments((current) => current.filter((appointment) => visibleIds.has(appointment.id)));
+      setExitingAppointmentIds((current) => {
+        const next = new Set(current);
+        exitingIds.forEach((id) => next.delete(id));
+        return next;
+      });
+    }, FILTER_EXIT_DURATION_MS);
+
+    return () => window.clearTimeout(timeout);
+  }, [filteredAppointments]);
 
   const hasActiveFilters = Boolean(searchQuery.trim()) || statusFilter !== 'TODOS' || serviceFilter !== 'TODOS';
   const resetFilters = () => {
@@ -186,7 +233,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         <>
           <KPIStatsOverview stats={stats} periodFilter={periodFilter} />
           <div className="hidden 2xl:block"><DidacticTipBanner /></div>
-          {filteredAppointments.length === 0 ? (
+          {displayedAppointments.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center shadow-sm sm:p-12">
               <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
                 <i className="ph ph-calendar-blank text-2xl" aria-hidden="true" />
@@ -218,7 +265,15 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               </div>
               <div className="bg-slate-50/70 p-3.5">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-                  {filteredAppointments.map((appointment) => <AppointmentCard key={appointment.id} appointment={appointment} onClick={onSelectAppointment} />)}
+                  {displayedAppointments.map((appointment) => (
+                    <div
+                      key={appointment.id}
+                      className={exitingAppointmentIds.has(appointment.id) ? 'appointment-filter-exit' : 'appointment-filter-enter'}
+                      aria-hidden={exitingAppointmentIds.has(appointment.id) || undefined}
+                    >
+                      <AppointmentCard appointment={appointment} onClick={onSelectAppointment} />
+                    </div>
+                  ))}
                 </div>
               </div>
             </section>

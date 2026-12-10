@@ -2,6 +2,7 @@ import type {
   RegisterUserDTO,
   LoginDTO,
   AuthResponse,
+  RegistrationResponse,
   PublicUser,
 } from '@vetcare/shared';
 import {
@@ -15,16 +16,19 @@ import { AuditRepository } from '../repositories/audit.repository.js';
 import { hashService, HashService } from './hash.service.js';
 import { tokenService, TokenService } from './token.service.js';
 import { env } from '../config/env.js';
+import { emailVerificationService } from './email-verification.service.js';
 
 export class AuthenticationError extends Error {
   public statusCode: number;
   public details?: string[];
+  public code?: string;
 
-  constructor(message: string, statusCode = 400, details?: string[]) {
+  constructor(message: string, statusCode = 400, details?: string[], code?: string) {
     super(message);
     this.name = 'AuthenticationError';
     this.statusCode = statusCode;
     this.details = details;
+    this.code = code;
   }
 }
 
@@ -56,12 +60,13 @@ export class AuthService {
     role: any;
     phone?: string;
     isActive: boolean;
+    emailVerified?: boolean;
     createdAt: string;
     updatedAt: string;
     lastLoginAt?: string;
   }): PublicUser {
-    const { id, name, email, role, phone, isActive, createdAt, updatedAt, lastLoginAt } = user;
-    return { id, name, email, role, phone, isActive, createdAt, updatedAt, lastLoginAt };
+    const { id, name, email, role, phone, isActive, emailVerified, createdAt, updatedAt, lastLoginAt } = user;
+    return { id, name, email, role, phone, isActive, emailVerified, createdAt, updatedAt, lastLoginAt };
   }
 
   /**
@@ -70,7 +75,7 @@ export class AuthService {
   public async register(
     dto: RegisterUserDTO,
     context?: { ip?: string; userAgent?: string },
-  ): Promise<AuthResponse> {
+  ): Promise<RegistrationResponse> {
     const validation = validateRegisterDTO(dto);
     if (!validation.isValid || !validation.sanitized) {
       throw new AuthenticationError(
@@ -81,6 +86,10 @@ export class AuthService {
     }
 
     const sanitized = validation.sanitized;
+
+    if (env.isProduction && (!env.emailDeliveryUrl || !env.emailDeliveryToken)) {
+      throw new AuthenticationError('O cadastro exige um provedor de e-mail transacional configurado.', 503);
+    }
 
     // Verificar se e-mail já existe
     const existing = await this.userRepo.findByEmail(sanitized.email);
@@ -100,7 +109,18 @@ export class AuthService {
       role: 'CLIENT',
       phone: sanitized.phone,
       isActive: true,
+      emailVerified: !env.isProduction,
     });
+
+    if (env.isProduction) {
+      await emailVerificationService.issue(createdUser.id, createdUser.email, createdUser.name);
+      this.auditRepo.log({
+        userId: createdUser.id,
+        action: 'REGISTER', targetId: createdUser.id, targetType: 'USER', user: createdUser.email,
+        details: `Conta criada aguardando confirmação de e-mail [IP: ${context?.ip || 'local'}]`,
+      });
+      return { verificationRequired: true, email: createdUser.email };
+    }
 
     // Gerar token de autenticação
     const tokenData = this.tokenizer.generateToken({
@@ -111,6 +131,7 @@ export class AuthService {
 
     // Registrar log de auditoria
     this.auditRepo.log({
+      userId: createdUser.id,
       action: 'REGISTER',
       targetId: createdUser.id,
       targetType: 'USER',
@@ -124,6 +145,30 @@ export class AuthService {
       expiresIn: tokenData.expiresIn,
       tokenType: 'Bearer',
     };
+  }
+
+  public async verifyEmail(email: string, code: string): Promise<AuthResponse> {
+    const user = await this.userRepo.findByEmail(email.trim().toLowerCase());
+    if (!user || user.emailVerified === true || !await emailVerificationService.verify(user.id, code)) {
+      throw new AuthenticationError('Código inválido ou expirado. Solicite um novo código.', 400);
+    }
+    const verifiedUser = await this.userRepo.findById(user.id);
+    if (!verifiedUser) throw new AuthenticationError('Conta não encontrada.', 404);
+    const tokenData = this.tokenizer.generateToken({ id: verifiedUser.id, email: verifiedUser.email, role: verifiedUser.role });
+    return {
+      user: this.toPublicUser(verifiedUser), token: tokenData.token,
+      expiresIn: tokenData.expiresIn, tokenType: 'Bearer',
+    };
+  }
+
+  public async resendEmailVerification(email: string): Promise<void> {
+    if (!env.emailDeliveryUrl || !env.emailDeliveryToken) {
+      throw new AuthenticationError('O provedor de e-mail transacional não está configurado.', 503);
+    }
+    const user = await this.userRepo.findByEmail(email.trim().toLowerCase());
+    if (user && user.emailVerified !== true) {
+      await emailVerificationService.issue(user.id, user.email, user.name);
+    }
   }
 
   /**
@@ -155,6 +200,15 @@ export class AuthService {
       throw new AuthenticationError('Esta conta de usuário está desativada.', 403);
     }
 
+    if (user.emailVerified === false) {
+      throw new AuthenticationError(
+        'Confirme seu e-mail para acessar a conta.',
+        403,
+        undefined,
+        'EMAIL_NOT_VERIFIED',
+      );
+    }
+
     // Verificação de senha em tempo constante
     const isPasswordValid = await this.hasher.compare(password, user.passwordHash);
     if (!isPasswordValid) {
@@ -175,6 +229,7 @@ export class AuthService {
 
     // Registrar log de auditoria
     this.auditRepo.log({
+      userId: user.id,
       action: 'LOGIN',
       targetId: user.id,
       targetType: 'AUTH',
@@ -202,6 +257,7 @@ export class AuthService {
     this.tokenizer.revokeToken(token);
 
     this.auditRepo.log({
+      userId,
       action: 'LOGOUT',
       targetId: userId,
       targetType: 'AUTH',

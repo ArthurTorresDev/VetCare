@@ -13,6 +13,9 @@ import veterinarioRoutes from './veterinario.routes.js';
 import atendenteRoutes from './atendente.routes.js';
 import atendimentoRoutes from './atendimento.routes.js';
 import notificationRoutes from './notification.routes.js';
+import clinicRoutes from './clinic.routes.js';
+import publicClinicRoutes from './public-clinic.routes.js';
+import webhookRoutes from './webhook.routes.js';
 
 const apiRouter = Router();
 
@@ -22,6 +25,9 @@ apiRouter.use(docsRoutes);
 // Rotas de Autenticação e Usuários
 apiRouter.use(authRoutes);
 apiRouter.use(userRoutes);
+apiRouter.use(clinicRoutes);
+apiRouter.use(publicClinicRoutes);
+apiRouter.use(webhookRoutes);
 
 // Rotas Públicas de Saúde e Feriados (antes dos middlewares globais de autenticação)
 apiRouter.use(healthRoutes);

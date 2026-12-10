@@ -1,10 +1,10 @@
-﻿'use client';
+'use client';
 
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/index';
-import { registerUser } from '../../services/auth.service';
+import { registerUser, resendEmailVerification, verifyEmail } from '../../services/auth.service';
 import { VetCareLogo } from '../../components/ui/VetCareLogo';
 import { formatPhoneBR, isValidPhoneBR } from '../../utils/masks';
 
@@ -14,6 +14,8 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isRegisterMode, setIsRegisterMode] = useState(false);
+  const [verificationMode, setVerificationMode] = useState(false);
+  const [verificationCode, setVerificationCode] = useState('');
   const [notice, setNotice] = useState('');
   const [isError, setIsError] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -30,7 +32,7 @@ export default function LoginPage() {
     setNotice('');
     setIsError(false);
 
-    if (isRegisterMode) {
+    if (isRegisterMode && !verificationMode) {
       if (password !== confirmPassword) {
         setIsError(true);
         setNotice('As senhas não coincidem. Verifique e tente novamente.');
@@ -46,6 +48,12 @@ export default function LoginPage() {
     setIsSubmitting(true);
 
     try {
+      if (verificationMode) {
+        const result = await verifyEmail(email, verificationCode);
+        setUser(result.user);
+        router.replace('/');
+        return;
+      }
       if (isRegisterMode) {
         const result = await registerUser({
           name,
@@ -55,6 +63,11 @@ export default function LoginPage() {
           phone,
           role: 'CLIENT',
         });
+        if (!('user' in result)) {
+          setVerificationMode(true);
+          setNotice(`Enviamos um código de confirmação para ${result.email}.`);
+          return;
+        }
         setUser(result.user);
         router.replace('/');
         return;
@@ -67,8 +80,28 @@ export default function LoginPage() {
         router.replace('/');
       }, 700);
     } catch (err: any) {
+      if (err?.code === 'EMAIL_NOT_VERIFIED') {
+        setVerificationMode(true);
+        setIsError(false);
+        setNotice('Seu e-mail ainda não foi confirmado. Informe o código recebido ou solicite um novo código.');
+      } else {
+        setIsError(true);
+        setNotice(err.message || 'Falha ao processar solicitação.');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setIsSubmitting(true);
+    setIsError(false);
+    try {
+      await resendEmailVerification(email);
+      setNotice('Se a conta precisar de confirmação, um novo código será enviado.');
+    } catch (err: any) {
       setIsError(true);
-      setNotice(err.message || 'Falha ao processar solicitação.');
+      setNotice(err.message || 'Não foi possível solicitar outro código.');
     } finally {
       setIsSubmitting(false);
     }
@@ -111,17 +144,19 @@ export default function LoginPage() {
           <div className="my-auto py-6">
             <header className="mb-6">
               <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 lg:text-3xl">
-                {isRegisterMode ? 'Criar Nova Conta' : 'Acesso ao Sistema'}
+                {verificationMode ? 'Confirme seu e-mail' : isRegisterMode ? 'Criar Nova Conta' : 'Acesso ao Sistema'}
               </h1>
               <p className="mt-1.5 text-sm font-normal text-slate-500">
-                {isRegisterMode
+                {verificationMode
+                  ? 'Digite o código de seis dígitos enviado para concluir seu cadastro.'
+                  : isRegisterMode
                   ? 'Cadastre-se na equipe clínica VetCare'
                   : 'Acesse o prontuário eletrônico e a rotina clínica'}
               </p>
             </header>
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              {isRegisterMode && (
+              {isRegisterMode && !verificationMode && (
                 <>
                   <div>
                     <label
@@ -204,6 +239,7 @@ export default function LoginPage() {
                     autoComplete="username"
                     required
                     value={email}
+                    readOnly={verificationMode}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="exemplo@vetcare.com.br"
                     className="w-full rounded-xl border border-slate-200/80 bg-slate-50/80 py-3 pl-10 pr-4 text-sm text-slate-800 shadow-sm transition-all placeholder:text-slate-400 hover:bg-slate-50 focus:border-[#0a5f7a] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#0a5f7a]/15"
@@ -211,7 +247,7 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              <div>
+              {!verificationMode && <div>
                 <div className="mb-1.5 ml-1 flex items-center justify-between">
                   <label
                     htmlFor="login-password"
@@ -257,9 +293,9 @@ export default function LoginPage() {
                     </span>
                   </button>
                 </div>
-              </div>
+              </div>}
 
-              {isRegisterMode && (
+              {isRegisterMode && !verificationMode && (
                 <div>
                   <label
                     htmlFor="register-confirm-password"
@@ -309,17 +345,45 @@ export default function LoginPage() {
                 </div>
               )}
 
+              {verificationMode && (
+                <div>
+                  <label htmlFor="verification-code" className="mb-1.5 ml-1 block text-xs font-semibold text-slate-600">
+                    Código de confirmação enviado ao e-mail
+                  </label>
+                  <input
+                    id="verification-code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    pattern="[0-9]{6}"
+                    required
+                    value={verificationCode}
+                    onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center text-xl font-bold tracking-[0.5em]"
+                    placeholder="000000"
+                  />
+                  <button type="button" onClick={() => void handleResendVerification()} disabled={isSubmitting}
+                    className="mt-2 text-xs font-semibold text-[#0a5f7a] hover:underline disabled:opacity-50">
+                    Enviar outro código
+                  </button>
+                </div>
+              )}
+
               <div className="flex items-center justify-between px-1 pt-1">
                 <button
                   type="button"
                   onClick={() => {
-                    setIsRegisterMode(!isRegisterMode);
+                    if (verificationMode) {
+                      setVerificationMode(false);
+                      setVerificationCode('');
+                    }
+                    setIsRegisterMode(verificationMode ? false : !isRegisterMode);
                     setNotice('');
                     setConfirmPassword('');
                   }}
                   className="text-xs font-semibold text-[#0a5f7a] hover:underline"
                 >
-                  {isRegisterMode ? 'Já possui conta? Fazer login' : 'Não tem conta? Cadastre-se'}
+                  {verificationMode ? 'Voltar para entrar' : isRegisterMode ? 'Já possui conta? Fazer login' : 'Não tem conta? Cadastre-se'}
                 </button>
               </div>
               {notice && (
@@ -344,7 +408,9 @@ export default function LoginPage() {
                   <span>
                     {isSubmitting
                       ? 'Processando...'
-                      : isRegisterMode
+                      : verificationMode
+                        ? 'Confirmar e-mail'
+                        : isRegisterMode
                         ? 'Cadastrar Conta'
                         : 'Entrar no Sistema'}
                   </span>

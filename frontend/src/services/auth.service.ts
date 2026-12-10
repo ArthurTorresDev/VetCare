@@ -1,4 +1,4 @@
-import { AuthResponse, LoginDTO, PublicUser, RegisterUserDTO } from '@vetcare/shared';
+import { AuthResponse, LoginDTO, PublicUser, RegisterUserDTO, RegistrationResponse } from '@vetcare/shared';
 import { API_URL } from '../config/constants';
 
 const TOKEN_KEY = 'vetcare_auth_token';
@@ -96,14 +96,16 @@ export async function loginUser(dto: LoginDTO): Promise<AuthResponse> {
 
   const data = await res.json();
   if (!res.ok) {
-    throw new Error(data.error || 'Credenciais inválidas.');
+    const error: Error & { code?: string } = new Error(data.error || 'Credenciais inválidas.');
+    if (data.code) error.code = data.code;
+    throw error;
   }
 
   setStoredAuth(data.token, data.user);
   return data;
 }
 
-export async function registerUser(dto: RegisterUserDTO): Promise<AuthResponse> {
+export async function registerUser(dto: RegisterUserDTO): Promise<RegistrationResponse> {
   const res = await apiFetch(`${API_URL}/auth/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -116,8 +118,28 @@ export async function registerUser(dto: RegisterUserDTO): Promise<AuthResponse> 
     throw new Error(errorMsg);
   }
 
+  if (!data.verificationRequired) setStoredAuth(data.token, data.user);
+  return data;
+}
+
+export async function verifyEmail(email: string, code: string): Promise<AuthResponse> {
+  const res = await apiFetch(`${API_URL}/auth/verify-email`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, code }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Código inválido ou expirado.');
   setStoredAuth(data.token, data.user);
   return data;
+}
+
+export async function resendEmailVerification(email: string): Promise<void> {
+  const res = await apiFetch(`${API_URL}/auth/verify-email/resend`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Não foi possível solicitar outro código.');
 }
 
 export async function logoutUser(): Promise<void> {

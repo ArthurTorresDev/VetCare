@@ -79,7 +79,9 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
               <div className="space-y-1.5 text-xs text-slate-600 border-t border-slate-100 pt-3">
                 <div className="flex justify-between">
                   <span className="text-slate-400">Duração Padrão:</span>
-                  <span className="font-semibold text-slate-700">{s.durationMinutes} minutos</span>
+                  <span className="font-semibold text-slate-700">
+                    {s.durationMinutes > 0 ? `${s.durationMinutes} minutos` : 'Sem duração fixa'}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Valor Estimado:</span>
@@ -94,10 +96,16 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                   </div>
                 )}
                 {s.requiredResource && (
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Recurso / Sala:</span>
-                    <span className="font-medium text-slate-700">{s.requiredResource}</span>
-                  </div>
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Recurso / Sala:</span>
+                      <span className="font-medium text-slate-700">{s.requiredResource}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Buffer de Higienização:</span>
+                      <span className="font-medium text-slate-700">{s.resourceBufferMinutes ?? 15} min</span>
+                    </div>
+                  </>
                 )}
               </div>
 

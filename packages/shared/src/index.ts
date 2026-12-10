@@ -6,6 +6,7 @@
 
 // Modelos, Entidades e DTOs
 export * from './models/types';
+export * from './models/tenancy';
 
 // Regras de Negócio e Validações
 export * from './models/validation';

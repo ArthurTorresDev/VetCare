@@ -11,6 +11,7 @@ export function errorHandler(
   if (err instanceof AuthenticationError) {
     return res.status(err.statusCode).json({
       error: err.message,
+      code: err.code || undefined,
       details: err.details || undefined,
     });
   }

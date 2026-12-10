@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { AuditRepository } from '../repositories/audit.repository.js';
+import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 
 export class AuditController {
   private auditRepo: AuditRepository;
@@ -8,9 +9,10 @@ export class AuditController {
     this.auditRepo = auditRepo;
   }
 
-  list = async (_req: Request, res: Response, next: NextFunction) => {
+  list = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const logs = await this.auditRepo.findAll();
+      const user = (req as AuthenticatedRequest).user;
+      const logs = await this.auditRepo.findAll({ user });
       res.json(logs);
     } catch (err) {
       next(err);

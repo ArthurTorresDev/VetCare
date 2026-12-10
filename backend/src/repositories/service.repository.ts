@@ -10,13 +10,14 @@ function mapDbRowToService(row: any): ClinicService {
     userId: row.user_id ? String(row.user_id) : undefined,
     name: row.name || '',
     category: (row.category || 'CONSULTA') as ServiceCategory,
-    durationMinutes: Number(row.duration_minutes) || 30,
+    durationMinutes: row.duration_minutes !== undefined && row.duration_minutes !== null ? Number(row.duration_minutes) : 0,
     price: Number(row.price) || 0,
     description: row.description || undefined,
     colorHex: row.color_hex || '#0284c7',
     isActive: row.is_active !== false,
     requiredProfessional: row.required_professional || undefined,
     requiredResource: row.required_resource || undefined,
+    resourceBufferMinutes: Number(row.resource_buffer_minutes ?? 15),
     instructions: row.instructions || undefined,
   };
 }
@@ -37,8 +38,8 @@ export class ServiceRepository {
       await db.query(
         `INSERT INTO clinic_services (
            id, user_id, name, category, duration_minutes, price, description,
-           color_hex, is_active, required_professional, required_resource, instructions
-         ) VALUES ($1, NULL, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+           color_hex, is_active, required_professional, required_resource, instructions, resource_buffer_minutes
+         ) VALUES ($1, NULL, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
          ON CONFLICT (id) DO NOTHING`,
         [
           srv.id,
@@ -52,6 +53,7 @@ export class ServiceRepository {
           srv.requiredProfessional || null,
           srv.requiredResource || null,
           srv.instructions || null,
+          srv.resourceBufferMinutes ?? 15,
         ],
       );
     }
@@ -63,7 +65,7 @@ export class ServiceRepository {
       await this.ensureDefaultServicesSeeded();
       let sql = `
         SELECT id, user_id, name, category, duration_minutes, price, description,
-               color_hex, is_active, required_professional, required_resource, instructions
+               color_hex, is_active, required_professional, required_resource, instructions, resource_buffer_minutes
         FROM clinic_services
         WHERE 1=1
       `;
@@ -102,7 +104,7 @@ export class ServiceRepository {
       await this.ensureDefaultServicesSeeded();
       let sql = `
         SELECT id, user_id, name, category, duration_minutes, price, description,
-               color_hex, is_active, required_professional, required_resource, instructions
+               color_hex, is_active, required_professional, required_resource, instructions, resource_buffer_minutes
         FROM clinic_services
         WHERE id = $1
       `;
@@ -125,6 +127,10 @@ export class ServiceRepository {
   }
 
   async create(serviceData: Omit<ClinicService, 'id'>, userId?: string): Promise<ClinicService> {
+    const resourceBufferMinutes = serviceData.resourceBufferMinutes ?? 15;
+    if (!Number.isInteger(resourceBufferMinutes) || resourceBufferMinutes < 0 || resourceBufferMinutes > 240) {
+      throw Object.assign(new Error('O buffer do recurso deve ser um inteiro entre 0 e 240 minutos.'), { statusCode: 400 });
+    }
     const newService: ClinicService = {
       id: `s_${crypto.randomUUID().slice(0, 8)}`,
       userId,
@@ -138,16 +144,17 @@ export class ServiceRepository {
       requiredProfessional: serviceData.requiredProfessional?.trim(),
       requiredResource: serviceData.requiredResource?.trim(),
       instructions: serviceData.instructions?.trim(),
+      resourceBufferMinutes,
     };
 
     if (db.isAvailable()) {
       const res = await db.query<any>(
         `INSERT INTO clinic_services (
            id, user_id, name, category, duration_minutes, price, description,
-           color_hex, is_active, required_professional, required_resource, instructions
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+           color_hex, is_active, required_professional, required_resource, instructions, resource_buffer_minutes
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
          RETURNING id, user_id, name, category, duration_minutes, price, description,
-                   color_hex, is_active, required_professional, required_resource, instructions`,
+                   color_hex, is_active, required_professional, required_resource, instructions, resource_buffer_minutes`,
         [
           newService.id,
           userId || null,
@@ -161,6 +168,7 @@ export class ServiceRepository {
           newService.requiredProfessional || null,
           newService.requiredResource || null,
           newService.instructions || null,
+          newService.resourceBufferMinutes,
         ],
       );
       const saved = mapDbRowToService(res.rows[0]);
@@ -177,6 +185,10 @@ export class ServiceRepository {
     updates: Partial<ClinicService>,
     userId?: string,
   ): Promise<ClinicService | undefined> {
+    if (updates.resourceBufferMinutes !== undefined &&
+      (!Number.isInteger(updates.resourceBufferMinutes) || updates.resourceBufferMinutes < 0 || updates.resourceBufferMinutes > 240)) {
+      throw Object.assign(new Error('O buffer do recurso deve ser um inteiro entre 0 e 240 minutos.'), { statusCode: 400 });
+    }
     if (db.isAvailable()) {
       let sql = `
         UPDATE clinic_services
@@ -189,7 +201,8 @@ export class ServiceRepository {
             is_active = COALESCE($8, is_active),
             required_professional = COALESCE($9, required_professional),
             required_resource = COALESCE($10, required_resource),
-            instructions = COALESCE($11, instructions)
+            instructions = COALESCE($11, instructions),
+            resource_buffer_minutes = COALESCE($12, resource_buffer_minutes)
         WHERE id = $1
       `;
       const params: any[] = [
@@ -204,13 +217,14 @@ export class ServiceRepository {
         updates.requiredProfessional ?? null,
         updates.requiredResource ?? null,
         updates.instructions ?? null,
+        updates.resourceBufferMinutes ?? null,
       ];
       if (userId) {
         params.push(userId);
         sql += ` AND (user_id = $${params.length} OR user_id IS NULL)`;
       }
       sql += ` RETURNING id, user_id, name, category, duration_minutes, price, description,
-                         color_hex, is_active, required_professional, required_resource, instructions`;
+                         color_hex, is_active, required_professional, required_resource, instructions, resource_buffer_minutes`;
       const res = await db.query<any>(sql, params);
       if (!res.rows[0]) return undefined;
       const updated = mapDbRowToService(res.rows[0]);

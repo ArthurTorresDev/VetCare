@@ -6,6 +6,15 @@ import {
 } from '@vetcare/shared';
 import { InMemoryStore } from '../models/in-memory.store.js';
 import { db } from '../database/db.js';
+import { createIdempotencyKey, enqueueOutboxEvent } from '../services/outbox.service.js';
+
+export interface AppointmentNotificationInput {
+  type: 'CONFIRMACAO' | 'LEMBRETE' | 'ALTERACAO' | 'CANCELAMENTO';
+  recipientEmail: string;
+  recipientName: string;
+  subject: string;
+  body: string;
+}
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -44,6 +53,7 @@ function mapDbRowToAppointment(row: any): Appointment {
     endTime: new Date(row.end_time).toISOString(),
     status: (row.status || 'AGENDADO') as AppointmentStatus,
     notes: row.notes || undefined,
+    triageAnswers: row.triage_answers || undefined,
     googleSyncStatus: (row.google_sync_status || 'SYNCED') as Appointment['googleSyncStatus'],
     createdByUser: row.created_by_user || undefined,
     createdAt: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
@@ -247,7 +257,7 @@ export class AppointmentRepository {
     if (db.isAvailable()) {
       let sql = `
         SELECT id, user_id, client_id, pet_id, service_id, veterinarian_name,
-               start_time, end_time, status, notes, google_sync_status,
+               start_time, end_time, status, notes, triage_answers, google_sync_status,
                created_by_user, created_at, updated_at
         FROM appointments
       `;
@@ -280,7 +290,7 @@ export class AppointmentRepository {
     if (db.isAvailable()) {
       let sql = `
         SELECT id, user_id, client_id, pet_id, service_id, veterinarian_name,
-               start_time, end_time, status, notes, google_sync_status,
+               start_time, end_time, status, notes, triage_answers, google_sync_status,
                created_by_user, created_at, updated_at
         FROM appointments
         WHERE id = $1
@@ -304,7 +314,7 @@ export class AppointmentRepository {
     if (db.isAvailable()) {
       let sql = `
         SELECT a.id, a.user_id, a.client_id, a.pet_id, a.service_id, a.veterinarian_name,
-               a.start_time, a.end_time, a.status, a.notes, a.google_sync_status,
+               a.start_time, a.end_time, a.status, a.notes, a.triage_answers, a.google_sync_status,
                a.created_by_user, a.created_at, a.updated_at,
                c.nome AS client_name, c.telefone AS client_phone, c.email AS client_email,
                p.nome AS pet_name, p.especie AS pet_species, p.raca AS pet_breed,
@@ -334,7 +344,7 @@ export class AppointmentRepository {
     if (db.isAvailable()) {
       let sql = `
         SELECT a.id, a.user_id, a.client_id, a.pet_id, a.service_id, a.veterinarian_name,
-               a.start_time, a.end_time, a.status, a.notes, a.google_sync_status,
+               a.start_time, a.end_time, a.status, a.notes, a.triage_answers, a.google_sync_status,
                a.created_by_user, a.created_at, a.updated_at,
                c.nome AS client_name, c.telefone AS client_phone, c.email AS client_email,
                p.nome AS pet_name, p.especie AS pet_species, p.raca AS pet_breed,
@@ -364,96 +374,273 @@ export class AppointmentRepository {
     userId?: string,
     serviceNameHint?: string,
   ): Promise<AppointmentDetailedView> {
-    const validUserId = isUuid(userId) ? userId : isUuid(appointment.userId) ? appointment.userId : undefined;
-    const enriched: Appointment = {
-      ...appointment,
-      userId: validUserId,
-      createdByUser: appointment.createdByUser || 'Recepção (VetCare)',
-    };
+    const detailed = await this.findDetailedById(appointment.id, userId);
+    const serviceName = serviceNameHint || detailed?.serviceName || 'Consulta Veterinária';
+    const saved = await this.createBatch([{ appointment, serviceName }], userId);
+    if (!saved[0]) throw new Error('Falha ao salvar o agendamento.');
+    return saved[0];
+  }
 
-    if (db.isAvailable()) {
-      await db.query(
-        `INSERT INTO appointments (
-           id, user_id, client_id, pet_id, service_id, veterinarian_name,
-           start_time, end_time, status, notes, google_sync_status,
-           created_by_user, created_at, updated_at
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
-        [
-          enriched.id,
-          validUserId || null,
-          enriched.clientId,
-          enriched.petId,
-          enriched.serviceId,
-          enriched.veterinarianName,
-          enriched.startTime,
-          enriched.endTime,
-          enriched.status,
-          enriched.notes || null,
-          enriched.googleSyncStatus || 'SYNCED',
-          enriched.createdByUser || null,
-          enriched.createdAt,
-          enriched.updatedAt,
-        ],
+  async createBatch(
+    items: {
+      appointment: Appointment;
+      serviceName: string;
+      resourceName?: string;
+      bufferMinutes?: number;
+      notification?: AppointmentNotificationInput;
+    }[],
+    userId?: string,
+  ): Promise<AppointmentDetailedView[]> {
+    if (items.length === 0) return [];
+    const prepared = items.map(({ appointment, ...meta }) => ({
+      ...meta,
+      appointment: {
+        ...appointment,
+        userId: isUuid(userId) ? userId : undefined,
+        createdByUser: appointment.createdByUser || 'Recepção (VetCare)',
+      },
+    }));
+
+    if (!db.isAvailable()) {
+      const existing = this.store.appointments.filter(
+        (appointment) =>
+          appointment.status !== 'CANCELADO' &&
+          (!userId || !appointment.userId || appointment.userId === userId || appointment.createdByUser === userId),
       );
-
-      this.store.appointments.push(enriched);
-
-      const detailed = await this.findDetailedById(enriched.id, validUserId);
-      const resolvedServiceName =
-        serviceNameHint || detailed?.serviceName || 'Consulta Veterinária';
-
-      await this.syncAtendimentoOnCreate(enriched, resolvedServiceName, validUserId);
-
-      return detailed || this.toDetailedView(enriched, validUserId);
+      for (const item of prepared) {
+        const collision = existing.find((appointment) =>
+          (() => {
+            const overlap = new Date(item.appointment.startTime) < new Date(appointment.endTime) &&
+              new Date(item.appointment.endTime) > new Date(appointment.startTime);
+            const sameProfessional = appointment.veterinarianName.toLowerCase() === item.appointment.veterinarianName.toLowerCase();
+            const bookedService = this.store.services.find((service) => service.id === appointment.serviceId);
+            const sameResource = Boolean(item.resourceName && bookedService?.requiredResource &&
+              item.resourceName.toLowerCase() === bookedService.requiredResource.toLowerCase());
+            const resourceOverlap = sameResource &&
+              new Date(item.appointment.startTime) < new Date(new Date(appointment.endTime).getTime() + (bookedService?.resourceBufferMinutes ?? 15) * 60_000) &&
+              new Date(item.appointment.endTime).getTime() + (item.bufferMinutes ?? 15) * 60_000 > new Date(appointment.startTime).getTime();
+            return overlap && sameProfessional || resourceOverlap;
+          })());
+        if (collision) {
+          throw Object.assign(new Error('O profissional já possui um atendimento neste horário.'), {
+            statusCode: 409, code: 'SCHEDULE_CONFLICT', conflict: collision,
+          });
+        }
+        existing.push(item.appointment);
+      }
+      this.store.appointments.push(...prepared.map((item) => item.appointment));
+      return prepared.map((item) => this.toDetailedView(item.appointment, userId));
     }
 
-    const memEnriched: Appointment = {
-      ...appointment,
-      userId: userId || appointment.userId,
-      createdByUser: userId || appointment.createdByUser,
-    };
-    this.store.appointments.push(memEnriched);
-    return this.toDetailedView(memEnriched, userId);
+    await db.transaction(async (transaction) => {
+      const lockKeys = new Set<string>();
+      for (const { appointment, resourceName } of prepared) {
+        lockKeys.add(`professional:${appointment.veterinarianName.toLocaleLowerCase()}`);
+        if (resourceName) lockKeys.add(`resource:${resourceName.toLocaleLowerCase()}`);
+      }
+      for (const key of [...lockKeys].sort()) {
+        await transaction.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [key]);
+      }
+
+      for (const item of prepared) {
+        const appointment = item.appointment;
+        const conflict = await transaction.query<{ id: string }>(
+          `SELECT a.id
+           FROM appointments a
+           LEFT JOIN clinic_services s ON s.id = a.service_id
+           WHERE UPPER(a.status) <> 'CANCELADO'
+             AND ((LOWER(a.veterinarian_name) = LOWER($1)
+                   AND $2::timestamptz < a.end_time AND $3::timestamptz > a.start_time)
+               OR ($4::text IS NOT NULL
+                   AND LOWER(s.required_resource) = LOWER($4)
+                   AND $2::timestamptz < a.end_time + make_interval(mins => COALESCE(s.resource_buffer_minutes, 15))
+                   AND $3::timestamptz + make_interval(mins => $5) > a.start_time))
+           LIMIT 1`,
+          [appointment.veterinarianName, appointment.startTime, appointment.endTime,
+            item.resourceName || null, item.bufferMinutes ?? 15],
+        );
+        if (conflict.rows[0]) {
+          throw Object.assign(new Error('O profissional ou recurso necessário já está ocupado neste horário.'), {
+            statusCode: 409, code: 'SCHEDULE_CONFLICT', conflict: conflict.rows[0],
+          });
+        }
+        await transaction.query(
+          `INSERT INTO appointments (
+             id, user_id, client_id, pet_id, service_id, veterinarian_name,
+             start_time, end_time, status, notes, triage_answers, google_sync_status,
+             created_by_user, created_at, updated_at
+           ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13, $14, $15)`,
+          [appointment.id, appointment.userId || null, appointment.clientId, appointment.petId,
+            appointment.serviceId, appointment.veterinarianName, appointment.startTime, appointment.endTime,
+            appointment.status, appointment.notes || null,
+            appointment.triageAnswers ? JSON.stringify(appointment.triageAnswers) : null,
+            appointment.googleSyncStatus, appointment.createdByUser || null,
+            appointment.createdAt, appointment.updatedAt],
+        );
+        await enqueueOutboxEvent(transaction, {
+          eventType: 'appointment.created',
+          aggregateType: 'APPOINTMENT',
+          aggregateId: appointment.id,
+          userId: appointment.userId,
+          idempotencyKey: createIdempotencyKey('appointment', appointment.id, 'created'),
+          payload: {
+            appointmentId: appointment.id,
+            clientId: appointment.clientId,
+            petId: appointment.petId,
+            serviceId: appointment.serviceId,
+            veterinarianName: appointment.veterinarianName,
+            startTime: appointment.startTime,
+            endTime: appointment.endTime,
+            status: appointment.status,
+          },
+        });
+        if (item.notification) {
+          await enqueueOutboxEvent(transaction, {
+            eventType: 'notification.email.requested',
+            aggregateType: 'APPOINTMENT',
+            aggregateId: appointment.id,
+            userId: appointment.userId,
+            idempotencyKey: createIdempotencyKey('appointment', appointment.id, 'email', item.notification.type),
+            payload: { appointmentId: appointment.id, ...item.notification },
+          });
+        }
+      }
+    });
+
+    const detailed: AppointmentDetailedView[] = [];
+    for (const item of prepared) {
+      this.store.appointments.push(item.appointment);
+      const saved = await this.findDetailedById(item.appointment.id, userId);
+      const view = saved || this.toDetailedView(item.appointment, userId);
+      detailed.push(view);
+      await this.syncAtendimentoOnCreate(item.appointment, item.serviceName, userId);
+    }
+    return detailed;
   }
 
   async update(
     id: string,
     updates: Partial<Appointment>,
     userId?: string,
+    options?: {
+      resourceName?: string;
+      bufferMinutes?: number;
+      notification?: AppointmentNotificationInput;
+    },
   ): Promise<AppointmentDetailedView | undefined> {
+    const mutationId = crypto.randomUUID();
     if (db.isAvailable()) {
-      let sql = `
-        UPDATE appointments
-        SET client_id = COALESCE($2, client_id),
-            pet_id = COALESCE($3, pet_id),
-            service_id = COALESCE($4, service_id),
-            veterinarian_name = COALESCE($5, veterinarian_name),
-            start_time = COALESCE($6, start_time),
-            end_time = COALESCE($7, end_time),
-            status = COALESCE($8, status),
-            notes = COALESCE($9, notes),
-            updated_at = NOW()
-        WHERE id = $1
-      `;
-      const params: any[] = [
-        id,
-        updates.clientId ?? null,
-        updates.petId ?? null,
-        updates.serviceId ?? null,
-        updates.veterinarianName ?? null,
-        updates.startTime ?? null,
-        updates.endTime ?? null,
-        updates.status ?? null,
-        updates.notes !== undefined ? updates.notes : null,
-      ];
-      if (isUuid(userId)) {
-        params.push(userId);
-        sql += ` AND (user_id = $${params.length} OR user_id IS NULL)`;
-      }
-      sql += ` RETURNING id`;
+      const savedId = await db.transaction(async (transaction) => {
+        let ownerFilter = '';
+        const ownerParams: unknown[] = [id];
+        if (isUuid(userId)) {
+          ownerParams.push(userId);
+          ownerFilter = ' AND (user_id = $2 OR user_id IS NULL)';
+        }
+        const beforeResult = await transaction.query<{
+          id: string; status: string; veterinarianName: string; serviceId: string; startTime: string; endTime: string;
+        }>(
+          `SELECT id, status, veterinarian_name AS "veterinarianName", service_id AS "serviceId",
+                  start_time AS "startTime", end_time AS "endTime"
+           FROM appointments WHERE id = $1${ownerFilter} FOR UPDATE`, ownerParams,
+        );
+        const before = beforeResult.rows[0];
+        if (!before) return undefined;
 
-      const res = await db.query<{ id: string }>(sql, params);
-      if (!res.rows[0]) return undefined;
+        const nextProfessional = updates.veterinarianName || before.veterinarianName;
+        const changedService = updates.serviceId && updates.serviceId !== before.serviceId;
+        const nextService = (await transaction.query<{ requiredResource?: string; bufferMinutes: number }>(
+          `SELECT required_resource AS "requiredResource", resource_buffer_minutes AS "bufferMinutes"
+           FROM clinic_services WHERE id = $1`, [updates.serviceId || before.serviceId],
+        )).rows[0];
+        const resourceName = options?.resourceName ?? nextService?.requiredResource;
+        const bufferMinutes = options?.bufferMinutes ?? nextService?.bufferMinutes ?? 15;
+        const schedulingChange = Boolean(updates.startTime || updates.endTime || updates.serviceId || updates.veterinarianName);
+        if (schedulingChange) {
+          const oldService = changedService
+            ? (await transaction.query<{ requiredResource?: string }>(
+                'SELECT required_resource AS "requiredResource" FROM clinic_services WHERE id = $1', [before.serviceId],
+              )).rows[0]
+            : nextService;
+          const lockKeys = new Set([
+            `professional:${before.veterinarianName.toLowerCase()}`,
+            `professional:${nextProfessional.toLowerCase()}`,
+          ]);
+          if (oldService?.requiredResource) lockKeys.add(`resource:${oldService.requiredResource.toLowerCase()}`);
+          if (resourceName) lockKeys.add(`resource:${resourceName.toLowerCase()}`);
+          for (const key of [...lockKeys].sort()) {
+            await transaction.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [key]);
+          }
+
+          const nextStart = updates.startTime || before.startTime;
+          const nextEnd = updates.endTime || before.endTime;
+          const conflict = await transaction.query<{ id: string }>(
+            `SELECT a.id FROM appointments a
+             LEFT JOIN clinic_services s ON s.id = a.service_id
+             WHERE a.id <> $1 AND UPPER(a.status) <> 'CANCELADO'
+               AND ((LOWER(a.veterinarian_name) = LOWER($2)
+                     AND $3::timestamptz < a.end_time AND $4::timestamptz > a.start_time)
+                 OR ($5::text IS NOT NULL
+                     AND LOWER(s.required_resource) = LOWER($5)
+                     AND $3::timestamptz < a.end_time + make_interval(mins => COALESCE(s.resource_buffer_minutes, 15))
+                     AND $4::timestamptz + make_interval(mins => $6) > a.start_time))
+             LIMIT 1`,
+            [id, nextProfessional, nextStart, nextEnd, resourceName || null, bufferMinutes],
+          );
+          if (conflict.rows[0]) {
+            throw Object.assign(new Error('O profissional ou recurso necessário já está ocupado neste horário.'), {
+              statusCode: 409, code: 'SCHEDULE_CONFLICT', conflict: conflict.rows[0],
+            });
+          }
+        }
+
+        let sql = `UPDATE appointments SET
+          client_id = COALESCE($2, client_id), pet_id = COALESCE($3, pet_id),
+          service_id = COALESCE($4, service_id), veterinarian_name = COALESCE($5, veterinarian_name),
+          start_time = COALESCE($6, start_time), end_time = COALESCE($7, end_time),
+          status = COALESCE($8, status), notes = COALESCE($9, notes),
+          triage_answers = COALESCE($10::jsonb, triage_answers), updated_at = NOW()
+          WHERE id = $1`;
+        const params: unknown[] = [id, updates.clientId ?? null, updates.petId ?? null,
+          updates.serviceId ?? null, updates.veterinarianName ?? null, updates.startTime ?? null,
+          updates.endTime ?? null, updates.status ?? null, updates.notes !== undefined ? updates.notes : null,
+          updates.triageAnswers !== undefined ? JSON.stringify(updates.triageAnswers) : null];
+        if (isUuid(userId)) {
+          params.push(userId);
+          sql += ` AND (user_id = $${params.length} OR user_id IS NULL)`;
+        }
+        const updated = await transaction.query<{ id: string; updatedAt: string }>(`${sql} RETURNING id, updated_at AS "updatedAt"`, params);
+        if (!updated.rows[0]) return undefined;
+
+        const eventType = updates.status && updates.status !== before.status
+          ? 'appointment.status_changed'
+          : 'appointment.updated';
+        const updatedAt = new Date(updated.rows[0].updatedAt).toISOString();
+        await enqueueOutboxEvent(transaction, {
+          eventType,
+          aggregateType: 'APPOINTMENT',
+          aggregateId: id,
+          userId,
+          idempotencyKey: createIdempotencyKey('appointment', id, eventType, mutationId, updatedAt),
+          payload: {
+            appointmentId: id,
+            status: updates.status || before.status,
+            startTime: updates.startTime || before.startTime,
+            endTime: updates.endTime || before.endTime,
+            veterinarianName: nextProfessional,
+            serviceId: updates.serviceId || before.serviceId,
+          },
+        });
+        if (options?.notification) {
+          await enqueueOutboxEvent(transaction, {
+            eventType: 'notification.email.requested', aggregateType: 'APPOINTMENT', aggregateId: id,
+            userId, idempotencyKey: createIdempotencyKey('appointment', id, 'email', options.notification.type, mutationId),
+            payload: { appointmentId: id, ...options.notification },
+          });
+        }
+        return id;
+      });
+      if (!savedId) return undefined;
 
       const detailed = await this.findDetailedById(id, userId);
       await this.syncAtendimentoOnUpdate(
@@ -492,24 +679,41 @@ export class AppointmentRepository {
     id: string,
     status: AppointmentStatus,
     userId?: string,
+    notification?: AppointmentNotificationInput,
   ): Promise<AppointmentDetailedView | undefined> {
-    return this.update(id, { status }, userId);
+    return this.update(id, { status }, userId, { notification });
   }
 
   async delete(id: string, userId?: string): Promise<boolean> {
     if (db.isAvailable()) {
-      let sql = `DELETE FROM appointments WHERE id = $1`;
-      const params: any[] = [id];
-      if (isUuid(userId)) {
-        params.push(userId);
-        sql += ` AND (user_id = $2 OR user_id IS NULL)`;
-      }
-      const res = await db.query(sql, params);
-      if ((res.rowCount ?? 0) > 0) {
-        await db.query(
-          `DELETE FROM atendimento WHERE id::text = $1 OR appointment_id = $1`,
-          [id],
+      const deleted = await db.transaction(async (transaction) => {
+        let ownerFilter = '';
+        const params: unknown[] = [id];
+        if (isUuid(userId)) {
+          params.push(userId);
+          ownerFilter = ' AND (user_id = $2 OR user_id IS NULL)';
+        }
+        const selected = await transaction.query<{
+          userId?: string; clientId: string; petId: string; serviceId: string; startTime: string; status: string;
+        }>(
+          `SELECT user_id AS "userId", client_id AS "clientId", pet_id AS "petId", service_id AS "serviceId",
+                  start_time AS "startTime", status
+           FROM appointments WHERE id = $1${ownerFilter} FOR UPDATE`, params,
         );
+        const appointment = selected.rows[0];
+        if (!appointment) return false;
+        await enqueueOutboxEvent(transaction, {
+          eventType: 'appointment.deleted', aggregateType: 'APPOINTMENT', aggregateId: id,
+          userId: appointment.userId,
+          idempotencyKey: createIdempotencyKey('appointment', id, 'deleted', new Date().toISOString()),
+          payload: { appointmentId: id, status: appointment.status, clientId: appointment.clientId,
+            petId: appointment.petId, serviceId: appointment.serviceId, startTime: appointment.startTime },
+        });
+        await transaction.query('DELETE FROM atendimento WHERE id::text = $1 OR appointment_id = $1', [id]);
+        await transaction.query(`DELETE FROM appointments WHERE id = $1${ownerFilter}`, params);
+        return true;
+      });
+      if (deleted) {
         this.store.appointments = this.store.appointments.filter((a) => a.id !== id);
         return true;
       }

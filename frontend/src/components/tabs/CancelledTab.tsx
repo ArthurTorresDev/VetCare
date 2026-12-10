@@ -36,12 +36,16 @@ export const CancelledTab: React.FC<CancelledTabProps> = ({ appointments, onSele
             className="group rounded-xl border border-slate-200/80 border-l-4 border-l-rose-500 bg-white p-4 text-left shadow-sm transition-all hover:border-slate-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
             <div className="mb-3 flex items-start justify-between gap-3">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700"><i className="ph ph-x-circle" aria-hidden="true" /> Cancelado</span>
-              <span className="text-[11px] font-medium text-slate-400">{formatDateTimeBR(appt.startTime)}</span>
+              <span className="text-[11px] font-medium text-slate-400" title="Horário originalmente agendado">{formatDateTimeBR(appt.startTime)}</span>
             </div>
             <h3 className="flex items-center gap-2 text-base font-bold text-slate-800 transition-colors group-hover:text-emerald-700"><i className="ph ph-paw-print text-slate-400" aria-hidden="true" /> {appt.petName}</h3>
             <p className="mt-0.5 text-xs text-slate-500">Tutor: {appt.clientName}</p>
             <p className="mt-3 border-t border-slate-100 pt-3 text-xs font-semibold text-slate-700">{appt.serviceName}</p>
             <p className="mt-1 text-[11px] text-slate-400">Veterinário: {appt.veterinarianName}</p>
+            <p className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-rose-50/60 px-2.5 py-1.5 text-[11px] font-medium text-rose-700">
+              <i className="ph ph-clock-counter-clockwise text-xs shrink-0" aria-hidden="true" />
+              <span>Cancelado em {formatDateTimeBR(appt.updatedAt || appt.startTime)}</span>
+            </p>
           </button>
         ))}
       </div>

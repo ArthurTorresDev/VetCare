@@ -11,6 +11,11 @@ export interface IDbPool {
   query<T = unknown>(text: string, params?: any[]): Promise<IDbResult<T>>;
 }
 
+export interface IDbTransaction extends IDbPool {
+  commit(): Promise<void>;
+  rollback(): Promise<void>;
+}
+
 class DatabaseConnection {
   private static instance: DatabaseConnection;
   private pool: Pool | null = null;
@@ -123,11 +128,14 @@ class DatabaseConnection {
         role user_role_enum NOT NULL DEFAULT 'CLIENT',
         phone VARCHAR(30),
         is_active BOOLEAN NOT NULL DEFAULT TRUE,
+        email_verified BOOLEAN NOT NULL DEFAULT TRUE,
         last_login_at TIMESTAMPTZ,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         CONSTRAINT chk_users_email_lowercase CHECK (email = LOWER(email))
       );
+
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT TRUE;
 
       CREATE TABLE IF NOT EXISTS cliente (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -204,6 +212,7 @@ class DatabaseConnection {
         end_time TIMESTAMPTZ NOT NULL,
         status VARCHAR(40) NOT NULL DEFAULT 'AGENDADO',
         notes TEXT,
+        triage_answers JSONB,
         google_sync_status VARCHAR(30) DEFAULT 'SYNCED',
         created_by_user VARCHAR(150),
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -222,6 +231,7 @@ class DatabaseConnection {
         is_active BOOLEAN NOT NULL DEFAULT TRUE,
         required_professional VARCHAR(100),
         required_resource VARCHAR(100),
+        resource_buffer_minutes INTEGER NOT NULL DEFAULT 15 CHECK (resource_buffer_minutes >= 0 AND resource_buffer_minutes <= 240),
         instructions TEXT,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
@@ -256,7 +266,100 @@ class DatabaseConnection {
         subject VARCHAR(255) NOT NULL,
         body TEXT NOT NULL,
         status VARCHAR(20) NOT NULL DEFAULT 'SENT',
-        sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        sent_at TIMESTAMPTZ DEFAULT NOW(),
+        idempotency_key VARCHAR(200)
+      );
+
+      CREATE TABLE IF NOT EXISTS clinics (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        name VARCHAR(160) NOT NULL,
+        slug VARCHAR(100) NOT NULL UNIQUE,
+        timezone VARCHAR(64) NOT NULL DEFAULT 'America/Sao_Paulo',
+        phone VARCHAR(30) NOT NULL,
+        email VARCHAR(255),
+        address TEXT NOT NULL,
+        city VARCHAR(120),
+        city_slug VARCHAR(120),
+        state_code CHAR(2),
+        state_name VARCHAR(80),
+        description TEXT,
+        emergency_phone VARCHAR(30),
+        is_public BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        CONSTRAINT chk_clinics_slug CHECK (slug = LOWER(slug) AND slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$')
+      );
+
+      CREATE TABLE IF NOT EXISTS clinic_memberships (
+        clinic_id UUID NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        role VARCHAR(24) NOT NULL CHECK (role IN ('OWNER', 'ADMIN', 'VETERINARIAN', 'RECEPTIONIST')),
+        status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'INVITED', 'SUSPENDED')),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (clinic_id, user_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS clinic_subscriptions (
+        clinic_id UUID PRIMARY KEY REFERENCES clinics(id) ON DELETE CASCADE,
+        plan VARCHAR(16) NOT NULL DEFAULT 'FREE' CHECK (plan IN ('FREE', 'PRO')),
+        status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'PAST_DUE', 'CANCELED')),
+        current_period_end TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS clinic_public_services (
+        clinic_id UUID NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+        service_id VARCHAR(64) NOT NULL REFERENCES clinic_services(id) ON DELETE CASCADE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (clinic_id, service_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS outbox_events (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        event_type VARCHAR(100) NOT NULL,
+        aggregate_type VARCHAR(40) NOT NULL,
+        aggregate_id VARCHAR(64) NOT NULL,
+        user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+        idempotency_key VARCHAR(200) NOT NULL UNIQUE,
+        payload JSONB NOT NULL,
+        status VARCHAR(16) NOT NULL DEFAULT 'PENDING'
+          CHECK (status IN ('PENDING', 'PROCESSING', 'DELIVERED', 'FAILED')),
+        attempts INTEGER NOT NULL DEFAULT 0,
+        available_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        locked_at TIMESTAMPTZ,
+        processed_at TIMESTAMPTZ,
+        last_error TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS webhook_subscriptions (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        url TEXT NOT NULL,
+        secret_encrypted TEXT NOT NULL,
+        event_types JSONB NOT NULL DEFAULT '[]'::jsonb,
+        is_active BOOLEAN NOT NULL DEFAULT TRUE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (user_id, url)
+      );
+
+      CREATE TABLE IF NOT EXISTS api_rate_limits (
+        rate_key CHAR(64) PRIMARY KEY,
+        window_start TIMESTAMPTZ NOT NULL,
+        hit_count INTEGER NOT NULL CHECK (hit_count > 0),
+        expires_at TIMESTAMPTZ NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS contact_verifications (
+        user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        code_hash CHAR(64) NOT NULL,
+        generation INTEGER NOT NULL DEFAULT 1,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        expires_at TIMESTAMPTZ NOT NULL,
+        consumed_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
 
       -- Migração idempotente para adicionar user_id e colunas caso as tabelas já existam
@@ -277,7 +380,28 @@ class DatabaseConnection {
 
       ALTER TABLE appointments ALTER COLUMN user_id DROP NOT NULL;
       ALTER TABLE appointments ADD COLUMN IF NOT EXISTS google_sync_status VARCHAR(30) DEFAULT 'SYNCED';
+      ALTER TABLE appointments ADD COLUMN IF NOT EXISTS triage_answers JSONB;
       ALTER TABLE clinic_services ALTER COLUMN user_id DROP NOT NULL;
+      ALTER TABLE clinic_services ADD COLUMN IF NOT EXISTS resource_buffer_minutes INTEGER NOT NULL DEFAULT 15;
+      ALTER TABLE clinic_services DROP CONSTRAINT IF EXISTS chk_service_resource_buffer;
+      ALTER TABLE clinic_services
+        ADD CONSTRAINT chk_service_resource_buffer
+        CHECK (resource_buffer_minutes >= 0 AND resource_buffer_minutes <= 240);
+
+      ALTER TABLE clinics ADD COLUMN IF NOT EXISTS city VARCHAR(120);
+      ALTER TABLE clinics ADD COLUMN IF NOT EXISTS city_slug VARCHAR(120);
+      ALTER TABLE clinics ADD COLUMN IF NOT EXISTS state_code CHAR(2);
+      ALTER TABLE clinics ADD COLUMN IF NOT EXISTS state_name VARCHAR(80);
+      ALTER TABLE clinics ADD COLUMN IF NOT EXISTS description TEXT;
+      ALTER TABLE clinics ADD COLUMN IF NOT EXISTS emergency_phone VARCHAR(30);
+      ALTER TABLE clinics ADD COLUMN IF NOT EXISTS is_public BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE clinics DROP CONSTRAINT IF EXISTS chk_clinics_public_location;
+      ALTER TABLE clinics
+        ADD CONSTRAINT chk_clinics_public_location
+        CHECK (is_public = FALSE OR (city IS NOT NULL AND state_code IS NOT NULL AND length(state_code) = 2));
+
+      ALTER TABLE email_notifications ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(200);
+      ALTER TABLE email_notifications ALTER COLUMN sent_at DROP NOT NULL;
 
       -- Migração idempotente: coluna de foto de perfil em base64
       ALTER TABLE atendente ADD COLUMN IF NOT EXISTS foto_perfil TEXT;
@@ -306,6 +430,16 @@ class DatabaseConnection {
       CREATE INDEX IF NOT EXISTS idx_users_email ON users(LOWER(email));
       CREATE INDEX IF NOT EXISTS idx_feriado_ano ON feriado_nacional(ano);
       CREATE INDEX IF NOT EXISTS idx_feriado_data ON feriado_nacional(data_feriado);
+      CREATE INDEX IF NOT EXISTS idx_clinic_memberships_user_active ON clinic_memberships (user_id, clinic_id) WHERE status = 'ACTIVE';
+      CREATE INDEX IF NOT EXISTS idx_appointments_professional_time ON appointments (LOWER(veterinarian_name), start_time, end_time) WHERE UPPER(status) <> 'CANCELADO';
+      CREATE INDEX IF NOT EXISTS idx_appointments_service_time ON appointments (service_id, start_time, end_time) WHERE UPPER(status) <> 'CANCELADO';
+      CREATE INDEX IF NOT EXISTS idx_clinics_public_location ON clinics (LOWER(state_code), city_slug, slug) WHERE is_public = TRUE;
+      CREATE INDEX IF NOT EXISTS idx_clinic_public_services_service ON clinic_public_services (service_id);
+      CREATE INDEX IF NOT EXISTS idx_outbox_pending ON outbox_events (available_at, created_at) WHERE status = 'PENDING';
+      CREATE INDEX IF NOT EXISTS idx_outbox_stale_locks ON outbox_events (locked_at) WHERE status = 'PROCESSING';
+      CREATE INDEX IF NOT EXISTS idx_webhook_subscriptions_active ON webhook_subscriptions (user_id) WHERE is_active = TRUE;
+      CREATE INDEX IF NOT EXISTS idx_api_rate_limits_expiry ON api_rate_limits (expires_at);
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_email_notifications_idempotency ON email_notifications (idempotency_key) WHERE idempotency_key IS NOT NULL;
 
       -- Habilitar Row Level Security (RLS) em todas as tabelas com escopo por usuário
       ALTER TABLE users ENABLE ROW LEVEL SECURITY;
@@ -365,6 +499,32 @@ class DatabaseConnection {
       };
     }
     throw new Error('PostgreSQL indisponível. A conexão deve ser estabelecida antes de executar consultas.');
+  }
+
+  public async transaction<T>(work: (transaction: IDbTransaction) => Promise<T>): Promise<T> {
+    if (!this.pool || !this.isConnected) {
+      throw new Error('PostgreSQL indisponível. A conexão deve ser estabelecida antes de executar transações.');
+    }
+    const client = await this.pool.connect();
+    const transaction: IDbTransaction = {
+      query: async <R = unknown>(sql: string, params?: any[]) => {
+        const result = await client.query(sql, params);
+        return { rows: result.rows.map((row) => row as R), rowCount: result.rowCount };
+      },
+      commit: async () => { await client.query('COMMIT'); },
+      rollback: async () => { await client.query('ROLLBACK'); },
+    };
+    try {
+      await client.query('BEGIN');
+      const result = await work(transaction);
+      await transaction.commit();
+      return result;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 }
 

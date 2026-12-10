@@ -35,6 +35,7 @@ export class InMemoryUserRepository implements IUserRepository {
       role: data.role || 'CLIENT',
       phone: data.phone,
       isActive: data.isActive !== undefined ? data.isActive : true,
+      emailVerified: data.emailVerified ?? true,
       createdAt: now,
       updatedAt: now,
     };
@@ -56,6 +57,7 @@ export class InMemoryUserRepository implements IUserRepository {
       phone: data.phone !== undefined ? data.phone : existing.phone,
       passwordHash: data.passwordHash !== undefined ? data.passwordHash : existing.passwordHash,
       isActive: data.isActive !== undefined ? data.isActive : existing.isActive,
+      emailVerified: data.emailVerified !== undefined ? data.emailVerified : existing.emailVerified,
       lastLoginAt: data.lastLoginAt !== undefined ? data.lastLoginAt : existing.lastLoginAt,
       updatedAt: new Date().toISOString(),
     };

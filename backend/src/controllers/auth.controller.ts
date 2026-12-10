@@ -11,9 +11,7 @@ export class AuthController {
 
   public register = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const clientIp =
-        (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-        req.socket.remoteAddress;
+      const clientIp = req.ip || req.socket.remoteAddress;
       const userAgent = req.headers['user-agent'];
 
       const result = await this.authService.register(req.body, {
@@ -21,7 +19,7 @@ export class AuthController {
         userAgent,
       });
 
-      res.status(201).json(result);
+      res.status('verificationRequired' in result ? 202 : 201).json(result);
     } catch (error) {
       next(error);
     }
@@ -29,9 +27,7 @@ export class AuthController {
 
   public login = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const clientIp =
-        (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-        req.socket.remoteAddress;
+      const clientIp = req.ip || req.socket.remoteAddress;
       const userAgent = req.headers['user-agent'];
 
       const result = await this.authService.login(req.body, {
@@ -43,6 +39,24 @@ export class AuthController {
     } catch (error) {
       next(error);
     }
+  };
+
+  public verifyEmail = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const email = typeof req.body?.email === 'string' ? req.body.email : '';
+      const code = typeof req.body?.code === 'string' ? req.body.code : '';
+      if (!email || !code) { res.status(400).json({ error: 'Informe e-mail e código de confirmação.' }); return; }
+      res.status(200).json(await this.authService.verifyEmail(email, code));
+    } catch (error) { next(error); }
+  };
+
+  public resendEmailVerification = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const email = typeof req.body?.email === 'string' ? req.body.email : '';
+      if (!email) { res.status(400).json({ error: 'Informe o e-mail usado no cadastro.' }); return; }
+      await this.authService.resendEmailVerification(email);
+      res.status(202).json({ message: 'Se a conta precisar de confirmação, um novo código será enviado.' });
+    } catch (error) { next(error); }
   };
 
   public logout = async (
@@ -59,9 +73,7 @@ export class AuthController {
         return;
       }
 
-      const clientIp =
-        (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-        req.socket.remoteAddress;
+      const clientIp = req.ip || req.socket.remoteAddress;
 
       const result = await this.authService.logout(token, user.id, user.email, {
         ip: clientIp,

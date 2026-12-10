@@ -4,6 +4,7 @@ import {
   CreateAppointmentDTO,
   UpdateAppointmentDTO,
   AppointmentKPIStats,
+  AppointmentTriage,
 } from '@vetcare/shared';
 import { API_URL } from '../config/constants';
 import { apiFetch } from './auth.service';
@@ -38,12 +39,16 @@ export async function checkScheduleConflict(
   startTime: string,
   durationMinutes: number,
   ignoreAppointmentId?: string,
+  serviceId?: string,
+  veterinarianName?: string,
 ): Promise<{ hasConflict: boolean; conflictingWith?: any }> {
   const params = new URLSearchParams({
     startTime,
     durationMinutes: String(durationMinutes),
   });
   if (ignoreAppointmentId) params.append('ignoreAppointmentId', ignoreAppointmentId);
+  if (serviceId) params.append('serviceId', serviceId);
+  if (veterinarianName) params.append('veterinarianName', veterinarianName);
 
   try {
     const res = await apiFetch(`${API_URL}/appointments/check-conflict?${params.toString()}`);
@@ -54,9 +59,16 @@ export async function checkScheduleConflict(
   }
 }
 
+export async function fetchAppointmentTriage(serviceId: string): Promise<AppointmentTriage> {
+  const params = new URLSearchParams({ serviceId });
+  const res = await apiFetch(`${API_URL}/appointments/triage?${params.toString()}`);
+  if (!res.ok) throw new Error('Falha ao carregar perguntas de triagem');
+  return res.json();
+}
+
 export async function createAppointment(
   dto: CreateAppointmentDTO,
-): Promise<AppointmentDetailedView & { warning?: string; conflict?: any }> {
+): Promise<AppointmentDetailedView & { appointments?: AppointmentDetailedView[]; warning?: string; conflict?: any }> {
   const res = await apiFetch(`${API_URL}/appointments`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -66,6 +78,8 @@ export async function createAppointment(
   if (!res.ok) {
     const error: any = new Error(data.error || 'Erro ao registrar agendamento');
     error.conflictingAppointment = data.conflictingAppointment || data.conflict;
+    error.code = data.code;
+    error.emergencyContact = data.emergencyContact;
     throw error;
   }
   return data;

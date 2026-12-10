@@ -35,7 +35,7 @@ export class PostgresUserRepository implements IUserRepository {
     const db = this.ensureConnected();
     const query = `
       SELECT u.id, u.name, u.email, u.password_hash AS "passwordHash",
-             u.role, u.phone, u.is_active AS "isActive",
+             u.role, u.phone, u.is_active AS "isActive", u.email_verified AS "emailVerified",
              u.created_at AS "createdAt", u.updated_at AS "updatedAt",
              u.last_login_at AS "lastLoginAt",
              a.foto_perfil AS "fotoPerfil"
@@ -52,7 +52,7 @@ export class PostgresUserRepository implements IUserRepository {
     const db = this.ensureConnected();
     const query = `
       SELECT u.id, u.name, u.email, u.password_hash AS "passwordHash",
-             u.role, u.phone, u.is_active AS "isActive",
+             u.role, u.phone, u.is_active AS "isActive", u.email_verified AS "emailVerified",
              u.created_at AS "createdAt", u.updated_at AS "updatedAt",
              u.last_login_at AS "lastLoginAt",
              a.foto_perfil AS "fotoPerfil"
@@ -69,10 +69,10 @@ export class PostgresUserRepository implements IUserRepository {
     const db = this.ensureConnected();
     const query = `
       WITH inserted_user AS (
-        INSERT INTO users (name, email, password_hash, role, phone, is_active)
-        VALUES ($1, LOWER($2), $3, $4, $5, $6)
+        INSERT INTO users (name, email, password_hash, role, phone, is_active, email_verified)
+        VALUES ($1, LOWER($2), $3, $4, $5, $6, $7)
         RETURNING id, name, email, password_hash AS "passwordHash",
-                  role, phone, is_active AS "isActive",
+                  role, phone, is_active AS "isActive", email_verified AS "emailVerified",
                   created_at AS "createdAt", updated_at AS "updatedAt",
                   last_login_at AS "lastLoginAt"
       ),
@@ -93,6 +93,7 @@ export class PostgresUserRepository implements IUserRepository {
       data.role || 'CLIENT',
       data.phone || null,
       data.isActive !== undefined ? data.isActive : true,
+      data.emailVerified !== undefined ? data.emailVerified : true,
     ]);
     return result.rows[0];
   }
@@ -130,6 +131,10 @@ export class PostgresUserRepository implements IUserRepository {
       updates.push(`is_active = $${paramIndex++}`);
       params.push(data.isActive);
     }
+    if (data.emailVerified !== undefined) {
+      updates.push(`email_verified = $${paramIndex++}`);
+      params.push(data.emailVerified);
+    }
     if (data.lastLoginAt !== undefined) {
       updates.push(`last_login_at = $${paramIndex++}`);
       params.push(data.lastLoginAt);
@@ -146,7 +151,7 @@ export class PostgresUserRepository implements IUserRepository {
       SET ${updates.join(', ')}
       WHERE id = $1
       RETURNING id, name, email, password_hash AS "passwordHash",
-                role, phone, is_active AS "isActive",
+                role, phone, is_active AS "isActive", email_verified AS "emailVerified",
                 created_at AS "createdAt", updated_at AS "updatedAt",
                 last_login_at AS "lastLoginAt";
     `;
@@ -234,7 +239,7 @@ export class PostgresUserRepository implements IUserRepository {
     const db = this.ensureConnected();
     const query = `
       SELECT id, name, email, password_hash AS "passwordHash",
-             role, phone, is_active AS "isActive",
+             role, phone, is_active AS "isActive", email_verified AS "emailVerified",
              created_at AS "createdAt", updated_at AS "updatedAt",
              last_login_at AS "lastLoginAt"
       FROM users

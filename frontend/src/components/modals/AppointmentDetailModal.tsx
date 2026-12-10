@@ -1,9 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AppointmentDetailedView,
   AppointmentStatus,
+  TRIAGE_QUESTION_LABELS,
   formatDateBR,
   formatTimeBR,
   formatCurrencyBRL,
@@ -27,7 +28,80 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
   onCancel,
   onDelete,
 }) => {
+  const [copyFeedback, setCopyFeedback] = useState('');
+  const [loadingStatus, setLoadingStatus] = useState<AppointmentStatus | null>(null);
+
+  useEffect(() => {
+    if (!appointment) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [appointment, onClose]);
+
   if (!appointment) return null;
+
+  const triageEntries = Object.entries(appointment.triageAnswers || {});
+  const isUpdating = loadingStatus !== null;
+
+  const handleStatusTransition = async (nextStatus: AppointmentStatus) => {
+    if (isUpdating) return;
+    setLoadingStatus(nextStatus);
+    try {
+      await onUpdateStatus(appointment.id, nextStatus);
+    } finally {
+      setLoadingStatus(null);
+    }
+  };
+
+  const copyClinicalSummary = async () => {
+    const triage = triageEntries
+      .map(([question, answer]) => `- ${TRIAGE_QUESTION_LABELS[question] || question}: ${answer ? 'Sim' : 'Não'}`)
+      .join('\n');
+    const summary = [
+      'RESUMO DO ATENDIMENTO — VETCARE',
+      `Agendamento: ${appointment.id}`,
+      `Tutor: ${appointment.clientName} | ${appointment.clientPhone} | ${appointment.clientEmail}`,
+      `Paciente: ${appointment.petName} (${appointment.petSpecies} / ${appointment.petBreed})`,
+      `Serviço: ${appointment.serviceName}`,
+      `Profissional: ${appointment.veterinarianName}`,
+      `Início: ${formatDateBR(appointment.startTime)} às ${formatTimeBR(appointment.startTime)}`,
+      `Fim: ${formatDateBR(appointment.endTime)} às ${formatTimeBR(appointment.endTime)}`,
+      `Situação: ${appointment.status}`,
+      `Valor previsto: ${formatCurrencyBRL(appointment.servicePrice)}`,
+      appointment.notes ? `Observações clínicas:\n${appointment.notes}` : '',
+      triage ? `Triagem:\n${triage}` : '',
+    ].filter(Boolean).join('\n');
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(summary);
+      } else {
+        throw new Error('Clipboard API indisponível');
+      }
+      setCopyFeedback('Resumo copiado para a área de transferência');
+      window.setTimeout(() => setCopyFeedback(''), 2500);
+    } catch {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = summary;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        textarea.style.pointerEvents = 'none';
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        const copied = document.execCommand('copy');
+        document.body.removeChild(textarea);
+        if (!copied) throw new Error('execCommand falhou');
+        setCopyFeedback('Resumo copiado para a área de transferência');
+        window.setTimeout(() => setCopyFeedback(''), 2500);
+      } catch {
+        setCopyFeedback('Não foi possível acessar a área de transferência');
+      }
+    }
+  };
 
   const petIcon = getPetIcon(appointment.petSpecies);
 
@@ -102,6 +176,24 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
               </p>
             </div>
           )}
+
+          {triageEntries.length > 0 && (
+            <div className="pt-2 border-t border-slate-100">
+              <span className="text-slate-500 block text-xs font-semibold mb-1.5">
+                Triagem Clínica:
+              </span>
+              <ul className="space-y-1 rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-700">
+                {triageEntries.map(([key, answer]) => (
+                  <li key={key} className="flex items-center justify-between gap-2">
+                    <span>{TRIAGE_QUESTION_LABELS[key] || key}</span>
+                    <span className={`font-semibold ${answer ? 'text-amber-700' : 'text-emerald-700'}`}>
+                      {answer ? 'Sim' : 'Não'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
 
         {/* Guia Didático de Fluxo de Estados */}
@@ -110,89 +202,151 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
         </div>
 
         {/* Ações de Transição de Estado */}
-        <div className="flex flex-wrap gap-2 justify-end items-center">
-          {appointment.status === 'CONCLUIDO' && (
-            <span className="mr-auto inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
-              <i className="ph-fill ph-lock text-slate-400"></i>
-              Consulta finalizada — edição bloqueada
-            </span>
-          )}
-
-          {onEdit && appointment.status !== 'CONCLUIDO' && appointment.status !== 'CANCELADO' && (
-            <button
-              type="button"
-              onClick={() => onEdit(appointment)}
-              className="mr-auto border border-slate-200 text-slate-700 hover:text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50 font-semibold text-xs px-3.5 py-2 rounded-lg cursor-pointer transition-colors inline-flex items-center gap-1.5"
-            >
-              <i className="ph ph-pencil-simple text-sm"></i>
-              Editar Consulta
-            </button>
-          )}
+        <div className="space-y-2.5 pt-2 border-t border-slate-100">
           {appointment.status === 'AGENDADO' && (
             <button
-              onClick={() => onUpdateStatus(appointment.id, 'CONFIRMADO')}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs px-4 py-2 rounded-lg cursor-pointer transition-colors shadow-sm shadow-emerald-600/20"
+              type="button"
+              disabled={isUpdating}
+              onClick={() => void handleStatusTransition('CONFIRMADO')}
+              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2.5 px-4 rounded-xl cursor-pointer transition-all shadow-sm shadow-emerald-600/20 flex items-center justify-center gap-2 disabled:opacity-75"
             >
-              <span className="flex items-center gap-1.5">
-                <i className="ph ph-check text-xs"></i>
-                Confirmar Presença
-              </span>
+              {loadingStatus === 'CONFIRMADO' ? (
+                <>
+                  <i className="ph ph-spinner animate-spin text-sm"></i>
+                  Confirmando presença...
+                </>
+              ) : (
+                <>
+                  <i className="ph-bold ph-check text-sm"></i>
+                  Confirmar Presença
+                </>
+              )}
             </button>
           )}
 
           {appointment.status === 'CONFIRMADO' && (
-            <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
-                onClick={() => onUpdateStatus(appointment.id, 'EM_ATENDIMENTO')}
-                className="bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs px-4 py-2 rounded-lg cursor-pointer transition-colors shadow-sm shadow-amber-500/20"
+                type="button"
+                disabled={isUpdating}
+                onClick={() => void handleStatusTransition('EM_ATENDIMENTO')}
+                className="bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs py-2.5 px-4 rounded-xl cursor-pointer transition-all shadow-sm shadow-amber-500/20 flex items-center justify-center gap-2 disabled:opacity-75"
               >
-                <span className="flex items-center gap-1.5">
-                  <i className="ph ph-play text-xs"></i>
-                  Iniciar Atendimento
-                </span>
+                {loadingStatus === 'EM_ATENDIMENTO' ? (
+                  <>
+                    <i className="ph ph-spinner animate-spin text-sm"></i>
+                    Iniciando...
+                  </>
+                ) : (
+                  <>
+                    <i className="ph-fill ph-play text-sm"></i>
+                    Iniciar Atendimento
+                  </>
+                )}
               </button>
               <button
-                onClick={() => onUpdateStatus(appointment.id, 'NAO_COMPARECEU')}
-                className="bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs px-3 py-2 rounded-lg cursor-pointer transition-colors"
+                type="button"
+                disabled={isUpdating}
+                onClick={() => void handleStatusTransition('NAO_COMPARECEU')}
+                className="bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs py-2.5 px-4 rounded-xl cursor-pointer transition-all flex items-center justify-center gap-2 disabled:opacity-75"
               >
-                Não Compareceu
+                {loadingStatus === 'NAO_COMPARECEU' ? (
+                  <>
+                    <i className="ph ph-spinner animate-spin text-sm"></i>
+                    Registrando...
+                  </>
+                ) : (
+                  <>
+                    <i className="ph ph-user-minus text-sm"></i>
+                    Não Compareceu
+                  </>
+                )}
               </button>
-            </>
+            </div>
           )}
 
           {appointment.status === 'EM_ATENDIMENTO' && (
             <button
-              onClick={() => onUpdateStatus(appointment.id, 'CONCLUIDO')}
-              className="bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs px-5 py-2 rounded-lg cursor-pointer transition-colors shadow-sm"
+              type="button"
+              disabled={isUpdating}
+              onClick={() => void handleStatusTransition('CONCLUIDO')}
+              className="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs py-2.5 px-5 rounded-xl cursor-pointer transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-75"
             >
-              <span className="flex items-center gap-1.5">
-                <i className="ph ph-check-circle text-xs"></i>
-                Finalizar Atendimento
-              </span>
+              {loadingStatus === 'CONCLUIDO' ? (
+                <>
+                  <i className="ph ph-spinner animate-spin text-sm"></i>
+                  Finalizando...
+                </>
+              ) : (
+                <>
+                  <i className="ph-fill ph-check-circle text-sm"></i>
+                  Finalizar Atendimento
+                </>
+              )}
             </button>
           )}
 
-          {appointment.status !== 'CANCELADO' && appointment.status !== 'CONCLUIDO' && (
-            <button
-              onClick={() => onCancel(appointment.id)}
-              className="border border-amber-300 text-amber-700 hover:bg-amber-50 font-semibold text-xs px-3.5 py-2 rounded-lg cursor-pointer transition-colors inline-flex items-center gap-1.5"
-            >
-              <i className="ph ph-x-circle text-sm"></i>
-              Cancelar Consulta
-            </button>
+          {appointment.status === 'CONCLUIDO' && (
+            <div className="w-full flex items-center justify-center gap-2 text-xs font-semibold text-slate-500 bg-slate-100 py-2 px-3 rounded-xl border border-slate-200">
+              <i className="ph-fill ph-lock text-slate-400"></i>
+              Consulta finalizada — edição bloqueada
+            </div>
           )}
 
-          {onDelete && (
+          <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={() => onDelete(appointment.id)}
-              className="border border-rose-200 bg-rose-50/70 text-rose-600 hover:bg-rose-600 hover:text-white font-semibold text-xs px-3.5 py-2 rounded-lg cursor-pointer transition-colors inline-flex items-center gap-1.5"
-              title="Excluir permanentemente do sistema e do banco de dados"
+              type="button"
+              disabled={isUpdating}
+              onClick={() => void copyClinicalSummary()}
+              className="flex-1 min-w-[120px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 cursor-pointer transition-colors disabled:opacity-50"
             >
-              <i className="ph ph-trash text-sm"></i>
-              Excluir
+              <i className="ph ph-copy text-sm"></i>
+              Copiar resumo
             </button>
-          )}
+
+            {onEdit && appointment.status !== 'CONCLUIDO' && appointment.status !== 'CANCELADO' && (
+              <button
+                type="button"
+                disabled={isUpdating}
+                onClick={() => onEdit(appointment)}
+                className="flex-1 min-w-[100px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50 cursor-pointer transition-colors disabled:opacity-50"
+              >
+                <i className="ph ph-pencil-simple text-sm"></i>
+                Editar
+              </button>
+            )}
+
+            {appointment.status !== 'CANCELADO' && appointment.status !== 'CONCLUIDO' && (
+              <button
+                type="button"
+                disabled={isUpdating}
+                onClick={() => onCancel(appointment.id)}
+                className="flex-1 min-w-[100px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs font-semibold text-amber-700 hover:bg-amber-100 cursor-pointer transition-colors disabled:opacity-50"
+              >
+                <i className="ph ph-x-circle text-sm"></i>
+                Cancelar
+              </button>
+            )}
+
+            {onDelete && (
+              <button
+                type="button"
+                disabled={isUpdating}
+                onClick={() => onDelete(appointment.id)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-600 hover:text-white cursor-pointer transition-colors disabled:opacity-50"
+                title="Excluir permanentemente do sistema e do banco de dados"
+              >
+                <i className="ph ph-trash text-sm"></i>
+                Excluir
+              </button>
+            )}
+          </div>
         </div>
+        {copyFeedback && (
+          <p role="status" aria-live="polite" className="mt-2 text-right text-xs font-medium text-emerald-700">
+            {copyFeedback}
+          </p>
+        )}
       </div>
     </div>
   );

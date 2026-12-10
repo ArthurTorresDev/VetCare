@@ -6,7 +6,6 @@ import {
   CreateAppointmentDTO,
   UpdateAppointmentDTO,
   calculateEndTime,
-  hasScheduleConflict,
   formatDateBR,
   formatTimeBR,
   generateAppointmentsXml,
@@ -19,6 +18,9 @@ import { PetRepository } from '../repositories/pet.repository.js';
 import { ServiceRepository } from '../repositories/service.repository.js';
 import { AuditRepository } from '../repositories/audit.repository.js';
 import { NotificationService } from './notification.service.js';
+import { triageService } from './triage.service.js';
+import { db } from '../database/db.js';
+import type { AppointmentNotificationInput } from '../repositories/appointment.repository.js';
 
 export class SchedulingService {
   private appointmentRepo: AppointmentRepository;
@@ -98,110 +100,150 @@ export class SchedulingService {
     durationMinutes: number,
     ignoreAppointmentId?: string,
     userId?: string,
+    serviceId?: string,
+    veterinarianName?: string,
   ): Promise<{ hasConflict: boolean; conflictingWith?: Appointment }> {
     const endTime = calculateEndTime(startTimeIso, durationMinutes);
-    const existing = await this.appointmentRepo.findAll(userId);
-    return hasScheduleConflict(existing, startTimeIso, endTime, ignoreAppointmentId);
+    const [existing, allServices] = await Promise.all([
+      this.appointmentRepo.findAll(userId),
+      this.serviceRepo.findAll(false, userId),
+    ]);
+    const serviceMap = new Map(allServices.map((service) => [service.id, service]));
+    const requestedService = serviceId ? serviceMap.get(serviceId) : undefined;
+    const requestedStart = new Date(startTimeIso).getTime();
+    const requestedEnd = new Date(endTime).getTime();
+    for (const appointment of existing) {
+      if (appointment.id === ignoreAppointmentId || appointment.status === 'CANCELADO') continue;
+      const sameProfessional = veterinarianName && appointment.veterinarianName.toLowerCase() === veterinarianName.toLowerCase();
+      const bookedService = serviceMap.get(appointment.serviceId);
+      const sharesResource = Boolean(requestedService?.requiredResource && bookedService?.requiredResource &&
+        requestedService.requiredResource.toLowerCase() === bookedService.requiredResource.toLowerCase());
+      const bookedStart = new Date(appointment.startTime).getTime();
+      const bookedEnd = new Date(appointment.endTime).getTime();
+      const professionalCollision = sameProfessional && requestedStart < bookedEnd && requestedEnd > bookedStart;
+      const requestedBuffer = requestedService?.resourceBufferMinutes ?? 15;
+      const bookedBuffer = bookedService?.resourceBufferMinutes ?? 15;
+      const resourceCollision = sharesResource &&
+        requestedStart < bookedEnd + bookedBuffer * 60_000 &&
+        requestedEnd + requestedBuffer * 60_000 > bookedStart;
+      if (professionalCollision || resourceCollision) return { hasConflict: true, conflictingWith: appointment };
+    }
+    return { hasConflict: false };
+  }
+
+  async getTriageForService(serviceId: string, userId?: string) {
+    const service = await this.serviceRepo.findById(serviceId, userId);
+    if (!service) {
+      const error: any = new Error('Serviço clínico não encontrado.');
+      error.statusCode = 404;
+      throw error;
+    }
+    return triageService.forService(service);
   }
 
   async createAppointment(
     dto: CreateAppointmentDTO,
     userId?: string,
-  ): Promise<{ appointment: AppointmentDetailedView; warning?: string; conflict?: any }> {
-    if (!dto.clientId || !dto.petId || !dto.serviceId || !dto.startTime) {
-      throw new Error(
-        'Campos obrigatórios ausentes: clientId, petId, serviceId e startTime são necessários.',
-      );
+  ): Promise<{ appointment: AppointmentDetailedView; appointments: AppointmentDetailedView[] }> {
+    if (!dto.clientId || !dto.startTime || (!dto.serviceId && !dto.patients?.length)) {
+      throw Object.assign(new Error('Tutor, serviço e horário de início são obrigatórios.'), { statusCode: 400 });
     }
-
-    if (isNaN(new Date(dto.startTime).getTime())) {
-      const err: any = new Error('Data/horário de início inválido.');
-      err.statusCode = 400;
-      throw err;
+    const startTimestamp = new Date(dto.startTime).getTime();
+    if (!Number.isFinite(startTimestamp)) {
+      throw Object.assign(new Error('Data/horário de início inválido.'), { statusCode: 400 });
     }
-
-    const service = await this.serviceRepo.findById(dto.serviceId, userId);
-    if (!service) {
-      throw new Error('Serviço clínico não encontrado.');
-    }
-
     const client = await this.clientRepo.findById(dto.clientId, userId);
-    if (!client) {
-      throw new Error('Cliente tutor não encontrado.');
+    if (!client) throw Object.assign(new Error('Cliente tutor não encontrado.'), { statusCode: 404 });
+
+    const bookingRequests = dto.patients?.length
+      ? dto.patients
+      : (dto.petIds?.length ? dto.petIds : [dto.petId || '']).map((petId) => ({ petId, serviceId: dto.serviceId }));
+    if (bookingRequests.some((booking) => !booking.petId || !booking.serviceId)) {
+      throw Object.assign(new Error('Selecione pelo menos um pet e um serviço.'), { statusCode: 400 });
     }
 
-    const pet = await this.petRepo.findById(dto.petId, userId);
-    if (!pet) {
-      throw new Error('Animal paciente não encontrado.');
-    }
-
-    const duration = dto.durationMinutes || service.durationMinutes;
-    if (!Number.isFinite(duration) || duration <= 0 || duration > 480) {
-      const err: any = new Error('A duração do atendimento deve estar entre 1 e 480 minutos.');
-      err.statusCode = 400;
-      throw err;
-    }
-    const endTime = calculateEndTime(dto.startTime, duration);
-
-    // 1. Verificação de conflitos de horário com aviso INFORMATIVO (não bloqueante)
-    const existing = await this.appointmentRepo.findAll(userId);
-    const conflictCheck = hasScheduleConflict(existing, dto.startTime, endTime);
-    let warning: string | undefined;
-    let conflictData: any | undefined;
-
-    if (conflictCheck.hasConflict) {
-      warning = 'Alerta Informativo: Existe outro agendamento no mesmo intervalo de horário.';
-      conflictData = conflictCheck.conflictingWith;
-    }
-
-    const appointmentId = crypto.randomUUID();
     const veterinarianName = dto.veterinarianName || 'Veterinário(a) Clínico';
-    const user = dto.createdByUser || 'Recepção (VetCare)';
-
-    // Persistência PostgreSQL (appointments + atendimento) e memória
-    const newAppointment: Appointment = {
-      id: appointmentId,
-      userId,
-      clientId: dto.clientId,
-      petId: dto.petId,
-      serviceId: dto.serviceId,
-      veterinarianName,
-      startTime: dto.startTime,
-      endTime,
-      status: 'AGENDADO',
-      notes: dto.notes,
-      googleSyncStatus: 'SYNCED',
-      createdByUser: user,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-
-    const saved = await this.appointmentRepo.create(newAppointment, userId, service.name);
-
-    // 4. Auditoria
-    this.auditRepo.log({
-      action: 'CREATE',
-      targetId: appointmentId,
-      targetType: 'APPOINTMENT',
-      user,
-      details: `Agendamento criado para ${pet.name} (Tutor: ${client.name}) em ${formatDateBR(dto.startTime)} às ${formatTimeBR(dto.startTime)}${conflictCheck.hasConflict ? ' [COM CONFLITO REGISTRADO]' : ''}`,
-    });
-
-    // 5. Notificação por E-mail
-    if (client.email) {
-      this.notificationService.sendConfirmation(
-        appointmentId,
-        client.email,
-        client.name,
-        `Pet: ${pet.name}\nServiço: ${service.name}\nData: ${formatDateBR(dto.startTime)} às ${formatTimeBR(dto.startTime)}\nVeterinário: ${veterinarianName}`,
-      );
+    const actor = dto.createdByUser || 'Recepção (VetCare)';
+    let cursor = startTimestamp;
+    const requests: {
+      appointment: Appointment;
+      petName: string;
+      serviceName: string;
+      resourceName?: string;
+      bufferMinutes: number;
+      notification?: { type: 'CONFIRMACAO'; recipientEmail: string; recipientName: string; subject: string; body: string };
+    }[] = [];
+    let totalDuration = 0;
+    for (const booking of bookingRequests) {
+      const [pet, service] = await Promise.all([
+        this.petRepo.findById(booking.petId, userId),
+        this.serviceRepo.findById(booking.serviceId, userId),
+      ]);
+      if (!pet || pet.clientId !== client.id) {
+        throw Object.assign(new Error('Um dos pets selecionados não pertence a este tutor.'), { statusCode: 400 });
+      }
+      if (!service || service.isActive === false) {
+        throw Object.assign(new Error('Um dos serviços selecionados está indisponível.'), { statusCode: 400 });
+      }
+      const duration =
+        dto.durationMinutes !== undefined && bookingRequests.length === 1
+          ? dto.durationMinutes
+          : service.durationMinutes;
+      const isEmergencyService = service.category === 'EMERGENCIA';
+      if (!Number.isFinite(duration) || duration < 0 || (!isEmergencyService && duration > 480)) {
+        throw Object.assign(
+          new Error(
+            isEmergencyService
+              ? 'A duração do atendimento de emergência deve ser maior ou igual a 0.'
+              : 'A duração de cada atendimento deve estar entre 0 e 480 minutos.',
+          ),
+          { statusCode: 400 },
+        );
+      }
+      totalDuration += duration;
+      if (!isEmergencyService && totalDuration > 480) {
+        throw Object.assign(new Error('A visita conjunta não pode exceder 8 horas de atendimento.'), { statusCode: 400 });
+      }
+      const itemStart = new Date(cursor).toISOString();
+      const itemEndMs = cursor + duration * 60_000;
+      const appointment: Appointment = {
+        id: crypto.randomUUID(), userId, clientId: client.id, petId: pet.id, serviceId: service.id,
+        veterinarianName, startTime: itemStart, endTime: new Date(itemEndMs).toISOString(),
+        status: 'AGENDADO', notes: dto.notes, triageAnswers: dto.triageAnswers,
+        googleSyncStatus: 'SYNCED', createdByUser: actor,
+        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      };
+      requests.push({ appointment, petName: pet.name, serviceName: service.name,
+        resourceName: service.requiredResource, bufferMinutes: service.resourceBufferMinutes ?? 15,
+        notification: client.email && client.email.includes('@') ? {
+          type: 'CONFIRMACAO', recipientEmail: client.email, recipientName: client.name,
+          subject: 'Confirmação de agendamento veterinário',
+          body: `Olá ${client.name},\n\nSeu atendimento foi agendado.\nPet: ${pet.name}\nServiço: ${service.name}\nData: ${formatDateBR(itemStart)} às ${formatTimeBR(itemStart)}\nProfissional: ${veterinarianName}`,
+        } : undefined,
+      });
+      cursor = itemEndMs + (service.requiredResource ? (service.resourceBufferMinutes ?? 15) * 60_000 : 0);
     }
 
-    return {
-      appointment: saved,
-      warning,
-      conflict: conflictData,
-    };
+    const saved = await this.appointmentRepo.createBatch(
+      requests.map(({ appointment, serviceName, resourceName, bufferMinutes, notification }) => ({
+        appointment, serviceName, resourceName, bufferMinutes, notification,
+      })),
+      userId,
+    );
+    for (let index = 0; index < saved.length; index += 1) {
+      const request = requests[index];
+      const appt = saved[index];
+      this.auditRepo.log({
+        userId,
+        action: 'CREATE', targetId: appt.id, targetType: 'APPOINTMENT', user: actor,
+        details: `Agendamento criado para ${request.petName} (Tutor: ${client.name}) em ${formatDateBR(appt.startTime)} às ${formatTimeBR(appt.startTime)}.`,
+      });
+      if (client.email && !db.isAvailable()) {
+        this.notificationService.sendConfirmation(appt.id, client.email, client.name,
+          `Pet: ${request.petName}\nServiço: ${request.serviceName}\nData: ${formatDateBR(appt.startTime)} às ${formatTimeBR(appt.startTime)}\nVeterinário: ${veterinarianName}`);
+      }
+    }
+    return { appointment: saved[0], appointments: saved };
   }
 
   async updateAppointment(
@@ -224,23 +266,42 @@ export class SchedulingService {
 
     const startTime = dto.startTime || existing.startTime;
     let endTime = existing.endTime;
-    let warning: string | undefined;
     let conflictData: any | undefined;
+    const service = await this.serviceRepo.findById(dto.serviceId || existing.serviceId, userId);
 
-    if (dto.startTime || dto.durationMinutes) {
-      const service = await this.serviceRepo.findById(dto.serviceId || existing.serviceId, userId);
+    if (dto.startTime || dto.durationMinutes || dto.serviceId || dto.veterinarianName) {
       const duration = dto.durationMinutes || (service ? service.durationMinutes : 30);
       endTime = calculateEndTime(startTime, duration);
 
-      // Verificação de conflito informativo ignorando a si próprio
-      const existingAll = await this.appointmentRepo.findAll(userId);
-      const conflictCheck = hasScheduleConflict(existingAll, startTime, endTime, id);
+      const conflictCheck = await this.checkConflict(
+        startTime,
+        duration,
+        id,
+        userId,
+        dto.serviceId || existing.serviceId,
+        dto.veterinarianName || existing.veterinarianName,
+      );
       if (conflictCheck.hasConflict) {
-        warning = 'Alerta Informativo: Existe outro agendamento no mesmo intervalo de horário.';
+        const error: any = new Error('O profissional ou recurso necessário já está ocupado neste horário.');
+        error.statusCode = 409;
+        error.code = 'SCHEDULE_CONFLICT';
         conflictData = conflictCheck.conflictingWith;
+        error.conflict = conflictData;
+        throw error;
       }
     }
 
+    const existingDetailed = await this.appointmentRepo.findDetailedById(id, userId);
+    const updateNotification: AppointmentNotificationInput | undefined =
+      dto.startTime && existingDetailed?.clientEmail && existingDetailed.clientEmail !== '-'
+        ? {
+            type: 'ALTERACAO',
+            recipientEmail: existingDetailed.clientEmail,
+            recipientName: existingDetailed.clientName,
+            subject: 'Alteração de agendamento veterinário',
+            body: `Olá ${existingDetailed.clientName},\n\nO atendimento de ${existingDetailed.petName} foi reagendado.\nServiço: ${service?.name || existing.serviceId}\nNova data: ${formatDateBR(startTime)} às ${formatTimeBR(startTime)}\nProfissional: ${dto.veterinarianName || existing.veterinarianName}`,
+          }
+        : undefined;
     const updated = await this.appointmentRepo.update(
       id,
       {
@@ -249,6 +310,7 @@ export class SchedulingService {
         endTime,
       },
       userId,
+      { resourceName: service?.requiredResource, bufferMinutes: service?.resourceBufferMinutes ?? 15, notification: updateNotification },
     );
 
     if (!updated) {
@@ -257,6 +319,7 @@ export class SchedulingService {
 
     const user = dto.updatedByUser || 'Recepção (VetCare)';
     this.auditRepo.log({
+      userId,
       action: 'RESCHEDULE',
       targetId: id,
       targetType: 'APPOINTMENT',
@@ -264,7 +327,7 @@ export class SchedulingService {
       details: `Agendamento ${id} alterado. Início: ${formatDateBR(startTime)} às ${formatTimeBR(startTime)}`,
     });
 
-    if (dto.startTime && updated.clientEmail && updated.clientEmail !== '-') {
+    if (!db.isAvailable() && dto.startTime && updated.clientEmail && updated.clientEmail !== '-') {
       this.notificationService.sendUpdate(
         id,
         updated.clientEmail,
@@ -275,7 +338,6 @@ export class SchedulingService {
 
     return {
       appointment: updated,
-      warning,
       conflict: conflictData,
     };
   }
@@ -310,12 +372,23 @@ export class SchedulingService {
       throw err;
     }
 
-    const updated = await this.appointmentRepo.updateStatus(id, newStatus, userId);
+    const statusNotification: AppointmentNotificationInput | undefined =
+      existing.clientEmail && existing.clientEmail !== '-'
+        ? {
+            type: newStatus === 'CANCELADO' ? 'CANCELAMENTO' : 'ALTERACAO',
+            recipientEmail: existing.clientEmail,
+            recipientName: existing.clientName,
+            subject: newStatus === 'CANCELADO' ? 'Cancelamento de atendimento veterinário' : 'Atualização de atendimento veterinário',
+            body: `Olá ${existing.clientName},\n\nSituação do atendimento: ${newStatus}.\nPet: ${existing.petName}\nData: ${formatDateBR(existing.startTime)} às ${formatTimeBR(existing.startTime)}.`,
+          }
+        : undefined;
+    const updated = await this.appointmentRepo.updateStatus(id, newStatus, userId, statusNotification);
     if (!updated) {
       throw new Error('Falha ao atualizar agendamento.');
     }
 
     this.auditRepo.log({
+      userId,
       action: newStatus === 'CANCELADO' ? 'CANCEL' : 'UPDATE_STATUS',
       targetId: id,
       targetType: 'APPOINTMENT',
@@ -324,7 +397,7 @@ export class SchedulingService {
     });
 
     // Notificação E-mail Tutor
-    if (updated.clientEmail && updated.clientEmail !== '-') {
+    if (!db.isAvailable() && updated.clientEmail && updated.clientEmail !== '-') {
       if (newStatus === 'CANCELADO') {
         this.notificationService.sendCancellation(
           id,
@@ -371,7 +444,8 @@ export class SchedulingService {
     }
 
     this.auditRepo.log({
-      action: 'CANCEL',
+      userId,
+      action: 'DELETE',
       targetId: id,
       targetType: 'APPOINTMENT',
       user,

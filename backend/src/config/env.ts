@@ -27,6 +27,10 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET || 'vetcare-dev-super-secret-jwt-key-min32chars-2026',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '2h',
   bcryptSaltRounds: Number(process.env.BCRYPT_SALT_ROUNDS) || 12,
+  emergencyContactPhone: process.env.EMERGENCY_CONTACT_PHONE || '',
+  emailDeliveryUrl: process.env.EMAIL_DELIVERY_URL || '',
+  emailDeliveryToken: process.env.EMAIL_DELIVERY_TOKEN || '',
+  webhookEncryptionKey: process.env.WEBHOOK_ENCRYPTION_KEY || '',
 
   // Rate Limiting
   rateLimitWindowMs: Number(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000, // 15 minutos

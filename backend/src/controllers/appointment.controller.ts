@@ -9,6 +9,17 @@ export class AppointmentController {
     this.service = service;
   }
 
+  getTriage = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const userId = (req as AuthenticatedRequest).user?.id;
+      const serviceId = String(req.query.serviceId || '');
+      if (!serviceId) return res.status(400).json({ error: 'serviceId é obrigatório.' });
+      res.json(await this.service.getTriageForService(serviceId, userId));
+    } catch (err) {
+      next(err);
+    }
+  };
+
   list = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const userId = (req as AuthenticatedRequest).user?.id;
@@ -56,7 +67,7 @@ export class AppointmentController {
   checkConflict = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const userId = (req as AuthenticatedRequest).user?.id;
-      const { startTime, durationMinutes, ignoreAppointmentId } = req.query;
+      const { startTime, durationMinutes, ignoreAppointmentId, serviceId, veterinarianName } = req.query;
       if (!startTime) {
         return res.status(400).json({ error: 'startTime é obrigatório para checar conflitos.' });
       }
@@ -66,6 +77,8 @@ export class AppointmentController {
         duration,
         ignoreAppointmentId ? String(ignoreAppointmentId) : undefined,
         userId,
+        serviceId ? String(serviceId) : undefined,
+        veterinarianName ? String(veterinarianName) : undefined,
       );
       res.json(result);
     } catch (err) {
@@ -83,13 +96,15 @@ export class AppointmentController {
       }, userId);
       res.status(201).json({
         ...result.appointment,
-        warning: result.warning,
-        conflict: result.conflict,
+        appointments: result.appointments,
       });
     } catch (err: any) {
       const status = err.statusCode || 400;
       res.status(status).json({
         error: err.message || 'Erro ao processar agendamento',
+        code: err.code,
+        emergencyContact: err.emergencyContact,
+        conflict: err.conflict,
       });
     }
   };
@@ -112,6 +127,8 @@ export class AppointmentController {
       const statusCode = err.statusCode || 400;
       res.status(statusCode).json({
         error: err.message || 'Erro ao atualizar agendamento',
+        code: err.code,
+        conflict: err.conflict,
       });
     }
   };

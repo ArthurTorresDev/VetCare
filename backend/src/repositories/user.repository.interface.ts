@@ -7,6 +7,7 @@ export interface CreateUserData {
   role: User['role'];
   phone?: string;
   isActive?: boolean;
+  emailVerified?: boolean;
 }
 
 export interface UpdateUserData {
@@ -16,6 +17,7 @@ export interface UpdateUserData {
   phone?: string;
   passwordHash?: string;
   isActive?: boolean;
+  emailVerified?: boolean;
   lastLoginAt?: string;
 }
 

@@ -1,4 +1,4 @@
-﻿import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import {
   ClinicService,
   filterClientsByPrefix,
@@ -27,6 +27,7 @@ export function useScheduleForm(
   const [isTutorDropdownOpen, setIsTutorDropdownOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<ClientWithPets | null>(null);
   const [petId, setPetId] = useState('');
+  const [selectedPetIds, setSelectedPetIds] = useState<string[]>([]);
   const [serviceId, setServiceId] = useState('');
   const [vetName, setVetName] = useState('Veterinário(a) Clínico');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
@@ -39,6 +40,7 @@ export function useScheduleForm(
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [conflictingAppointment, setConflictingAppointment] = useState<any | null>(null);
+  const [isEmergencyMode, setIsEmergencyMode] = useState(false);
 
   // Estados de Feriados Nacionais (Brasil API) e Horários Especiais da VetCare
   const [dateCheckResult, setDateCheckResult] = useState<DateCheckResult | null>(null);
@@ -47,6 +49,14 @@ export function useScheduleForm(
   const [holidayConfirmedForDate, setHolidayConfirmedForDate] = useState<string | null>(null);
 
   const tutorInputRef = useRef<HTMLInputElement>(null);
+
+  const togglePetSelection = useCallback((id: string) => {
+    setSelectedPetIds((current) => {
+      const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
+      setPetId(next[0] || '');
+      return next;
+    });
+  }, []);
 
   const tutorRecommendations = useMemo(
     () => filterClientsByPrefix(clientes, tutorSearchInput) as ClientWithPets[],
@@ -76,6 +86,8 @@ export function useScheduleForm(
           startIso,
           duration,
           editingAppointment?.id,
+          serviceId,
+          vetName,
         );
         if (isMounted) {
           if (conflictCheck.hasConflict) {
@@ -95,7 +107,7 @@ export function useScheduleForm(
       isMounted = false;
       clearTimeout(timer);
     };
-  }, [isOpen, date, time, duration, holidayConfirmedForDate, editingAppointment]);
+  }, [isOpen, date, time, duration, holidayConfirmedForDate, editingAppointment, serviceId, vetName]);
 
   const handleDateChange = useCallback(
     (newDateRaw: string) => {
@@ -115,9 +127,11 @@ export function useScheduleForm(
   const openModal = useCallback(
     (datePreset?: string, timePreset?: string) => {
       setEditingAppointment(null);
+      setIsEmergencyMode(false);
       setTutorSearchInput('');
       setSelectedClient(null);
       setPetId('');
+      setSelectedPetIds([]);
       setIsTutorDropdownOpen(false);
       setNotes('');
       setErrorMessage(null);
@@ -135,7 +149,7 @@ export function useScheduleForm(
 
       if (services.length > 0) {
         setServiceId(services[0].id);
-        setDuration(services[0].durationMinutes);
+        setDuration(services[0].durationMinutes ?? 0);
       }
 
       setIsOpen(true);
@@ -148,11 +162,13 @@ export function useScheduleForm(
       if (appt.status === 'CONCLUIDO') return;
 
       setEditingAppointment(appt);
+      setIsEmergencyMode(false);
       const matchingClient = clientes.find((c) => c.id === appt.clientId) || null;
       setSelectedClient(matchingClient);
       setTutorSearchInput(matchingClient?.name || appt.clientName || '');
       setIsTutorDropdownOpen(false);
       setPetId(appt.petId);
+      setSelectedPetIds([appt.petId]);
       setServiceId(appt.serviceId);
       setVetName(appt.veterinarianName || 'Veterinário(a) Clínico');
 
@@ -160,12 +176,12 @@ export function useScheduleForm(
       const end = new Date(appt.endTime);
       const localDate = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
       const localTime = `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`;
-      const diffMins = Math.max(15, Math.round((end.getTime() - start.getTime()) / 60_000));
+      const diffMins = Math.max(0, Math.round((end.getTime() - start.getTime()) / 60_000));
 
       setDate(localDate);
       setPreviousValidDate(localDate);
       setTime(localTime);
-      setDuration(isNaN(diffMins) ? 30 : diffMins);
+      setDuration(isNaN(diffMins) ? 0 : diffMins);
       setNotes(appt.notes || '');
       setErrorMessage(null);
       setConflictingAppointment(null);
@@ -179,6 +195,7 @@ export function useScheduleForm(
   const closeModal = useCallback(() => {
     setIsOpen(false);
     setEditingAppointment(null);
+    setIsEmergencyMode(false);
     setErrorMessage(null);
     setConflictingAppointment(null);
     setShowHolidayConfirmation(false);
@@ -190,12 +207,14 @@ export function useScheduleForm(
     setTutorSearchInput(client.name);
     setIsTutorDropdownOpen(false);
     setPetId(client.pets?.[0]?.id ?? '');
+    setSelectedPetIds(client.pets?.[0]?.id ? [client.pets[0].id] : []);
   }, []);
 
   const clearTutor = useCallback(() => {
     setSelectedClient(null);
     setTutorSearchInput('');
     setPetId('');
+    setSelectedPetIds([]);
     setIsTutorDropdownOpen(false);
     tutorInputRef.current?.focus();
   }, []);
@@ -213,6 +232,10 @@ export function useScheduleForm(
             : [...current.pets, pet],
       };
     });
+    if (!isEdit) {
+      setPetId(pet.id);
+      setSelectedPetIds((current) => current.includes(pet.id) ? current : [...current, pet.id]);
+    }
   }, []);
 
   const handleServiceChange = useCallback(
@@ -220,11 +243,41 @@ export function useScheduleForm(
       setServiceId(newServiceId);
       const srv = services.find((s) => s.id === newServiceId);
       if (srv) {
-        setDuration(srv.durationMinutes);
+        setDuration(srv.durationMinutes ?? 0);
+        setIsEmergencyMode(srv.category === 'EMERGENCIA');
       }
     },
     [services],
   );
+
+  const applyEmergencyNow = useCallback(() => {
+    const now = new Date();
+    const nowDate = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, '0'),
+      String(now.getDate()).padStart(2, '0'),
+    ].join('-');
+    const nowTime = [
+      String(now.getHours()).padStart(2, '0'),
+      String(now.getMinutes()).padStart(2, '0'),
+    ].join(':');
+    const emergencyService =
+      services.find((s) => s.category === 'EMERGENCIA' && s.isActive !== false) ||
+      services.find((s) => s.category === 'EMERGENCIA');
+
+    setDate(nowDate);
+    setPreviousValidDate(nowDate);
+    setTime(nowTime);
+    setHolidayConfirmedForDate(nowDate);
+    setShowHolidayConfirmation(false);
+    setErrorMessage(null);
+    setIsEmergencyMode(true);
+
+    if (emergencyService) {
+      setServiceId(emergencyService.id);
+      setDuration(emergencyService.durationMinutes ?? 0);
+    }
+  }, [services]);
 
   /**
    * Executa a criação efetiva do agendamento
@@ -259,6 +312,7 @@ export function useScheduleForm(
         const created = await appointmentService.createAppointment({
           clientId: selectedClient.id,
           petId,
+          petIds: selectedPetIds,
           serviceId,
           veterinarianName: vetName,
           startTime: startIso,
@@ -266,7 +320,7 @@ export function useScheduleForm(
           notes,
           createdByUser: loggedInUserName || 'Usuário autenticado',
         });
-        onSuccess(created, false);
+        for (const saved of created.appointments || [created]) onSuccess(saved, false);
       }
       closeModal();
     } catch (err: any) {
@@ -281,6 +335,7 @@ export function useScheduleForm(
     editingAppointment,
     selectedClient,
     petId,
+    selectedPetIds,
     serviceId,
     vetName,
     date,
@@ -311,6 +366,7 @@ export function useScheduleForm(
 
       // Se houver aviso de feriado ou horário especial e ainda não tiver sido confirmado explicitamente:
       if (
+        !isEmergencyMode &&
         dateCheckResult?.hasWarning &&
         !showHolidayConfirmation &&
         holidayConfirmedForDate !== date
@@ -324,6 +380,7 @@ export function useScheduleForm(
     [
       selectedClient,
       petId,
+      isEmergencyMode,
       dateCheckResult,
       showHolidayConfirmation,
       holidayConfirmedForDate,
@@ -366,6 +423,8 @@ export function useScheduleForm(
     clearTutor,
     addPetToSelectedClient,
     petId,
+    selectedPetIds,
+    togglePetSelection,
     setPetId,
     serviceId,
     handleServiceChange,
@@ -381,6 +440,8 @@ export function useScheduleForm(
     setNotes,
     submitting,
     errorMessage,
+    isEmergencyMode,
+    applyEmergencyNow,
     conflictingAppointment,
     handleSubmit,
     tutorInputRef,

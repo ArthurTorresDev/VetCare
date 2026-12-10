@@ -8,6 +8,8 @@ interface ConfirmDialogProps {
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  loadingLabel?: string;
+  isLoading?: boolean;
   isDestructive?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -19,6 +21,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   message,
   confirmLabel = 'Confirmar',
   cancelLabel = 'Cancelar',
+  loadingLabel = 'Processando...',
+  isLoading = false,
   isDestructive = false,
   onConfirm,
   onCancel,
@@ -54,20 +58,25 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
         <div className="flex justify-end gap-2">
           <button
+            type="button"
             onClick={onCancel}
-            className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 text-xs font-semibold hover:bg-slate-50 cursor-pointer transition-colors"
+            disabled={isLoading}
+            className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 text-xs font-semibold hover:bg-slate-50 cursor-pointer transition-colors disabled:opacity-50"
           >
             {cancelLabel}
           </button>
           <button
+            type="button"
             onClick={onConfirm}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold text-white cursor-pointer transition-colors ${
+            disabled={isLoading}
+            className={`px-4 py-2 rounded-lg text-xs font-semibold text-white cursor-pointer transition-colors inline-flex items-center gap-1.5 disabled:opacity-75 ${
               isDestructive
                 ? 'bg-rose-600 hover:bg-rose-700 shadow-sm shadow-rose-600/20'
                 : 'bg-emerald-600 hover:bg-emerald-700 shadow-sm shadow-emerald-600/20'
             }`}
           >
-            {confirmLabel}
+            {isLoading && <i className="ph ph-spinner animate-spin text-sm"></i>}
+            {isLoading ? loadingLabel : confirmLabel}
           </button>
         </div>
       </div>

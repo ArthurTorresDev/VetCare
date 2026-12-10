@@ -6,7 +6,8 @@ import { USER_PREFERENCES_STORAGE_KEY } from '../repositories/index';
 import { RouteTransition } from '../components/RouteTransition';
 
 export const metadata: Metadata = {
-  title: 'VetCare',
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+  title: { default: 'VetCare | Agendamento veterinário', template: '%s | VetCare' },
   description: 'Sistema de gestão veterinária com agendamento.',
   icons: {
     icon: '/favicon.png',
