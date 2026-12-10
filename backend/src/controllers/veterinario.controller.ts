@@ -43,9 +43,10 @@ export class VeterinarioController {
     this.audit = audit;
   }
 
-  list = async (_req: Request, res: Response) => {
+  list = async (req: Request, res: Response) => {
     try {
-      res.json(await this.repo.findAll());
+      const userId = (req as AuthenticatedRequest).user?.id;
+      res.json(await this.repo.findAll(userId));
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Erro ao listar veterinários.' });
     }
@@ -53,7 +54,8 @@ export class VeterinarioController {
 
   getById = async (req: Request, res: Response) => {
     try {
-      const vet = await this.repo.findById(String(req.params.id));
+      const userId = (req as AuthenticatedRequest).user?.id;
+      const vet = await this.repo.findById(String(req.params.id), userId);
       if (!vet) return res.status(404).json({ error: 'Veterinário não encontrado.' });
       res.json(vet);
     } catch (err: any) {
@@ -74,14 +76,15 @@ export class VeterinarioController {
       if (await this.repo.findByEmail(email))
         return res.status(409).json({ error: 'Já existe um veterinário com este e-mail.' });
 
+      const user = (req as AuthenticatedRequest).user;
       const created = await this.repo.create({
         nome: String(data.nome).trim(),
         crmv,
         telefone: data.telefone ? String(data.telefone).trim() : undefined,
         email,
-      });
-      const user = (req as AuthenticatedRequest).user;
+      }, user?.id);
       this.audit.log({
+        userId: user?.id,
         action: 'CREATE',
         targetId: created.id,
         targetType: 'VETERINARIO',
@@ -105,7 +108,8 @@ export class VeterinarioController {
       const validationError = validateVeterinario(data, true);
       if (validationError) return res.status(400).json({ error: validationError });
 
-      const current = await this.repo.findById(id);
+      const user = (req as AuthenticatedRequest).user;
+      const current = await this.repo.findById(id, user?.id);
       if (!current) return res.status(404).json({ error: 'Veterinário não encontrado.' });
 
       if (typeof data.crmv === 'string') {
@@ -126,11 +130,11 @@ export class VeterinarioController {
         ...(Object.prototype.hasOwnProperty.call(data, 'telefone')
           ? { telefone: data.telefone ? String(data.telefone).trim() : '' }
           : {}),
-      });
+      }, user?.id);
       if (!updated) return res.status(404).json({ error: 'Veterinário não encontrado.' });
 
-      const user = (req as AuthenticatedRequest).user;
       this.audit.log({
+        userId: user?.id,
         action: 'UPDATE',
         targetId: id,
         targetType: 'VETERINARIO',
@@ -150,14 +154,15 @@ export class VeterinarioController {
   delete = async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
-      const vet = await this.repo.findById(id);
+      const user = (req as AuthenticatedRequest).user;
+      const vet = await this.repo.findById(id, user?.id);
       if (!vet) return res.status(404).json({ error: 'Veterinário não encontrado.' });
 
-      const success = await this.repo.delete(id);
+      const success = await this.repo.delete(id, user?.id);
       if (!success) return res.status(404).json({ error: 'Veterinário não encontrado.' });
 
-      const user = (req as AuthenticatedRequest).user;
       this.audit.log({
+        userId: user?.id,
         action: 'DELETE',
         targetId: id,
         targetType: 'VETERINARIO',

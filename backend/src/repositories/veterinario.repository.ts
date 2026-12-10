@@ -10,25 +10,37 @@ export class VeterinarioRepository {
     this.store = store;
   }
 
-  async findAll(): Promise<Veterinario[]> {
+  async findAll(userId?: string): Promise<Veterinario[]> {
     if (db.isAvailable()) {
-      const res = await db.query<any>(
-        'SELECT id, nome, crmv, telefone, email, criado_em AS "criadoEm" FROM veterinario ORDER BY nome ASC',
-      );
+      let sql = 'SELECT id, user_id AS "userId", nome, crmv, telefone, email, criado_em AS "criadoEm" FROM veterinario';
+      const params: unknown[] = [];
+      if (userId) {
+        params.push(userId);
+        sql += ' WHERE user_id = $1 OR user_id IS NULL';
+      }
+      sql += ' ORDER BY nome ASC';
+      const res = await db.query<any>(sql, params);
       return res.rows;
+    }
+    if (userId) {
+      return this.store.veterinarios.filter((v) => !v.userId || v.userId === userId);
     }
     return [...this.store.veterinarios];
   }
 
-  async findById(id: string): Promise<Veterinario | null> {
+  async findById(id: string, userId?: string): Promise<Veterinario | null> {
     if (db.isAvailable()) {
-      const res = await db.query<any>(
-        'SELECT id, nome, crmv, telefone, email, criado_em AS "criadoEm" FROM veterinario WHERE id = $1 LIMIT 1',
-        [id],
-      );
+      let sql = 'SELECT id, user_id AS "userId", nome, crmv, telefone, email, criado_em AS "criadoEm" FROM veterinario WHERE id = $1';
+      const params: unknown[] = [id];
+      if (userId) {
+        params.push(userId);
+        sql += ' AND (user_id = $2 OR user_id IS NULL)';
+      }
+      sql += ' LIMIT 1';
+      const res = await db.query<any>(sql, params);
       return res.rows[0] || null;
     }
-    return this.store.veterinarios.find((v) => v.id === id) || null;
+    return this.store.veterinarios.find((v) => v.id === id && (!userId || !v.userId || v.userId === userId)) || null;
   }
 
   async findByCrmv(crmv: string): Promise<Veterinario | null> {
@@ -55,17 +67,18 @@ export class VeterinarioRepository {
     return this.store.veterinarios.find((v) => v.email.toLowerCase() === normalizedEmail) || null;
   }
 
-  async create(data: Omit<Veterinario, 'id' | 'criadoEm'>): Promise<Veterinario> {
+  async create(data: Omit<Veterinario, 'id' | 'criadoEm'>, userId?: string): Promise<Veterinario> {
     const now = new Date().toISOString();
     const id = crypto.randomUUID();
 
     if (db.isAvailable()) {
       const res = await db.query<any>(
-        `INSERT INTO veterinario (id, nome, crmv, telefone, email, criado_em)
-         VALUES ($1, $2, $3, $4, $5, NOW())
-         RETURNING id, nome, crmv, telefone, email, criado_em AS "criadoEm"`,
+        `INSERT INTO veterinario (id, user_id, nome, crmv, telefone, email, criado_em)
+         VALUES ($1, $2, $3, $4, $5, $6, NOW())
+         RETURNING id, user_id AS "userId", nome, crmv, telefone, email, criado_em AS "criadoEm"`,
         [
           id,
+          userId || null,
           data.nome.trim(),
           data.crmv.trim().toUpperCase(),
           data.telefone || null,
@@ -77,6 +90,7 @@ export class VeterinarioRepository {
 
     const created: Veterinario = {
       id,
+      userId,
       nome: data.nome.trim(),
       crmv: data.crmv.trim().toUpperCase(),
       telefone: data.telefone,
@@ -90,31 +104,38 @@ export class VeterinarioRepository {
   async update(
     id: string,
     data: Partial<Omit<Veterinario, 'id' | 'criadoEm'>>,
+    userId?: string,
   ): Promise<Veterinario | null> {
     if (db.isAvailable()) {
-      const current = await this.findById(id);
+      const current = await this.findById(id, userId);
       if (!current) return null;
 
-      const res = await db.query<any>(
-        `UPDATE veterinario
+      let sql = `UPDATE veterinario
          SET nome = COALESCE($2, nome),
              crmv = COALESCE($3, crmv),
              telefone = COALESCE($4, telefone),
              email = COALESCE($5, email)
-         WHERE id = $1
-         RETURNING id, nome, crmv, telefone, email, criado_em AS "criadoEm"`,
-        [
-          id,
-          data.nome ? data.nome.trim() : null,
-          data.crmv ? data.crmv.trim().toUpperCase() : null,
-          data.telefone ?? null,
-          data.email ? data.email.trim().toLowerCase() : null,
-        ],
-      );
+         WHERE id = $1`;
+      const params: unknown[] = [
+        id,
+        data.nome ? data.nome.trim() : null,
+        data.crmv ? data.crmv.trim().toUpperCase() : null,
+        data.telefone ?? null,
+        data.email ? data.email.trim().toLowerCase() : null,
+      ];
+      if (userId) {
+        params.push(userId);
+        sql += ` AND (user_id = $${params.length} OR user_id IS NULL)`;
+      }
+      sql += ' RETURNING id, user_id AS "userId", nome, crmv, telefone, email, criado_em AS "criadoEm"';
+
+      const res = await db.query<any>(sql, params);
       return res.rows[0] || null;
     }
 
-    const index = this.store.veterinarios.findIndex((v) => v.id === id);
+    const index = this.store.veterinarios.findIndex(
+      (v) => v.id === id && (!userId || !v.userId || v.userId === userId),
+    );
     if (index === -1) return null;
 
     const current = this.store.veterinarios[index];
@@ -129,13 +150,22 @@ export class VeterinarioRepository {
     return updated;
   }
 
-  async delete(id: string): Promise<boolean> {
+  async delete(id: string, userId?: string): Promise<boolean> {
     if (db.isAvailable()) {
-      const res = await db.query('DELETE FROM veterinario WHERE id = $1 RETURNING id', [id]);
+      let sql = 'DELETE FROM veterinario WHERE id = $1';
+      const params: unknown[] = [id];
+      if (userId) {
+        params.push(userId);
+        sql += ' AND (user_id = $2 OR user_id IS NULL)';
+      }
+      sql += ' RETURNING id';
+      const res = await db.query(sql, params);
       return (res.rowCount ?? 0) > 0;
     }
 
-    const idx = this.store.veterinarios.findIndex((v) => v.id === id);
+    const idx = this.store.veterinarios.findIndex(
+      (v) => v.id === id && (!userId || !v.userId || v.userId === userId),
+    );
     if (idx === -1) return false;
     this.store.veterinarios.splice(idx, 1);
     return true;
