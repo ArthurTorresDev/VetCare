@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 import { ClinicService, DateCheckResult, formatCurrencyBRL, getPetIcon, Veterinario } from '@vetcare/shared';
 import { ClientWithPets } from '../../types/index';
 import { VETS_LIST } from '../../config/constants';
+import { useModalPresence } from '../../hooks/useModalPresence';
 import DatePicker from 'react-datepicker';
 import { ptBR } from 'date-fns/locale';
 import 'react-datepicker/dist/react-datepicker.css';
@@ -102,6 +103,8 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
   confirmHolidayAndSave,
   dismissHolidayPrompt,
 }) => {
+  const { shouldRender, backdropAnimationClass, panelAnimationClass } = useModalPresence(isOpen);
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -116,22 +119,27 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, showHolidayConfirmation, dismissHolidayPrompt, onClose]);
 
-  if (!isOpen) return null;
+  if (!shouldRender) return null;
 
   const veterinarianNames = veterinarios.length
     ? veterinarios.map((veterinario) => veterinario.nome)
     : VETS_LIST;
 
   const selectedService = services.find((s) => s.id === serviceId);
+  const timeOptions = Array.from({ length: 49 }, (_, index) => {
+    const minutes = 7 * 60 + index * 15;
+    return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  });
+  const durationOptions = Array.from({ length: 13 }, (_, index) => index * 15);
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="new-appointment-title"
-      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fadeIn"
+      className={`fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 ${backdropAnimationClass}`}
     >
-      <div className="bg-white rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl border border-slate-100 max-h-[90dvh] overflow-y-auto relative">
+      <div className={`bg-white rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl border border-slate-100 max-h-[90dvh] overflow-y-auto relative ${panelAnimationClass}`}>
         {/* Cabeçalho Didático */}
         <div className="flex justify-between items-start mb-4">
           <div>
@@ -161,11 +169,10 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
         {/* Guia Didático por Etapas */}
         <div className="grid grid-cols-3 gap-2 mb-5 text-center text-[11px] font-semibold">
           <div
-            className={`py-1.5 px-2 rounded-lg border flex items-center justify-center gap-1.5 ${
-              selectedClient && petId
-                ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
-                : 'bg-slate-50 border-slate-200 text-slate-600'
-            }`}
+            className={`py-1.5 px-2 rounded-lg border flex items-center justify-center gap-1.5 ${selectedClient && petId
+              ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+              : 'bg-slate-50 border-slate-200 text-slate-600'
+              }`}
           >
             <span className="w-4 h-4 rounded-full bg-slate-200 text-slate-700 text-[10px] flex items-center justify-center font-bold">
               1
@@ -173,11 +180,10 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
             <span>Paciente</span>
           </div>
           <div
-            className={`py-1.5 px-2 rounded-lg border flex items-center justify-center gap-1.5 ${
-              serviceId
-                ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
-                : 'bg-slate-50 border-slate-200 text-slate-600'
-            }`}
+            className={`py-1.5 px-2 rounded-lg border flex items-center justify-center gap-1.5 ${serviceId
+              ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+              : 'bg-slate-50 border-slate-200 text-slate-600'
+              }`}
           >
             <span className="w-4 h-4 rounded-full bg-slate-200 text-slate-700 text-[10px] flex items-center justify-center font-bold">
               2
@@ -185,11 +191,10 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
             <span>Serviço</span>
           </div>
           <div
-            className={`py-1.5 px-2 rounded-lg border flex items-center justify-center gap-1.5 ${
-              date && time
-                ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
-                : 'bg-slate-50 border-slate-200 text-slate-600'
-            }`}
+            className={`py-1.5 px-2 rounded-lg border flex items-center justify-center gap-1.5 ${date && time
+              ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+              : 'bg-slate-50 border-slate-200 text-slate-600'
+              }`}
           >
             <span className="w-4 h-4 rounded-full bg-slate-200 text-slate-700 text-[10px] flex items-center justify-center font-bold">
               3
@@ -447,11 +452,10 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
                       return (
                         <label
                           key={p.id}
-                          className={`group flex cursor-pointer items-center justify-between gap-2.5 rounded-xl border p-2.5 transition-all focus-within:ring-2 focus-within:ring-emerald-500 ${
-                            isSelected
-                              ? 'border-emerald-400 bg-emerald-50/70 shadow-xs'
-                              : 'border-slate-200 bg-white hover:border-emerald-200 hover:bg-slate-50'
-                          }`}
+                          className={`group flex cursor-pointer items-center justify-between gap-2.5 rounded-xl border p-2.5 transition-all focus-within:ring-2 focus-within:ring-emerald-500 ${isSelected
+                            ? 'border-emerald-400 bg-emerald-50/70 shadow-xs'
+                            : 'border-slate-200 bg-white hover:border-emerald-200 hover:bg-slate-50'
+                            }`}
                         >
                           <input
                             type={isEditing ? 'radio' : 'checkbox'}
@@ -462,11 +466,10 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
                           />
                           <div className="flex items-center gap-2.5 min-w-0">
                             <div
-                              className={`w-8 h-8 rounded-full flex items-center justify-center text-base shrink-0 border transition-colors ${
-                                isSelected
-                                  ? 'bg-emerald-600 text-white border-emerald-600'
-                                  : 'bg-slate-100 text-slate-500 border-slate-200 group-hover:bg-emerald-50 group-hover:text-emerald-600'
-                              }`}
+                              className={`w-8 h-8 rounded-full flex items-center justify-center text-base shrink-0 border transition-colors ${isSelected
+                                ? 'bg-emerald-600 text-white border-emerald-600'
+                                : 'bg-slate-100 text-slate-500 border-slate-200 group-hover:bg-emerald-50 group-hover:text-emerald-600'
+                                }`}
                             >
                               <i className={`ph-fill ${petIcon}`}></i>
                             </div>
@@ -479,11 +482,10 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
                           </div>
                           <span
                             aria-hidden="true"
-                            className={`w-5 h-5 rounded-full flex items-center justify-center text-xs shrink-0 border transition-colors ${
-                              isSelected
-                                ? 'bg-emerald-600 border-emerald-600 text-white'
-                                : 'bg-white border-slate-300 text-transparent group-hover:border-emerald-300'
-                            }`}
+                            className={`w-5 h-5 rounded-full flex items-center justify-center text-xs shrink-0 border transition-colors ${isSelected
+                              ? 'bg-emerald-600 border-emerald-600 text-white'
+                              : 'bg-white border-slate-300 text-transparent group-hover:border-emerald-300'
+                              }`}
                           >
                             <i className="ph-bold ph-check"></i>
                           </span>
@@ -518,6 +520,9 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
                 className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
                 required
               >
+                <option value="" disabled>
+                  Selecione um procedimento...
+                </option>
                 {services.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} ({s.durationMinutes > 0 ? `${s.durationMinutes} min` : 'Sem duração fixa'}) — {formatCurrencyBRL(s.price)}
@@ -558,10 +563,10 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
                     setDate(
                       selectedDate
                         ? [
-                            selectedDate.getFullYear(),
-                            String(selectedDate.getMonth() + 1).padStart(2, '0'),
-                            String(selectedDate.getDate()).padStart(2, '0'),
-                          ].join('-')
+                          selectedDate.getFullYear(),
+                          String(selectedDate.getMonth() + 1).padStart(2, '0'),
+                          String(selectedDate.getDate()).padStart(2, '0'),
+                        ].join('-')
                         : '',
                     );
                   }}
@@ -577,39 +582,42 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
                 <label htmlFor="appointment-time" className="block text-[11px] font-semibold text-slate-600 mb-1">
                   Horário de Início:
                 </label>
-                <input
+                <select
                   id="appointment-time"
-                  type="time"
                   value={time}
                   onChange={(e) => setTime(e.target.value)}
                   className="w-full bg-white border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
                   required
-                />
+                  aria-label="Selecione o horário de início, em formato 24 horas"
+                >
+                  {!timeOptions.includes(time) && time && <option value={time}>{time} (selecionado)</option>}
+                  {timeOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+                </select>
               </div>
 
               <div>
                 <label htmlFor="appointment-duration" className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  Duração (minutos):
+                  Duração:
                 </label>
-                <input
+                <select
                   id="appointment-duration"
-                  type="number"
-                  step={5}
-                  min={0}
                   value={duration}
                   onChange={(e) => setDuration(Number(e.target.value))}
                   className="w-full bg-white border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
-                />
+                  aria-label="Selecione a duração do atendimento"
+                >
+                  {!durationOptions.includes(duration) && <option value={duration}>{duration === 0 ? 'Tempo indeterminado' : `${duration} minutos`}</option>}
+                  {[...durationOptions.filter((option) => option !== 0), 0].map((option) => (
+                    <option key={option} value={option}>
+                      {option === 0 ? 'Indeterminado' : `${option} minutos`}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
             {/* Alerta de Feriado Nacional (Brasil API) e Horário Especial */}
-            {checkingDate ? (
-              <div className="flex items-center gap-2 text-[11px] text-slate-500 py-1">
-                <i className="ph ph-spinner animate-spin text-emerald-600"></i>
-                <span>Verificando feriados nacionais e expediente da clínica...</span>
-              </div>
-            ) : (
+            {!checkingDate &&
               dateCheckResult &&
               dateCheckResult.hasWarning && (
                 <div className="bg-amber-50/90 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 animate-fadeIn space-y-1.5 shadow-xs">
@@ -629,8 +637,7 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
                     </div>
                   )}
                 </div>
-              )
-            )}
+              )}
 
             <div>
               <label htmlFor="appointment-vet" className="block text-[11px] font-semibold text-slate-600 mb-1">
@@ -641,7 +648,11 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
                 value={vetName}
                 onChange={(e) => setVetName(e.target.value)}
                 className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
+                required
               >
+                <option value="" disabled>
+                  Selecione um veterinário...
+                </option>
                 {vetName && !veterinarianNames.includes(vetName) && (
                   <option key={vetName} value={vetName}>
                     {vetName} (do agendamento)
@@ -754,3 +765,4 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
     </div>
   );
 };
+

@@ -209,7 +209,7 @@ export class SchedulingService {
       const appointment: Appointment = {
         id: crypto.randomUUID(), userId, clientId: client.id, petId: pet.id, serviceId: service.id,
         veterinarianName, startTime: itemStart, endTime: new Date(itemEndMs).toISOString(),
-        status: 'AGENDADO', notes: dto.notes, triageAnswers: dto.triageAnswers,
+        status: isEmergencyService ? 'EM_ATENDIMENTO' : 'AGENDADO', notes: dto.notes, triageAnswers: dto.triageAnswers,
         googleSyncStatus: 'SYNCED', createdByUser: actor,
         createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
       };

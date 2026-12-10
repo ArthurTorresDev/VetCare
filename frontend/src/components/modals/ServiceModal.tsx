@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { ClinicService, ServiceCategory } from '@vetcare/shared';
+import { useModalPresence } from '../../hooks/useModalPresence';
 
 interface ServiceModalProps {
   isOpen: boolean;
@@ -58,7 +59,9 @@ export const ServiceModal: React.FC<ServiceModalProps> = ({
     }
   }, [isOpen, editingService]);
 
-  if (!isOpen) return null;
+  const { shouldRender, backdropAnimationClass, panelAnimationClass } = useModalPresence(isOpen);
+
+  if (!shouldRender) return null;
 
   const isEditing = Boolean(editingService);
 
@@ -94,9 +97,9 @@ export const ServiceModal: React.FC<ServiceModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fadeIn"
+      className={`fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 ${backdropAnimationClass}`}
     >
-      <div className="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100 max-h-[90dvh] overflow-y-auto">
+      <div className={`bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100 max-h-[90dvh] overflow-y-auto ${panelAnimationClass}`}>
         <div className="flex justify-between items-center mb-4">
           <div>
             <h3 className="text-lg font-bold text-slate-800">

@@ -239,10 +239,16 @@ export default function VetCareDashboard() {
 
   return (
     <div
-      className={`text-slate-800 antialiased bg-slate-50 flex ${
+      className={`relative text-slate-800 antialiased bg-slate-50 flex ${
         isGridViewportLocked ? 'h-dvh overflow-hidden' : 'min-h-dvh'
       }`}
     >
+      {/* Trilho contínuo da barra lateral para cobrir toda a altura da página */}
+      <div
+        aria-hidden="true"
+        className="sidebar-rail pointer-events-none absolute inset-y-0 left-0 bg-slate-900 z-40"
+      />
+
       {/* SIDEBAR */}
       <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
 
@@ -401,7 +407,7 @@ export default function VetCareDashboard() {
 
       {/* MODAIS */}
       {/* 1. Detalhes do Agendamento */}
-      {selectedAppointment && <AppointmentDetailModal
+      <AppointmentDetailModal
         appointment={selectedAppointment}
         onClose={() => setSelectedAppointment(null)}
         onEdit={(appt) => {
@@ -426,10 +432,10 @@ export default function VetCareDashboard() {
             petName: selectedAppointment?.petName || 'este pet',
           });
         }}
-      />}
+      />
 
       {/* 2. Agendamento (Criação e Edição) */}
-      {scheduleForm.isOpen && <NewAppointmentModal
+      <NewAppointmentModal
         isOpen={scheduleForm.isOpen}
         isEditing={Boolean(scheduleForm.editingAppointment)}
         onClose={scheduleForm.closeModal}
@@ -473,7 +479,7 @@ export default function VetCareDashboard() {
         showHolidayConfirmation={scheduleForm.showHolidayConfirmation}
         confirmHolidayAndSave={scheduleForm.confirmHolidayAndSave}
         dismissHolidayPrompt={scheduleForm.dismissHolidayPrompt}
-      />}
+      />
 
       {/* 3. Tutor (Criação e Edição) */}
       {tutorForm.isOpen && <NewTutorModal
@@ -524,7 +530,7 @@ export default function VetCareDashboard() {
       />}
 
       {/* 5. Serviço Clínico (Criação e Edição) */}
-      {isServiceModalOpen && <ServiceModal
+      <ServiceModal
         isOpen={isServiceModalOpen}
         editingService={editingService}
         onClose={() => {
@@ -549,9 +555,9 @@ export default function VetCareDashboard() {
           }
           loadSupplementaryData();
         }}
-      />}
+      />
 
-      {isVeterinarioModalOpen && <VeterinarioModal
+      <VeterinarioModal
         isOpen={isVeterinarioModalOpen}
         editingVeterinario={editingVeterinario}
         onClose={() => {
@@ -576,7 +582,7 @@ export default function VetCareDashboard() {
           }
           loadSupplementaryData();
         }}
-      />}
+      />
 
       {/* 6. Confirmação de Remarcação (Drag & Drop na Grade) */}
       {pendingReschedule && <RescheduleConfirmModal

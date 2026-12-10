@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AppointmentDetailedView,
   AppointmentStatus,
@@ -10,6 +10,7 @@ import {
   formatCurrencyBRL,
   getPetIcon,
 } from '@vetcare/shared';
+import { useModalPresence } from '../../hooks/useModalPresence';
 
 interface AppointmentDetailModalProps {
   appointment: AppointmentDetailedView | null;
@@ -30,6 +31,11 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
 }) => {
   const [copyFeedback, setCopyFeedback] = useState('');
   const [loadingStatus, setLoadingStatus] = useState<AppointmentStatus | null>(null);
+  const autoStartedEmergencyRef = useRef<string | null>(null);
+  const lastAppointmentRef = useRef<AppointmentDetailedView | null>(appointment);
+  if (appointment) lastAppointmentRef.current = appointment;
+  const activeAppointment = appointment ?? lastAppointmentRef.current;
+  const { shouldRender, backdropAnimationClass, panelAnimationClass } = useModalPresence(Boolean(appointment));
 
   useEffect(() => {
     if (!appointment) return;
@@ -40,20 +46,35 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [appointment, onClose]);
 
-  if (!appointment) return null;
-
-  const triageEntries = Object.entries(appointment.triageAnswers || {});
   const isUpdating = loadingStatus !== null;
+  const isEmergencyAppointment = activeAppointment?.serviceCategory === 'EMERGENCIA';
+  const initialNextStatus: AppointmentStatus = isEmergencyAppointment ? 'EM_ATENDIMENTO' : 'CONFIRMADO';
 
   const handleStatusTransition = async (nextStatus: AppointmentStatus) => {
-    if (isUpdating) return;
+    if (!activeAppointment || isUpdating) return;
     setLoadingStatus(nextStatus);
     try {
-      await onUpdateStatus(appointment.id, nextStatus);
+      await onUpdateStatus(activeAppointment.id, nextStatus);
     } finally {
       setLoadingStatus(null);
     }
   };
+
+  useEffect(() => {
+    if (
+      !appointment ||
+      appointment.serviceCategory !== 'EMERGENCIA' ||
+      appointment.status !== 'AGENDADO' ||
+      autoStartedEmergencyRef.current === appointment.id
+    ) return;
+
+    autoStartedEmergencyRef.current = appointment.id;
+    void handleStatusTransition('EM_ATENDIMENTO');
+  }, [appointment, handleStatusTransition]);
+
+  if (!shouldRender || !activeAppointment) return null;
+
+  const triageEntries = Object.entries(activeAppointment.triageAnswers || {});
 
   const copyClinicalSummary = async () => {
     const triage = triageEntries
@@ -61,16 +82,16 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
       .join('\n');
     const summary = [
       'RESUMO DO ATENDIMENTO — VETCARE',
-      `Agendamento: ${appointment.id}`,
-      `Tutor: ${appointment.clientName} | ${appointment.clientPhone} | ${appointment.clientEmail}`,
-      `Paciente: ${appointment.petName} (${appointment.petSpecies} / ${appointment.petBreed})`,
-      `Serviço: ${appointment.serviceName}`,
-      `Profissional: ${appointment.veterinarianName}`,
-      `Início: ${formatDateBR(appointment.startTime)} às ${formatTimeBR(appointment.startTime)}`,
-      `Fim: ${formatDateBR(appointment.endTime)} às ${formatTimeBR(appointment.endTime)}`,
-      `Situação: ${appointment.status}`,
-      `Valor previsto: ${formatCurrencyBRL(appointment.servicePrice)}`,
-      appointment.notes ? `Observações clínicas:\n${appointment.notes}` : '',
+      `Agendamento: ${activeAppointment.id}`,
+      `Tutor: ${activeAppointment.clientName} | ${activeAppointment.clientPhone} | ${activeAppointment.clientEmail}`,
+      `Paciente: ${activeAppointment.petName} (${activeAppointment.petSpecies} / ${activeAppointment.petBreed})`,
+      `Serviço: ${activeAppointment.serviceName}`,
+      `Profissional: ${activeAppointment.veterinarianName}`,
+      `Início: ${formatDateBR(activeAppointment.startTime)} às ${formatTimeBR(activeAppointment.startTime)}`,
+      `Fim: ${formatDateBR(activeAppointment.endTime)} às ${formatTimeBR(activeAppointment.endTime)}`,
+      `Situação: ${activeAppointment.status}`,
+      `Valor previsto: ${formatCurrencyBRL(activeAppointment.servicePrice)}`,
+      activeAppointment.notes ? `Observações clínicas:\n${activeAppointment.notes}` : '',
       triage ? `Triagem:\n${triage}` : '',
     ].filter(Boolean).join('\n');
     try {
@@ -103,16 +124,16 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
     }
   };
 
-  const petIcon = getPetIcon(appointment.petSpecies);
+  const petIcon = getPetIcon(activeAppointment.petSpecies);
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="appointment-detail-title"
-      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fadeIn"
+      className={`fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 ${backdropAnimationClass}`}
     >
-      <div className="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100 max-h-[90dvh] overflow-y-auto">
+      <div className={`bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100 max-h-[90dvh] overflow-y-auto ${panelAnimationClass}`}>
         <div className="flex justify-between items-start mb-5">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl shrink-0 border border-emerald-100">
@@ -120,13 +141,13 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
             </div>
             <div>
               <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                {appointment.serviceCategory} &bull; {appointment.status}
+                {activeAppointment.serviceCategory} &bull; {activeAppointment.status}
               </span>
               <h3 id="appointment-detail-title" className="text-xl font-bold text-slate-800 mt-1">
-                {appointment.petName}
+                {activeAppointment.petName}
               </h3>
               <p className="text-xs text-slate-500">
-                {appointment.petSpecies} &bull; {appointment.petBreed}
+                {activeAppointment.petSpecies} &bull; {activeAppointment.petBreed}
               </p>
             </div>
           </div>
@@ -143,21 +164,21 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
         {/* Detalhes Clínicos */}
         <div className="space-y-2.5 text-xs sm:text-sm border-t border-b border-slate-100 py-4 my-2">
           {[
-            ['Tutor Responsável', `${appointment.clientName}`],
-            ['Telefone / WhatsApp', `${appointment.clientPhone}`],
-            ['E-mail do Tutor', appointment.clientEmail],
-            ['Procedimento', appointment.serviceName],
+            ['Tutor Responsável', `${activeAppointment.clientName}`],
+            ['Telefone / WhatsApp', `${activeAppointment.clientPhone}`],
+            ['E-mail do Tutor', activeAppointment.clientEmail],
+            ['Procedimento', activeAppointment.serviceName],
             [
               'Data & Horário',
-              `${formatDateBR(appointment.startTime)} às ${formatTimeBR(
-                appointment.startTime,
+              `${formatDateBR(activeAppointment.startTime)} às ${formatTimeBR(
+                activeAppointment.startTime,
               )}`,
             ],
-            ['Veterinário(a)', appointment.veterinarianName],
-            ['Valor Previsto', formatCurrencyBRL(appointment.servicePrice)],
+            ['Veterinário(a)', activeAppointment.veterinarianName],
+            ['Valor Previsto', formatCurrencyBRL(activeAppointment.servicePrice)],
             [
               'Criado por',
-              (appointment.createdByUser || 'Recepção (VetCare)').replace(/MedPet/gi, 'VetCare'),
+              (activeAppointment.createdByUser || 'Recepção (VetCare)').replace(/MedPet/gi, 'VetCare'),
             ],
           ].map(([label, value]) => (
             <div key={label} className="flex justify-between items-center py-0.5">
@@ -166,13 +187,13 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
             </div>
           ))}
 
-          {appointment.notes && (
+          {activeAppointment.notes && (
             <div className="pt-2 border-t border-slate-100">
               <span className="text-slate-500 block text-xs font-semibold mb-1">
                 Observações Clínicas:
               </span>
               <p className="text-xs text-slate-700 bg-slate-50 p-2.5 rounded-lg border border-slate-200 leading-relaxed">
-                {appointment.notes}
+                {activeAppointment.notes}
               </p>
             </div>
           )}
@@ -198,33 +219,36 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
 
         {/* Guia Didático de Fluxo de Estados */}
         <div className="mb-4 text-[11px] text-slate-400">
-          <strong>Fluxo Recomendado:</strong> Agendado &rarr; Confirmado &rarr; Em Atendimento &rarr; Concluído.
+          <strong>Fluxo Recomendado:</strong>{' '}
+          {isEmergencyAppointment
+            ? 'Em Atendimento → Concluído.'
+            : 'Agendado → Confirmado → Em Atendimento → Concluído.'}
         </div>
 
         {/* Ações de Transição de Estado */}
         <div className="space-y-2.5 pt-2 border-t border-slate-100">
-          {appointment.status === 'AGENDADO' && (
+          {activeAppointment.status === 'AGENDADO' && (
             <button
               type="button"
               disabled={isUpdating}
-              onClick={() => void handleStatusTransition('CONFIRMADO')}
+              onClick={() => void handleStatusTransition(initialNextStatus)}
               className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2.5 px-4 rounded-xl cursor-pointer transition-all shadow-sm shadow-emerald-600/20 flex items-center justify-center gap-2 disabled:opacity-75"
             >
-              {loadingStatus === 'CONFIRMADO' ? (
+              {loadingStatus === initialNextStatus ? (
                 <>
                   <i className="ph ph-spinner animate-spin text-sm"></i>
-                  Confirmando presença...
+                  {isEmergencyAppointment ? 'Iniciando atendimento...' : 'Confirmando presença...'}
                 </>
               ) : (
                 <>
-                  <i className="ph-bold ph-check text-sm"></i>
-                  Confirmar Presença
+                  <i className={`ph-bold ${isEmergencyAppointment ? 'ph-play' : 'ph-check'} text-sm`}></i>
+                  {isEmergencyAppointment ? 'Iniciar Atendimento' : 'Confirmar Presença'}
                 </>
               )}
             </button>
           )}
 
-          {appointment.status === 'CONFIRMADO' && (
+          {activeAppointment.status === 'CONFIRMADO' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
                 type="button"
@@ -265,7 +289,7 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
             </div>
           )}
 
-          {appointment.status === 'EM_ATENDIMENTO' && (
+          {activeAppointment.status === 'EM_ATENDIMENTO' && (
             <button
               type="button"
               disabled={isUpdating}
@@ -286,7 +310,7 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
             </button>
           )}
 
-          {appointment.status === 'CONCLUIDO' && (
+          {activeAppointment.status === 'CONCLUIDO' && (
             <div className="w-full flex items-center justify-center gap-2 text-xs font-semibold text-slate-500 bg-slate-100 py-2 px-3 rounded-xl border border-slate-200">
               <i className="ph-fill ph-lock text-slate-400"></i>
               Consulta finalizada — edição bloqueada
@@ -304,11 +328,11 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
               Copiar resumo
             </button>
 
-            {onEdit && appointment.status !== 'CONCLUIDO' && appointment.status !== 'CANCELADO' && (
+            {onEdit && activeAppointment.status !== 'CONCLUIDO' && activeAppointment.status !== 'CANCELADO' && (
               <button
                 type="button"
                 disabled={isUpdating}
-                onClick={() => onEdit(appointment)}
+                onClick={() => onEdit(activeAppointment)}
                 className="flex-1 min-w-[100px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50 cursor-pointer transition-colors disabled:opacity-50"
               >
                 <i className="ph ph-pencil-simple text-sm"></i>
@@ -316,11 +340,11 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
               </button>
             )}
 
-            {appointment.status !== 'CANCELADO' && appointment.status !== 'CONCLUIDO' && (
+            {activeAppointment.status !== 'CANCELADO' && activeAppointment.status !== 'CONCLUIDO' && (
               <button
                 type="button"
                 disabled={isUpdating}
-                onClick={() => onCancel(appointment.id)}
+                onClick={() => onCancel(activeAppointment.id)}
                 className="flex-1 min-w-[100px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs font-semibold text-amber-700 hover:bg-amber-100 cursor-pointer transition-colors disabled:opacity-50"
               >
                 <i className="ph ph-x-circle text-sm"></i>
@@ -332,7 +356,7 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
               <button
                 type="button"
                 disabled={isUpdating}
-                onClick={() => onDelete(appointment.id)}
+                onClick={() => onDelete(activeAppointment.id)}
                 className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-600 hover:text-white cursor-pointer transition-colors disabled:opacity-50"
                 title="Excluir permanentemente do sistema e do banco de dados"
               >

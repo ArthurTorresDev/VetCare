@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useModalPresence } from '../../hooks/useModalPresence';
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -27,16 +28,17 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onConfirm,
   onCancel,
 }) => {
-  if (!isOpen) return null;
+  const { shouldRender, backdropAnimationClass, panelAnimationClass } = useModalPresence(isOpen);
+  if (!shouldRender) return null;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
-      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fadeIn"
+      className={`fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 ${backdropAnimationClass}`}
     >
-      <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100">
+      <div className={`bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 ${panelAnimationClass}`}>
         <div className="flex items-center gap-3 mb-3">
           <div
             className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${

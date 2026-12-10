@@ -139,22 +139,28 @@ export function useScheduleForm(
       setShowHolidayConfirmation(false);
       setHolidayConfirmedForDate(null);
 
-      const targetDate = datePreset
-        ? formatToDateISO(datePreset)
-        : new Date().toISOString().split('T')[0];
+      const defaultTomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      const tomorrowDate = [
+        defaultTomorrow.getFullYear(),
+        String(defaultTomorrow.getMonth() + 1).padStart(2, '0'),
+        String(defaultTomorrow.getDate()).padStart(2, '0'),
+      ].join('-');
+      const tomorrowTime = [
+        String(defaultTomorrow.getHours()).padStart(2, '0'),
+        String(defaultTomorrow.getMinutes()).padStart(2, '0'),
+      ].join(':');
+
+      const targetDate = datePreset ? formatToDateISO(datePreset) : tomorrowDate;
       setDate(targetDate);
       setPreviousValidDate(targetDate);
-      if (timePreset) setTime(timePreset);
-      setVetName(veterinarios[0]?.nome || VETS_LIST[0]);
-
-      if (services.length > 0) {
-        setServiceId(services[0].id);
-        setDuration(services[0].durationMinutes ?? 0);
-      }
+      setTime(timePreset || tomorrowTime);
+      setVetName('');
+      setServiceId('');
+      setDuration(0);
 
       setIsOpen(true);
     },
-    [services, veterinarios],
+    [],
   );
 
   const openForEdit = useCallback(
@@ -292,6 +298,14 @@ export function useScheduleForm(
       setErrorMessage('Por favor, selecione um paciente (pet) deste tutor.');
       return;
     }
+    if (!serviceId) {
+      setErrorMessage('Por favor, selecione o procedimento / serviço clínico.');
+      return;
+    }
+    if (!vetName) {
+      setErrorMessage('Por favor, selecione o veterinário responsável.');
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -361,6 +375,14 @@ export function useScheduleForm(
       }
       if (!petId) {
         setErrorMessage('Por favor, selecione um paciente (pet) deste tutor.');
+        return;
+      }
+      if (!serviceId) {
+        setErrorMessage('Por favor, selecione o procedimento / serviço clínico.');
+        return;
+      }
+      if (!vetName) {
+        setErrorMessage('Por favor, selecione o veterinário responsável.');
         return;
       }
 
