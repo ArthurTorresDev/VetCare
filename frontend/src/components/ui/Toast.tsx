@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { CheckCircle, WarningCircle, Warning, Info, X } from '@phosphor-icons/react';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
@@ -43,12 +44,12 @@ export const ToastContainer: React.FC<ToastProps> = ({ toasts, onDismiss }) => {
                 : 'bg-slate-900/95 border-slate-700 text-white'
             }`}
           >
-            <div className="text-xl shrink-0 mt-0.5">
-              {isSuccess && <i className="ph-fill ph-check-circle text-emerald-400"></i>}
-              {isError && <i className="ph-fill ph-warning-circle text-rose-400"></i>}
-              {isWarning && <i className="ph-fill ph-warning text-amber-400"></i>}
+            <div className="shrink-0 mt-0.5">
+              {isSuccess && <CheckCircle size={20} weight="fill" className="text-emerald-400" />}
+              {isError && <WarningCircle size={20} weight="fill" className="text-rose-400" />}
+              {isWarning && <Warning size={20} weight="fill" className="text-amber-400" />}
               {!isSuccess && !isError && !isWarning && (
-                <i className="ph-fill ph-info text-sky-400"></i>
+                <Info size={20} weight="fill" className="text-sky-400" />
               )}
             </div>
 
@@ -62,7 +63,7 @@ export const ToastContainer: React.FC<ToastProps> = ({ toasts, onDismiss }) => {
               className="text-slate-400 hover:text-white p-1 rounded-md transition-colors"
               aria-label="Fechar notificação"
             >
-              <i className="ph ph-x text-sm"></i>
+              <X size={14} weight="bold" />
             </button>
           </div>
         );

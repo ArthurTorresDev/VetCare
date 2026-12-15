@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Warning, Question } from '@phosphor-icons/react';
 import { useModalPresence } from '../../hooks/useModalPresence';
 
 interface ConfirmDialogProps {
@@ -45,11 +46,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               isDestructive ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'
             }`}
           >
-            <i
-              className={`ph ${
-                isDestructive ? 'ph-warning' : 'ph-question'
-              } text-2xl`}
-            ></i>
+            {isDestructive ? (
+              <Warning size={22} weight="duotone" />
+            ) : (
+              <Question size={22} weight="duotone" />
+            )}
           </div>
           <h3 id="confirm-dialog-title" className="text-base font-bold text-slate-800">
             {title}

@@ -1,6 +1,13 @@
 'use client';
 
 import React from 'react';
+import {
+  CalendarCheck,
+  Stethoscope,
+  CheckCircle,
+  SealCheck,
+  CurrencyCircleDollar,
+} from '@phosphor-icons/react';
 import { AppointmentKPIStats, formatCurrencyBRL, PeriodFilter } from '@vetcare/shared';
 
 interface KPIStatsOverviewProps {
@@ -19,8 +26,8 @@ export const KPIStatsOverview: React.FC<KPIStatsOverviewProps> = ({ stats, perio
           <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
             Hoje
           </span>
-          <span className="w-6 h-6 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center text-base">
-            <i className="ph ph-calendar-check"></i>
+          <span className="w-7 h-7 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center ring-1 ring-sky-200/60">
+            <CalendarCheck size={16} weight="duotone" />
           </span>
         </div>
         <p className="text-xl font-bold text-slate-800 leading-tight">{stats.totalToday}</p>
@@ -33,8 +40,8 @@ export const KPIStatsOverview: React.FC<KPIStatsOverviewProps> = ({ stats, perio
           <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
             No Consultório
           </span>
-          <span className="w-6 h-6 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-base">
-            <i className="ph ph-stethoscope"></i>
+          <span className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center ring-1 ring-amber-200/60">
+            <Stethoscope size={16} weight="duotone" />
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -52,8 +59,8 @@ export const KPIStatsOverview: React.FC<KPIStatsOverviewProps> = ({ stats, perio
           <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
             Confirmados
           </span>
-          <span className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-base">
-            <i className="ph ph-check-circle"></i>
+          <span className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center ring-1 ring-emerald-200/60">
+            <CheckCircle size={16} weight="duotone" />
           </span>
         </div>
         <p className="text-xl font-bold text-slate-800 leading-tight">{stats.confirmed}</p>
@@ -66,8 +73,8 @@ export const KPIStatsOverview: React.FC<KPIStatsOverviewProps> = ({ stats, perio
           <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
             Finalizados
           </span>
-          <span className="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-base">
-            <i className="ph ph-seal-check"></i>
+          <span className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center ring-1 ring-indigo-200/60">
+            <SealCheck size={16} weight="duotone" />
           </span>
         </div>
         <p className="text-xl font-bold text-slate-800 leading-tight">{stats.completed}</p>
@@ -80,8 +87,8 @@ export const KPIStatsOverview: React.FC<KPIStatsOverviewProps> = ({ stats, perio
           <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider truncate">
             {periodTitle}
           </span>
-          <span className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-base shrink-0">
-            <i className="ph ph-currency-circle-dollar"></i>
+          <span className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center ring-1 ring-emerald-200/60 shrink-0">
+            <CurrencyCircleDollar size={16} weight="duotone" />
           </span>
         </div>
         <p className="text-lg font-bold text-slate-800 leading-tight">

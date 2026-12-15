@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { Sun, Moon, User, CaretDown, SignOut } from '@phosphor-icons/react';
 import { PeriodFilter } from '@vetcare/shared';
 import {
   TabType,
@@ -172,16 +173,16 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Perfil & Menu Rápido */}
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 border-l border-slate-200 pl-2 sm:pl-4">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={theme === 'light' ? 'Ativar modo escuro' : 'Ativar modo claro'}
-            aria-pressed={theme === 'dark'}
-            title={theme === 'light' ? 'Ativar modo escuro' : 'Ativar modo claro'}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-all hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 cursor-pointer"
-          >
-            <i className={`ph ${theme === 'light' ? 'ph-sun' : 'ph-moon'} text-xl`} aria-hidden="true"></i>
-          </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'light' ? 'Ativar modo escuro' : 'Ativar modo claro'}
+              aria-pressed={theme === 'dark'}
+              title={theme === 'light' ? 'Ativar modo escuro' : 'Ativar modo claro'}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-all hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 cursor-pointer"
+            >
+              {theme === 'light' ? <Sun size={18} weight="duotone" /> : <Moon size={18} weight="duotone" />}
+            </button>
 
           <div className="relative">
             <button
@@ -202,7 +203,7 @@ export const Header: React.FC<HeaderProps> = ({
                 ) : profile.name ? (
                   profile.name.slice(0, 2)
                 ) : (
-                  <i className="ph ph-user text-base" />
+                  <User size={16} weight="bold" />
                 )}
               </div>
 
@@ -215,7 +216,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </p>
               </div>
 
-              <i className="ph ph-caret-down text-slate-400"></i>
+              <CaretDown size={14} weight="bold" className="text-slate-400" />
             </button>
 
             {isProfileMenuOpen && (
@@ -286,9 +287,9 @@ export const Header: React.FC<HeaderProps> = ({
                       setIsProfileMenuOpen(false);
                       setIsLogoutDialogOpen(true);
                     }}
-                    className="w-full text-left px-4 py-2 text-sm text-rose-600 hover:bg-rose-50"
+                    className="w-full flex items-center gap-2 text-left px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 transition-colors"
                   >
-                    <i className="ph ph-sign-out mr-2"></i>
+                    <SignOut size={16} weight="bold" />
                     Sair
                   </button>
                 </div>
