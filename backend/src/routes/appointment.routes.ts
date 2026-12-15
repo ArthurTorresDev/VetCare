@@ -10,6 +10,8 @@ router.use('/appointments', authenticateToken);
 
 router.get('/appointments/stats/kpi', controller.getKPIStats);
 router.get('/appointments/export/xml', controller.exportXml);
+router.get('/appointments/export/csv', controller.exportCsv);
+router.get('/appointments/export/xlsx', controller.exportXlsx);
 router.get('/appointments/check-conflict', controller.checkConflict);
 router.get('/appointments/triage', controller.getTriage);
 router.get('/appointments', controller.list);

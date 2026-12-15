@@ -39,18 +39,7 @@ export class ClientRepository {
       }
       query += ` ORDER BY criado_em DESC;`;
       const res = await db.query<any>(query, params);
-      const clients = res.rows.map(mapDbRowToClient);
-
-      // Sincroniza store em memória
-      for (const c of clients) {
-        const idx = this.store.clientes.findIndex((sc) => sc.id === c.id);
-        if (idx !== -1) {
-          this.store.clientes[idx] = c;
-        } else {
-          this.store.clientes.push(c);
-        }
-      }
-      return clients;
+      return res.rows.map(mapDbRowToClient);
     }
 
     if (userId) {
@@ -238,15 +227,26 @@ export class ClientRepository {
 
   async delete(id: string, userId?: string): Promise<boolean> {
     if (db.isAvailable()) {
-      let sql = `DELETE FROM cliente WHERE id = $1`;
-      const params: any[] = [id];
-      if (userId) {
-        sql += ` AND (user_id = $2 OR user_id IS NULL)`;
-        params.push(userId);
-      }
-      sql += ` RETURNING id;`;
-      const res = await db.query<any>(sql, params);
-      const deleted = (res.rowCount || 0) > 0;
+      const deleted = await db.transaction(async (tx) => {
+        await tx.query(
+          'DELETE FROM atendimento WHERE pet_id::text IN (SELECT id::text FROM pet WHERE cliente_id::text = $1)',
+          [id],
+        );
+        await tx.query(
+          'DELETE FROM appointments WHERE client_id::text = $1 OR pet_id::text IN (SELECT id::text FROM pet WHERE cliente_id::text = $1)',
+          [id],
+        );
+        await tx.query('DELETE FROM pet WHERE cliente_id::text = $1', [id]);
+        let sql = `DELETE FROM cliente WHERE id::text = $1`;
+        const params: any[] = [id];
+        if (userId) {
+          sql += ` AND (user_id = $2 OR user_id IS NULL)`;
+          params.push(userId);
+        }
+        sql += ` RETURNING id;`;
+        const res = await tx.query<any>(sql, params);
+        return (res.rowCount || 0) > 0;
+      });
       this.store.clientes = this.store.clientes.filter((c) => c.id !== id);
       return deleted;
     }

@@ -268,14 +268,7 @@ export class AppointmentRepository {
       }
       sql += ` ORDER BY start_time ASC`;
       const res = await db.query<any>(sql, params);
-      const list = res.rows.map(mapDbRowToAppointment);
-
-      for (const appt of list) {
-        const idx = this.store.appointments.findIndex((a) => a.id === appt.id);
-        if (idx !== -1) this.store.appointments[idx] = appt;
-        else this.store.appointments.push(appt);
-      }
-      return list;
+      return res.rows.map(mapDbRowToAppointment);
     }
 
     if (userId) {

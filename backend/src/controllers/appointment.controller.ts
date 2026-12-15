@@ -1,6 +1,10 @@
 import { NextFunction, Request, Response } from 'express';
 import { SchedulingService } from '../services/scheduling.service.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
+import {
+  sendPlanRestrictionIfApplicable,
+  subscriptionService,
+} from '../services/subscription.service.js';
 
 export class AppointmentController {
   private service: SchedulingService;
@@ -90,6 +94,7 @@ export class AppointmentController {
     const currentUser = (req as AuthenticatedRequest).user;
     const userId = currentUser?.id;
     try {
+      await subscriptionService.requireQuota(userId, 'monthlyAppointments');
       const result = await this.service.createAppointment({
         ...req.body,
         createdByUser: currentUser?.name || currentUser?.email,
@@ -99,6 +104,7 @@ export class AppointmentController {
         appointments: result.appointments,
       });
     } catch (err: any) {
+      if (sendPlanRestrictionIfApplicable(res, err)) return;
       const status = err.statusCode || 400;
       res.status(status).json({
         error: err.message || 'Erro ao processar agendamento',
@@ -184,13 +190,94 @@ export class AppointmentController {
   exportXml = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const userId = (req as AuthenticatedRequest).user?.id;
-      const xml = await this.service.exportAppointmentsXml(userId);
-      res.header('Content-Type', 'application/xml');
+      await subscriptionService.requireFeature(
+        userId,
+        'XML_REPORTS',
+        'A exportação de relatórios XML está disponível a partir do plano Plus.',
+      );
+      const filters = {
+        startDate: req.query.startDate ? String(req.query.startDate) : undefined,
+        endDate: req.query.endDate ? String(req.query.endDate) : undefined,
+        veterinarian: req.query.veterinarian ? String(req.query.veterinarian) : undefined,
+        serviceId: req.query.serviceId ? String(req.query.serviceId) : undefined,
+        status: req.query.status ? String(req.query.status) : undefined,
+      };
+      const xml = await this.service.exportAppointmentsXml(userId, filters);
+      res.header('Content-Type', 'application/xml; charset=utf-8');
       res.header(
         'Content-Disposition',
         'attachment; filename="relatorio_agendamentos_vetcare.xml"',
       );
       res.send(xml);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  exportCsv = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const userId = (req as AuthenticatedRequest).user?.id;
+      await subscriptionService.requireFeature(
+        userId,
+        'CSV_REPORTS',
+        'A exportação de relatórios CSV está disponível a partir do plano Plus.',
+      );
+      const columns = req.query.columns
+        ? String(req.query.columns)
+            .split(',')
+            .map((c) => c.trim())
+            .filter(Boolean)
+        : undefined;
+      const csv = await this.service.exportAppointmentsCsv(userId, {
+        startDate: req.query.startDate ? String(req.query.startDate) : undefined,
+        endDate: req.query.endDate ? String(req.query.endDate) : undefined,
+        veterinarian: req.query.veterinarian ? String(req.query.veterinarian) : undefined,
+        serviceId: req.query.serviceId ? String(req.query.serviceId) : undefined,
+        status: req.query.status ? String(req.query.status) : undefined,
+        columns,
+      });
+      res.header('Content-Type', 'text/csv; charset=utf-8');
+      res.header(
+        'Content-Disposition',
+        'attachment; filename="relatorio_agendamentos_vetcare.csv"',
+      );
+      res.send(csv);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  exportXlsx = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const userId = (req as AuthenticatedRequest).user?.id;
+      await subscriptionService.requireFeature(
+        userId,
+        'CSV_REPORTS',
+        'A exportação de planilhas está disponível a partir do plano Plus.',
+      );
+      const columns = req.query.columns
+        ? String(req.query.columns)
+            .split(',')
+            .map((c) => c.trim())
+            .filter(Boolean)
+        : undefined;
+      const xlsxBuffer = await this.service.exportAppointmentsXlsx(userId, {
+        startDate: req.query.startDate ? String(req.query.startDate) : undefined,
+        endDate: req.query.endDate ? String(req.query.endDate) : undefined,
+        veterinarian: req.query.veterinarian ? String(req.query.veterinarian) : undefined,
+        serviceId: req.query.serviceId ? String(req.query.serviceId) : undefined,
+        status: req.query.status ? String(req.query.status) : undefined,
+        columns,
+      });
+      res.header(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      );
+      res.header(
+        'Content-Disposition',
+        'attachment; filename="relatorio_agendamentos_vetcare.xlsx"',
+      );
+      res.send(xlsxBuffer);
     } catch (err) {
       next(err);
     }

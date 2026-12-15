@@ -3,6 +3,10 @@ import { ClientRepository } from '../repositories/client.repository.js';
 import { PetRepository } from '../repositories/pet.repository.js';
 import { AuditRepository } from '../repositories/audit.repository.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
+import {
+  sendPlanRestrictionIfApplicable,
+  subscriptionService,
+} from '../services/subscription.service.js';
 
 export class ClientController {
   private clientRepo: ClientRepository;
@@ -29,9 +33,15 @@ export class ClientController {
           : this.clientRepo.findAll(userId),
         this.petRepo.findAll(userId),
       ]);
+      const petsByClient = new Map<string, typeof pets>();
+      for (const p of pets) {
+        const list = petsByClient.get(p.clientId);
+        if (list) list.push(p);
+        else petsByClient.set(p.clientId, [p]);
+      }
       const clientesWithPets = clientes.map((c) => ({
         ...c,
-        pets: pets.filter((p) => p.clientId === c.id),
+        pets: petsByClient.get(c.id) || [],
       }));
 
       res.json(clientesWithPets);
@@ -79,6 +89,8 @@ export class ClientController {
         }
       }
 
+      await subscriptionService.requireQuota(userId, 'tutors');
+
       const created = await this.clientRepo.create(
         { name, phone, email: email || '', cpf, whatsapp, endereco },
         userId,
@@ -94,6 +106,7 @@ export class ClientController {
 
       res.status(201).json(created);
     } catch (err: any) {
+      if (sendPlanRestrictionIfApplicable(res, err)) return;
       res.status(500).json({ error: err?.message || 'Erro ao cadastrar tutor.' });
     }
   };
@@ -160,6 +173,7 @@ export class ClientController {
 
       res.json({ message: 'Tutor removido com sucesso.', id });
     } catch (err: any) {
+      console.error('[ClientController] Erro ao excluir tutor:', err);
       res.status(500).json({ error: err?.message || 'Erro ao excluir tutor.' });
     }
   };

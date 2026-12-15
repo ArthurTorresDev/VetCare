@@ -1,12 +1,37 @@
 import express from 'express';
+import zlib from 'node:zlib';
 import { corsMiddleware } from './middleware/cors.middleware.js';
 import { errorHandler } from './middleware/error.middleware.js';
 import apiRouter from './routes/index.js';
 
 export const app = express();
 
+app.disable('x-powered-by');
+app.set('etag', 'strong');
+
 // Confia no primeiro proxy reverso (Render, Vercel, etc.) para preservar IP real em req.ip
 app.set('trust proxy', 1);
+
+// Compressão Gzip leve nativa para respostas JSON >= 1 KB
+app.use((req, res, next) => {
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  if (!acceptEncoding.includes('gzip')) return next();
+
+  const originalJson = res.json.bind(res);
+  res.json = ((body: unknown) => {
+    const serialized = JSON.stringify(body);
+    if (serialized.length < 1024) {
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      return res.send(serialized);
+    }
+    const compressed = zlib.gzipSync(serialized);
+    res.setHeader('Content-Encoding', 'gzip');
+    res.setHeader('Vary', 'Accept-Encoding');
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    return res.send(compressed);
+  }) as typeof res.json;
+  next();
+});
 
 // Middlewares
 app.use(corsMiddleware);

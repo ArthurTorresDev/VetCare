@@ -3,12 +3,14 @@
 import React from 'react';
 import { CalendarCheck } from '@phosphor-icons/react/dist/csr/CalendarCheck';
 import { CalendarX } from '@phosphor-icons/react/dist/csr/CalendarX';
+import type { ClinicFeature } from '@vetcare/shared';
 import { TabType } from '../../types/index';
 import { VetCareLogo } from '../ui/VetCareLogo';
 
 interface SidebarProps {
   activeTab: TabType;
   setActiveTab: (tab: TabType) => void;
+  features?: ClinicFeature[];
 }
 
 const NAV_ITEMS: [TabType, string, string][] = [
@@ -18,11 +20,18 @@ const NAV_ITEMS: [TabType, string, string][] = [
   ['VETERINARIOS', 'ph-user-list', 'Veterinários'],
   ['CONSULTAS_REALIZADAS', 'ph-calendar-check', 'Realizadas'],
   ['CANCELADAS', 'ph-calendar-x', 'Canceladas'],
-  ['RELATORIOS', 'ph-chart-line-up', 'Relatórios XML'],
+  ['RELATORIOS', 'ph-chart-line-up', 'Relatórios'],
   ['HISTORICO', 'ph-clock-counter-clockwise', 'Auditoria'],
+  ['SUPORTE', 'ph-whatsapp-logo', 'Suporte'],
+  ['PLANOS', 'ph-crown', 'Meu Plano'],
 ];
 
-export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, features = [] }) => {
+  const visibleItems = NAV_ITEMS.filter(([tab]) => {
+    if (tab === 'RELATORIOS') return features.includes('XML_REPORTS');
+    if (tab === 'SUPORTE') return features.includes('WHATSAPP_SUPPORT');
+    return true;
+  });
   return (
     <aside
       aria-label="Navegação principal"
@@ -37,7 +46,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => 
         />
 
         <nav className="flex flex-col gap-1 px-2.5">
-          {NAV_ITEMS.map(([tab, icon, label]) => {
+          {visibleItems.map(([tab, icon, label]) => {
             const isActive = activeTab === tab;
 
             return (

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { AuthenticationError } from '../services/auth.service.js';
+import { PlanRestrictionError } from '../services/subscription.service.js';
 import { env } from '../config/env.js';
 
 export function errorHandler(
@@ -13,6 +14,18 @@ export function errorHandler(
       error: err.message,
       code: err.code || undefined,
       details: err.details || undefined,
+    });
+  }
+
+  if (err instanceof PlanRestrictionError) {
+    return res.status(err.statusCode).json({
+      error: err.message,
+      code: err.code,
+      plan: err.plan,
+      requiredPlan: err.requiredPlan,
+      resource: err.resource,
+      limit: err.limit,
+      current: err.current,
     });
   }
 

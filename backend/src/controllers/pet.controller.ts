@@ -4,6 +4,10 @@ import { ClientRepository } from '../repositories/client.repository.js';
 import { AuditRepository } from '../repositories/audit.repository.js';
 import { storageService, StorageService } from '../services/storage.service.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
+import {
+  sendPlanRestrictionIfApplicable,
+  subscriptionService,
+} from '../services/subscription.service.js';
 
 export class PetController {
   private petRepo: PetRepository;
@@ -79,6 +83,8 @@ export class PetController {
         return res.status(404).json({ error: 'Cliente tutor não encontrado.' });
       }
 
+      await subscriptionService.requireQuota(userId, 'petsPerTutor', { tutorId: clientId });
+
       const created = await this.petRepo.create(
         {
           clientId,
@@ -105,6 +111,7 @@ export class PetController {
 
       res.status(201).json(created);
     } catch (err: any) {
+      if (sendPlanRestrictionIfApplicable(res, err)) return;
       res.status(500).json({ error: err?.message || 'Erro ao cadastrar animal.' });
     }
   };

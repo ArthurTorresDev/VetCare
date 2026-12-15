@@ -2,6 +2,10 @@ import { Request, Response } from 'express';
 import { VeterinarioRepository } from '../repositories/veterinario.repository.js';
 import { AuditRepository } from '../repositories/audit.repository.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
+import {
+  sendPlanRestrictionIfApplicable,
+  subscriptionService,
+} from '../services/subscription.service.js';
 
 function validateVeterinario(data: Record<string, unknown>, partial = false): string | null {
   const has = (key: string) => Object.prototype.hasOwnProperty.call(data, key);
@@ -77,6 +81,8 @@ export class VeterinarioController {
         return res.status(409).json({ error: 'Já existe um veterinário com este e-mail.' });
 
       const user = (req as AuthenticatedRequest).user;
+      await subscriptionService.requireQuota(user?.id, 'veterinarians');
+
       const created = await this.repo.create({
         nome: String(data.nome).trim(),
         crmv,
@@ -93,6 +99,7 @@ export class VeterinarioController {
       });
       res.status(201).json(created);
     } catch (err: any) {
+      if (sendPlanRestrictionIfApplicable(res, err)) return;
       if (err.code === '23505')
         return res
           .status(409)
@@ -143,6 +150,7 @@ export class VeterinarioController {
       });
       res.json(updated);
     } catch (err: any) {
+      if (sendPlanRestrictionIfApplicable(res, err)) return;
       if (err.code === '23505')
         return res
           .status(409)

@@ -204,8 +204,13 @@ describe('Auditoria de Autenticação, RBAC e Fluxo Completo', () => {
     expect(res.body.code).toBe('ACCOUNT_DEACTIVATED');
   });
 
-  it('6. Usuário autenticado (CLIENT) consegue criar serviço em POST /api/services', async () => {
+  it('6. Usuário autenticado (CLIENT) no plano Básico consegue criar serviço em POST /api/services', async () => {
     const { token } = createUserWithToken('CLIENT');
+
+    await dispatch('PATCH', '/api/subscription/plan', {
+      headers: { Authorization: `Bearer ${token}` },
+      body: { plan: 'BASIC' },
+    });
 
     const res = await dispatch('POST', '/api/services', {
       headers: { Authorization: `Bearer ${token}` },
@@ -220,8 +225,13 @@ describe('Auditoria de Autenticação, RBAC e Fluxo Completo', () => {
     expect(res.body.name).toBe('Consulta Clínica Geral');
   });
 
-  it('6b. RECEPTIONIST consegue fazer o CRUD completo de serviços (POST, GET, PATCH, DELETE)', async () => {
+  it('6b. RECEPTIONIST no plano Básico consegue fazer o CRUD completo de serviços (POST, GET, PATCH, DELETE)', async () => {
     const { token } = createUserWithToken('RECEPTIONIST');
+
+    await dispatch('PATCH', '/api/subscription/plan', {
+      headers: { Authorization: `Bearer ${token}` },
+      body: { plan: 'BASIC' },
+    });
 
     const createRes = await dispatch('POST', '/api/services', {
       headers: { Authorization: `Bearer ${token}` },

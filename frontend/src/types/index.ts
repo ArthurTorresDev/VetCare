@@ -12,6 +12,8 @@ export type TabType =
   | 'CONSULTAS_REALIZADAS'
   | 'CANCELADAS'
   | 'RELATORIOS'
-  | 'HISTORICO';
+  | 'HISTORICO'
+  | 'SUPORTE'
+  | 'PLANOS';
 
 export type DisplayMode = 'CARDS' | 'Calendario_WEEK';

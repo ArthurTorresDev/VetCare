@@ -4,7 +4,18 @@ import { PostgresUserRepository } from '../repositories/postgres-user.repository
 import { InMemoryUserRepository } from '../repositories/in-memory-user.repository.js';
 import type { IUserRepository } from '../repositories/user.repository.interface.js';
 import { env } from '../config/env.js';
-import type { UserRole } from '@vetcare/shared';
+import type { User, UserRole } from '@vetcare/shared';
+
+const AUTH_USER_CACHE_TTL_MS = 10_000;
+const authUserCache = new Map<string, { user: User; expiresAt: number }>();
+
+export function invalidateAuthUserCache(userId?: string): void {
+  if (userId) {
+    authUserCache.delete(userId);
+  } else {
+    authUserCache.clear();
+  }
+}
 
 export const VALID_USER_ROLES: readonly UserRole[] = [
   'ADMIN',
@@ -167,8 +178,22 @@ function getAuthUserRepository(): IUserRepository {
               }
 
               const payload = verification.payload;
-              const userRepo = getAuthUserRepository();
-              const dbUser = await userRepo.findById(payload.sub);
+              const useCache = !env.isTest && !customUserRepository;
+              const cachedEntry = useCache ? authUserCache.get(payload.sub) : undefined;
+              let dbUser: User | undefined;
+
+              if (cachedEntry && cachedEntry.expiresAt > Date.now()) {
+                dbUser = cachedEntry.user;
+              } else {
+                const userRepo = getAuthUserRepository();
+                dbUser = (await userRepo.findById(payload.sub)) ?? undefined;
+                if (useCache && dbUser) {
+                  authUserCache.set(payload.sub, {
+                    user: dbUser,
+                    expiresAt: Date.now() + AUTH_USER_CACHE_TTL_MS,
+                  });
+                }
+              }
 
             if (!dbUser) {
               return {

@@ -11,8 +11,10 @@ export const TAB_LABELS: Record<TabType, string> = {
   VETERINARIOS: 'Equipe de Veterinários',
   CONSULTAS_REALIZADAS: 'Consultas Realizadas & Finalizadas',
   CANCELADAS: 'Agendamentos Cancelados',
-  RELATORIOS: 'Exportação de Registros (XML)',
+  RELATORIOS: 'Relatórios & Exportação (XML/CSV)',
   HISTORICO: 'Histórico & Auditoria de Operações',
+  SUPORTE: 'Suporte & Programa Premium',
+  PLANOS: 'Meu Plano & Capacidade',
 };
 
 export const TAB_SUBTITLES: Record<TabType, string> = {
@@ -22,8 +24,10 @@ export const TAB_SUBTITLES: Record<TabType, string> = {
   VETERINARIOS: 'Cadastro e gestão dos profissionais veterinários, contatos e registros no CRMV.',
   CONSULTAS_REALIZADAS: 'Histórico completo de atendimentos veterinários concluídos com sucesso.',
   CANCELADAS: 'Registro e auditoria de cancelamentos e desistências de consultas.',
-  RELATORIOS: 'Exportação de prontuários e agendamentos em formato XML estruturado.',
+  RELATORIOS: 'Indicadores mensais e exportação filtrada em XML e CSV sob demanda.',
   HISTORICO: 'Rastreabilidade de todas as ações e alterações efetuadas no sistema.',
+  SUPORTE: 'Atendimento via WhatsApp, acesso antecipado e canal direto de sugestões.',
+  PLANOS: 'Acompanhe os limites da clínica, compare planos e gerencie sua assinatura.',
 };
 
 export const VETS_LIST = [

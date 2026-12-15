@@ -71,6 +71,22 @@ class DatabaseConnection {
     const pool = new Pool({
       connectionString: databaseUrl,
       ssl: sslConfig,
+      max: 15,
+      min: 2,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10000,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 10000,
+    });
+
+    pool.on('error', (err) => {
+      console.error('[Database] Erro inesperado em cliente ocioso do pool PostgreSQL:', err.message);
+    });
+
+    pool.on('connect', (client) => {
+      client.on('error', (err) => {
+        console.error('[Database] Erro de conexão em cliente PostgreSQL:', err.message);
+      });
     });
 
     try {
@@ -301,11 +317,43 @@ class DatabaseConnection {
 
       CREATE TABLE IF NOT EXISTS clinic_subscriptions (
         clinic_id UUID PRIMARY KEY REFERENCES clinics(id) ON DELETE CASCADE,
-        plan VARCHAR(16) NOT NULL DEFAULT 'FREE' CHECK (plan IN ('FREE', 'PRO')),
+        plan VARCHAR(16) NOT NULL DEFAULT 'FREE' CHECK (plan IN ('FREE', 'BASIC', 'PLUS', 'PREMIUM')),
         status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'PAST_DUE', 'CANCELED')),
         current_period_end TIMESTAMPTZ,
+        reminder_settings JSONB NOT NULL DEFAULT '{"enabled":false,"leadHours":24,"notifyEmail":false,"notifyPanel":true}'::jsonb,
+        early_access_flags JSONB NOT NULL DEFAULT '{}'::jsonb,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      ALTER TABLE clinic_subscriptions
+        ADD COLUMN IF NOT EXISTS reminder_settings JSONB NOT NULL DEFAULT '{"enabled":false,"leadHours":24,"notifyEmail":false,"notifyPanel":true}'::jsonb;
+      ALTER TABLE clinic_subscriptions
+        ADD COLUMN IF NOT EXISTS early_access_flags JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+      DO $plan_migration$
+      BEGIN
+        ALTER TABLE clinic_subscriptions DROP CONSTRAINT IF EXISTS clinic_subscriptions_plan_check;
+        UPDATE clinic_subscriptions SET plan = 'PLUS' WHERE plan = 'PRO';
+        ALTER TABLE clinic_subscriptions
+          ADD CONSTRAINT clinic_subscriptions_plan_check CHECK (plan IN ('FREE', 'BASIC', 'PLUS', 'PREMIUM'));
+      EXCEPTION
+        WHEN duplicate_object THEN NULL;
+      END
+      $plan_migration$;
+
+      CREATE TABLE IF NOT EXISTS clinic_feedback (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        clinic_id UUID NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        category VARCHAR(24) NOT NULL DEFAULT 'SUGGESTION'
+          CHECK (category IN ('SUGGESTION', 'IMPROVEMENT', 'BETA_TEST', 'SURVEY')),
+        title VARCHAR(160) NOT NULL,
+        message TEXT NOT NULL,
+        rating INTEGER CHECK (rating IS NULL OR (rating >= 1 AND rating <= 5)),
+        status VARCHAR(24) NOT NULL DEFAULT 'RECEIVED'
+          CHECK (status IN ('RECEIVED', 'IN_REVIEW', 'PLANNED')),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
 
       CREATE TABLE IF NOT EXISTS clinic_public_services (

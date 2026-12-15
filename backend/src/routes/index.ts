@@ -14,6 +14,7 @@ import atendenteRoutes from './atendente.routes.js';
 import atendimentoRoutes from './atendimento.routes.js';
 import notificationRoutes from './notification.routes.js';
 import clinicRoutes from './clinic.routes.js';
+import subscriptionRoutes from './subscription.routes.js';
 import publicClinicRoutes from './public-clinic.routes.js';
 import webhookRoutes from './webhook.routes.js';
 
@@ -26,6 +27,7 @@ apiRouter.use(docsRoutes);
 apiRouter.use(authRoutes);
 apiRouter.use(userRoutes);
 apiRouter.use(clinicRoutes);
+apiRouter.use(subscriptionRoutes);
 apiRouter.use(publicClinicRoutes);
 apiRouter.use(webhookRoutes);
 

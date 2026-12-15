@@ -20,20 +20,30 @@ import { useRouteTransition } from '../RouteTransition';
 interface HeaderProps {
   activeTab: TabType;
   setActiveTab: (tab: TabType) => void;
+  plan?: 'FREE' | 'BASIC' | 'PLUS' | 'PREMIUM';
   periodFilter: PeriodFilter;
   onPeriodChange: (period: PeriodFilter) => void;
   displayMode: DisplayMode;
   setDisplayMode: (mode: DisplayMode) => void;
 }
 
+const PLAN_LABELS: Record<'FREE' | 'BASIC' | 'PLUS' | 'PREMIUM', string> = {
+  FREE: 'Plano Free',
+  BASIC: 'Plano Básico',
+  PLUS: 'Plano Plus',
+  PREMIUM: 'Plano Premium',
+};
+
 export const Header: React.FC<HeaderProps> = ({
   activeTab,
   setActiveTab,
+  plan,
   periodFilter,
   onPeriodChange,
   displayMode,
   setDisplayMode,
 }) => {
+  const planLabel = plan ? PLAN_LABELS[plan] || 'Plano Free' : 'Carregando Plano...';
   const { navigate } = useRouteTransition();
   const { user, logout, refreshUser } = useAuth();
 
@@ -201,7 +211,7 @@ export const Header: React.FC<HeaderProps> = ({
                   {profile.name || 'Carregando...'}
                 </p>
                 <p className="text-xs text-slate-500">
-                  {profile.role}
+                  {planLabel}
                 </p>
               </div>
 
@@ -232,7 +242,7 @@ export const Header: React.FC<HeaderProps> = ({
                     </div>
                   </div>
                   <span className="inline-block px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded text-[11px] font-medium border border-emerald-200">
-                    {profile.role}
+                    {planLabel}
                   </span>
                 </div>
 
@@ -257,15 +267,17 @@ export const Header: React.FC<HeaderProps> = ({
                   Auditoria de Atividades
                 </button>
 
-                <button
-                  onClick={() => {
-                    window.open(getExportXmlUrl(), '_blank');
-                    setIsProfileMenuOpen(false);
-                  }}
-                  className="w-full text-left px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-emerald-600"
-                >
-                  Exportar Relatório XML
-                </button>
+                {(plan === 'PLUS' || plan === 'PREMIUM') && (
+                  <button
+                    onClick={() => {
+                      window.open(getExportXmlUrl(), '_blank');
+                      setIsProfileMenuOpen(false);
+                    }}
+                    className="w-full text-left px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-emerald-600"
+                  >
+                    Exportar Relatório XML
+                  </button>
+                )}
 
                 <div className="mt-1 border-t border-slate-100 pt-1">
                   <button

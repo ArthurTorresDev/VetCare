@@ -3,6 +3,7 @@ import { ServiceCategory } from '@vetcare/shared';
 import { ServiceRepository } from '../repositories/service.repository.js';
 import { AuditRepository } from '../repositories/audit.repository.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
+import { subscriptionService } from '../services/subscription.service.js';
 import { asyncHandler } from '../utils/index.js';
 
 export class ServiceController {
@@ -33,6 +34,11 @@ export class ServiceController {
 
   create = asyncHandler(async (req: Request, res: Response) => {
     const userId = (req as AuthenticatedRequest).user?.id;
+    await subscriptionService.requireFeature(
+      userId,
+      'CREATE_CUSTOM_SERVICES',
+      'A criação de serviços personalizados está disponível a partir do plano Básico. No plano Free você pode editar os serviços padrão.',
+    );
     const nome = req.body.nome || req.body.name;
     const categoria = req.body.categoria || req.body.category;
     const duracaoRaw =
@@ -137,6 +143,11 @@ export class ServiceController {
 
   delete = asyncHandler(async (req: Request, res: Response) => {
     const userId = (req as AuthenticatedRequest).user?.id;
+    await subscriptionService.requireFeature(
+      userId,
+      'CREATE_CUSTOM_SERVICES',
+      'A exclusão de serviços está disponível a partir do plano Básico. No plano Free você pode editar os serviços padrão.',
+    );
     const id = String(req.params.id);
     const service = await this.serviceRepo.findById(id, userId);
     if (!service) {

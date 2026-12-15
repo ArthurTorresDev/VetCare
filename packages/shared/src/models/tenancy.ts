@@ -1,14 +1,26 @@
 /** Identidade global; permissões operacionais pertencem ao vínculo com a clínica. */
 export type ClinicRole = 'OWNER' | 'ADMIN' | 'VETERINARIAN' | 'RECEPTIONIST';
 
-export type ClinicPlan = 'FREE' | 'PRO';
+export type ClinicPlan = 'FREE' | 'BASIC' | 'PLUS' | 'PREMIUM';
 
 export type ClinicFeature =
   | 'PUBLIC_BOOKING'
-  | 'MULTI_LOCATION'
-  | 'WEBHOOKS'
-  | 'ADVANCED_REPORTS'
-  | 'CUSTOM_BRANDING';
+  | 'CALENDAR_BASIC'
+  | 'CREATE_CUSTOM_SERVICES'
+  | 'VISUAL_STATUS_IDENTIFICATION'
+  | 'ADVANCED_FILTERS'
+  | 'MONTHLY_INDICATORS'
+  | 'CLINIC_REMINDERS'
+  | 'ADVANCED_REMINDERS'
+  | 'XML_REPORTS'
+  | 'CSV_REPORTS'
+  | 'DETAILED_AUDIT_HISTORY'
+  | 'WHATSAPP_SUPPORT'
+  | 'PRIORITY_SUPPORT'
+  | 'EARLY_ACCESS'
+  | 'PREMIUM_FEEDBACK'
+  | 'EXCLUSIVE_MATERIALS'
+  | 'PREMIUM_BADGE';
 
 export interface Clinic {
   id: string;
@@ -75,15 +87,77 @@ export interface ClinicSubscription {
   currentPeriodEnd?: string;
 }
 
-export interface ClinicUsage {
-  professionals: number;
-  services: number;
+export interface ClinicLimits {
+  tutors: number;
+  petsPerTutor: number;
   monthlyAppointments: number;
-  locations: number;
+  veterinarians: number;
+}
+
+export interface ClinicUsage {
+  tutors: number;
+  maxPetsPerTutor: number;
+  monthlyAppointments: number;
+  veterinarians: number;
 }
 
 export interface ClinicEntitlements {
   plan: ClinicPlan;
   features: ReadonlySet<ClinicFeature>;
-  limits: Readonly<ClinicUsage>;
+  limits: Readonly<ClinicLimits>;
+}
+
+export interface ReminderSettings {
+  enabled: boolean;
+  leadHours: 12 | 24 | 48;
+  notifyEmail: boolean;
+  notifyPanel: boolean;
+}
+
+export type EarlyAccessFlags = Record<string, boolean>;
+
+export interface PlanCatalogItem {
+  plan: ClinicPlan;
+  name: string;
+  tagline: string;
+  badge?: string;
+  limits: ClinicLimits;
+  features: ClinicFeature[];
+  highlights: string[];
+}
+
+export interface DowngradeLimitation {
+  resource: keyof ClinicLimits | 'services';
+  label: string;
+  current: number;
+  limit: number;
+  message: string;
+}
+
+export interface SubscriptionSnapshot {
+  clinicId: string;
+  clinicName: string;
+  plan: ClinicPlan;
+  status: 'ACTIVE' | 'PAST_DUE' | 'CANCELED';
+  limits: ClinicLimits;
+  usage: ClinicUsage;
+  features: ClinicFeature[];
+  reminderSettings: ReminderSettings;
+  earlyAccessFlags: EarlyAccessFlags;
+  downgradeLimitations: DowngradeLimitation[];
+  catalog: PlanCatalogItem[];
+}
+
+export type ClinicFeedbackCategory = 'SUGGESTION' | 'IMPROVEMENT' | 'BETA_TEST' | 'SURVEY';
+
+export interface ClinicFeedbackItem {
+  id: string;
+  clinicId: string;
+  userId: string;
+  category: ClinicFeedbackCategory;
+  title: string;
+  message: string;
+  rating?: number | null;
+  status: 'RECEIVED' | 'IN_REVIEW' | 'PLANNED';
+  createdAt: string;
 }

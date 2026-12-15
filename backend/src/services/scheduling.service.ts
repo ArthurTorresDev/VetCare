@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import ExcelJS from 'exceljs';
 import {
   Appointment,
   AppointmentDetailedView,
@@ -455,8 +456,263 @@ export class SchedulingService {
     return { id };
   }
 
-  async exportAppointmentsXml(userId?: string): Promise<string> {
+  async getFilteredDetailedForExport(
+    userId: string | undefined,
+    filters?: {
+      startDate?: string;
+      endDate?: string;
+      veterinarian?: string;
+      serviceId?: string;
+      status?: string;
+    },
+  ) {
     const appointments = await this.appointmentRepo.findAllDetailed(userId);
+    if (!filters) return appointments;
+
+    return appointments.filter((appt) => {
+      const startMs = new Date(appt.startTime).getTime();
+      if (filters.startDate) {
+        const minMs = new Date(`${filters.startDate}T00:00:00`).getTime();
+        if (!Number.isNaN(minMs) && startMs < minMs) return false;
+      }
+      if (filters.endDate) {
+        const maxMs = new Date(`${filters.endDate}T23:59:59.999`).getTime();
+        if (!Number.isNaN(maxMs) && startMs > maxMs) return false;
+      }
+      if (
+        filters.veterinarian &&
+        filters.veterinarian !== 'TODOS' &&
+        appt.veterinarianName.toLowerCase() !== filters.veterinarian.toLowerCase()
+      ) {
+        return false;
+      }
+      if (filters.serviceId && filters.serviceId !== 'TODOS' && appt.serviceId !== filters.serviceId) {
+        return false;
+      }
+      if (filters.status && filters.status !== 'TODOS' && appt.status !== filters.status) {
+        return false;
+      }
+      return true;
+    });
+  }
+
+  async exportAppointmentsXml(
+    userId?: string,
+    filters?: {
+      startDate?: string;
+      endDate?: string;
+      veterinarian?: string;
+      serviceId?: string;
+      status?: string;
+    },
+  ): Promise<string> {
+    const appointments = await this.getFilteredDetailedForExport(userId, filters);
     return generateAppointmentsXml(appointments);
+  }
+
+  async exportAppointmentsCsv(
+    userId?: string,
+    filters?: {
+      startDate?: string;
+      endDate?: string;
+      veterinarian?: string;
+      serviceId?: string;
+      status?: string;
+      columns?: string[];
+    },
+  ): Promise<string> {
+    const appointments = (await this.getFilteredDetailedForExport(userId, filters)).sort(
+      (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
+    );
+    const availableColumns: Record<string, { label: string; value: (a: any) => string }> = {
+      dataHora: {
+        label: 'Data/Hora',
+        value: (a) => new Date(a.startTime).toLocaleString('pt-BR'),
+      },
+      pet: { label: 'Pet', value: (a) => a.petName || '' },
+      tutor: { label: 'Tutor', value: (a) => a.clientName || '' },
+      veterinario: { label: 'Veterinário', value: (a) => a.veterinarianName || '' },
+      servico: { label: 'Serviço', value: (a) => a.serviceName || '' },
+      status: { label: 'Situação', value: (a) => a.status || '' },
+      valor: {
+        label: 'Valor (R$)',
+        value: (a) => {
+          const price = Number(a.servicePrice || 0);
+          return Number.isInteger(price) ? String(price) : price.toFixed(2).replace('.', ',');
+        },
+      },
+      observacoes: { label: 'Observações', value: (a) => a.notes || '' },
+    };
+
+    const requestedCols =
+      filters?.columns && filters.columns.length > 0
+        ? filters.columns.filter((c) => c in availableColumns)
+        : Object.keys(availableColumns);
+    const cols = requestedCols.length > 0 ? requestedCols : Object.keys(availableColumns);
+
+    const escapeCsv = (val: string) => {
+      const normalized = String(val ?? '').replace(/\r?\n/g, ' ');
+      if (normalized === '') return '';
+      if (/^\d+(,\d+)?$/.test(normalized)) return normalized;
+      return `"${normalized.replace(/"/g, '""')}"`;
+    };
+
+    const header = cols.map((c) => escapeCsv(availableColumns[c].label)).join(';');
+    const rows = appointments.map((appt) =>
+      cols.map((c) => escapeCsv(availableColumns[c].value(appt))).join(';'),
+    );
+
+    const valorIdx = cols.indexOf('valor');
+    if (valorIdx !== -1) {
+      const totalValue = appointments.reduce(
+        (sum, appt) => sum + Number(appt.servicePrice || 0),
+        0,
+      );
+      const formattedTotal = Number.isInteger(totalValue)
+        ? String(totalValue)
+        : totalValue.toFixed(2).replace('.', ',');
+
+      const totalRow = cols.map((_, idx) => {
+        if (idx === valorIdx) return formattedTotal;
+        if (idx === Math.max(0, valorIdx - 1)) return 'Total:';
+        return '';
+      });
+      rows.push(totalRow.join(';'));
+    }
+
+    return `\uFEFF${[header, ...rows].join('\n')}`;
+  }
+
+  async exportAppointmentsXlsx(
+    userId?: string,
+    filters?: {
+      startDate?: string;
+      endDate?: string;
+      veterinarian?: string;
+      serviceId?: string;
+      status?: string;
+      columns?: string[];
+    },
+  ): Promise<Buffer> {
+    const appointments = (await this.getFilteredDetailedForExport(userId, filters)).sort(
+      (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
+    );
+
+    const availableColumns: Record<string, { label: string; width: number; value: (a: any) => string | number }> = {
+      dataHora: {
+        label: 'Data/Hora',
+        width: 22,
+        value: (a) => new Date(a.startTime).toLocaleString('pt-BR'),
+      },
+      pet: { label: 'Pet', width: 16, value: (a) => a.petName || '' },
+      tutor: { label: 'Tutor', width: 24, value: (a) => a.clientName || '' },
+      veterinario: { label: 'Veterinário', width: 42, value: (a) => a.veterinarianName || '' },
+      servico: { label: 'Serviço', width: 28, value: (a) => a.serviceName || '' },
+      status: { label: 'Situação', width: 18, value: (a) => a.status || '' },
+      valor: {
+        label: 'Valor (R$)',
+        width: 14,
+        value: (a) => Number(a.servicePrice || 0),
+      },
+      observacoes: { label: 'Observações', width: 28, value: (a) => a.notes || '' },
+    };
+
+    const requestedCols =
+      filters?.columns && filters.columns.length > 0
+        ? filters.columns.filter((c) => c in availableColumns)
+        : Object.keys(availableColumns);
+    const cols = requestedCols.length > 0 ? requestedCols : Object.keys(availableColumns);
+
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Agendamentos');
+
+    sheet.columns = cols.map((key) => ({
+      header: availableColumns[key].label,
+      key,
+      width: availableColumns[key].width,
+    }));
+
+    const thinBorder: Partial<ExcelJS.Borders> = {
+      top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+      left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+      bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+      right: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+    };
+
+    const headerRow = sheet.getRow(1);
+    headerRow.height = 22;
+    headerRow.eachCell((cell) => {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF000000' } };
+      cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+      cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      cell.border = thinBorder;
+    });
+
+    const statusStyles: Record<string, { bg: string; fg: string }> = {
+      AGENDADO: { bg: 'FFFEF9C3', fg: 'FF713F12' },
+      CONFIRMADO: { bg: 'FFE0F2FE', fg: 'FF075985' },
+      EM_ATENDIMENTO: { bg: 'FFFEF3C7', fg: 'FF92400E' },
+      CONCLUIDO: { bg: 'FFDCFCE7', fg: 'FF166534' },
+      CANCELADO: { bg: 'FFFEE2E2', fg: 'FF991B1B' },
+      NAO_COMPARECEU: { bg: 'FFFFEDD5', fg: 'FF9A3412' },
+    };
+
+    const statusColIdx = cols.indexOf('status') + 1;
+
+    for (const appt of appointments) {
+      const rowData: Record<string, string | number> = {};
+      for (const key of cols) {
+        rowData[key] = availableColumns[key].value(appt);
+      }
+      const row = sheet.addRow(rowData);
+      row.height = 19;
+      row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+        cell.font = { name: 'Calibri', size: 11, color: { argb: 'FF0F172A' } };
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+        cell.border = thinBorder;
+
+        if (colNumber === statusColIdx) {
+          const st = statusStyles[String(appt.status || '')];
+          if (st) {
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: st.bg } };
+            cell.font = { name: 'Calibri', size: 11, bold: false, color: { argb: st.fg } };
+          }
+        }
+      });
+    }
+
+    const valorIdx = cols.indexOf('valor');
+    if (valorIdx !== -1) {
+      const totalValue = appointments.reduce(
+        (sum, appt) => sum + Number(appt.servicePrice || 0),
+        0,
+      );
+      const totalRowData: Record<string, string | number> = {};
+      if (valorIdx > 0) {
+        totalRowData[cols[valorIdx - 1]] = 'Total:';
+      }
+      totalRowData.valor = totalValue;
+      const totalRow = sheet.addRow(totalRowData);
+      totalRow.height = 20;
+      totalRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+        cell.border = thinBorder;
+        cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF0F172A' } };
+        if (colNumber === valorIdx + 1) {
+          cell.alignment = { vertical: 'middle', horizontal: 'center' };
+        } else if (colNumber === valorIdx) {
+          cell.alignment = { vertical: 'middle', horizontal: 'right' };
+        }
+      });
+    }
+
+    if (cols.length > 0) {
+      sheet.autoFilter = {
+        from: { row: 1, column: 1 },
+        to: { row: 1, column: cols.length },
+      };
+    }
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    return Buffer.from(buffer);
   }
 }

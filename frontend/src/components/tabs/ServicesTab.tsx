@@ -9,6 +9,8 @@ interface ServicesTabProps {
   onEditService?: (service: ClinicService) => void;
   onToggleActive: (id: string, currentStatus: boolean) => void;
   onDeleteService?: (id: string, name: string) => void;
+  canCreateServices?: boolean;
+  onGoToPlans?: () => void;
 }
 
 export const ServicesTab: React.FC<ServicesTabProps> = ({
@@ -17,6 +19,8 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
   onEditService,
   onToggleActive,
   onDeleteService,
+  canCreateServices = true,
+  onGoToPlans,
 }) => {
   return (
     <div>
@@ -31,12 +35,24 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
           </p>
         </div>
 
-        <button
-          onClick={onOpenNewServiceModal}
-          className="bg-emerald-500 hover:bg-emerald-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm shadow-emerald-500/20 shrink-0"
-        >
-          <i className="ph ph-plus-circle text-base"></i> Novo Serviço Clínico
-        </button>
+        {canCreateServices ? (
+          <button
+            onClick={onOpenNewServiceModal}
+            className="bg-emerald-500 hover:bg-emerald-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm shadow-emerald-500/20 shrink-0"
+          >
+            <i className="ph ph-plus-circle text-base"></i> Novo Serviço Clínico
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onGoToPlans}
+            className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+            title="No plano Free você pode editar os serviços padrão; criação liberada no Básico+."
+          >
+            <i className="ph ph-sparkle text-sm"></i>
+            Criar serviços: Plano Básico+
+          </button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
@@ -130,7 +146,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                     Editar
                   </button>
                 )}
-                {onDeleteService && (
+                {onDeleteService && canCreateServices && (
                   <button
                     onClick={() => onDeleteService(s.id, s.name)}
                     className="text-xs text-rose-500 hover:text-rose-700 font-semibold px-2 py-1 rounded hover:bg-rose-50 transition-colors cursor-pointer"

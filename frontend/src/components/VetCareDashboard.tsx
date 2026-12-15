@@ -24,6 +24,7 @@ import { useScheduleForm } from '../hooks/useScheduleForm';
 import { useTutorForm } from '../hooks/useTutorForm';
 import { usePetForm } from '../hooks/usePetForm';
 import { useVeterinarios } from '../hooks/useVeterinarios';
+import { useSubscription } from '../hooks/useSubscription';
 import { useAuth } from '../context';
 
 // Layout & View Components
@@ -44,6 +45,8 @@ const CancelledTab = dynamic(() => import('./tabs/CancelledTab').then((module) =
 const ReportsTab = dynamic(() => import('./tabs/ReportsTab').then((module) => module.ReportsTab), { loading: LazyTabFallback });
 const AuditTab = dynamic(() => import('./tabs/AuditTab').then((module) => module.AuditTab), { loading: LazyTabFallback });
 const NotificationsTab = dynamic(() => import('./tabs/NotificationsTab').then((module) => module.NotificationsTab), { loading: LazyTabFallback });
+const SupportTab = dynamic(() => import('./tabs/SupportTab').then((module) => module.SupportTab), { loading: LazyTabFallback });
+const PlansTab = dynamic(() => import('./tabs/PlansTab').then((module) => module.PlansTab), { loading: LazyTabFallback });
 
 // Modals
 import type { PendingReschedule } from './modals/RescheduleConfirmModal';
@@ -117,6 +120,16 @@ export default function VetCareDashboard() {
   const { veterinarios, setVeterinarios, addVeterinario, editVeterinario, removeVeterinario } =
     useVeterinarios();
 
+  const {
+    subscription,
+    loading: subscriptionLoading,
+    loadSubscription,
+    hasFeature,
+    changePlan,
+    saveReminderSettings,
+    setEarlyAccessFlag,
+  } = useSubscription();
+
   // Hook: Catálogo de Serviços (Req 3.3)
   const { services, setServices, addService, editService, toggleServiceActive, removeService } =
     useServiceCatalog();
@@ -132,11 +145,14 @@ export default function VetCareDashboard() {
   } = useCalendarView(appointments);
 
   const loadSupplementaryData = useCallback(async () => {
-    const data = await loadSupplementaryAppData();
+    const [data] = await Promise.all([
+      loadSupplementaryAppData(),
+      loadSubscription().catch(() => null),
+    ]);
     setAuditLogs(data.auditLogs);
     setNotifications(data.notifications);
     setHolidays(data.holidays);
-  }, []);
+  }, [loadSubscription]);
 
   // A agenda é priorizada; os demais dados chegam sem bloquear o painel.
   const loadData = useCallback(async () => {
@@ -175,6 +191,15 @@ export default function VetCareDashboard() {
       setInitialLoading(false);
     }
   }, [setAppointments, setClients, setServices, setVeterinarios, loadSupplementaryData]);
+
+  useEffect(() => {
+    if (!subscription) return;
+    if (activeTab === 'RELATORIOS' && !hasFeature('XML_REPORTS')) {
+      setActiveTab('DASHBOARD');
+    } else if (activeTab === 'SUPORTE' && !hasFeature('WHATSAPP_SUPPORT')) {
+      setActiveTab('DASHBOARD');
+    }
+  }, [subscription, activeTab, hasFeature]);
 
   useEffect(() => {
     if (initialLoadStarted.current) return;
@@ -250,7 +275,12 @@ export default function VetCareDashboard() {
       />
 
       {/* SIDEBAR */}
-      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
+      {/* Sidebar Fixa (Desktop) */}
+      <Sidebar
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        features={subscription?.features}
+      />
 
       {/* ÁREA PRINCIPAL */}
       <main
@@ -262,6 +292,7 @@ export default function VetCareDashboard() {
         <Header
           activeTab={activeTab}
           setActiveTab={setActiveTab}
+          plan={subscription?.plan}
           periodFilter={periodFilter}
           onPeriodChange={handlePeriodChange}
           displayMode={displayMode}
@@ -344,6 +375,8 @@ export default function VetCareDashboard() {
           {activeTab === 'SERVICOS' && (
             <ServicesTab
               services={services}
+              canCreateServices={hasFeature('CREATE_CUSTOM_SERVICES')}
+              onGoToPlans={() => setActiveTab('PLANOS')}
               onOpenNewServiceModal={() => {
                 setEditingService(null);
                 setIsServiceModalOpen(true);
@@ -399,9 +432,41 @@ export default function VetCareDashboard() {
             />
           )}
 
-          {activeTab === 'RELATORIOS' && <ReportsTab />}
+          {activeTab === 'RELATORIOS' && (
+            <ReportsTab
+              appointments={appointments}
+              services={services}
+              veterinarios={veterinarios}
+              canExportReports={hasFeature('XML_REPORTS')}
+              onGoToPlans={() => setActiveTab('PLANOS')}
+            />
+          )}
 
-          {activeTab === 'HISTORICO' && <AuditTab logs={auditLogs} />}
+          {activeTab === 'HISTORICO' && (
+            <AuditTab
+              logs={auditLogs}
+              plan={subscription?.plan}
+              onGoToPlans={() => setActiveTab('PLANOS')}
+            />
+          )}
+
+          {activeTab === 'SUPORTE' && (
+            <SupportTab
+              subscription={subscription}
+              onToggleEarlyAccess={setEarlyAccessFlag}
+              onGoToPlans={() => setActiveTab('PLANOS')}
+            />
+          )}
+
+          {activeTab === 'PLANOS' && (
+            <PlansTab
+              subscription={subscription}
+              loading={subscriptionLoading}
+              onChangePlan={changePlan}
+              onSaveReminders={saveReminderSettings}
+              onNotify={addToast}
+            />
+          )}
         </div>
       </main>
 

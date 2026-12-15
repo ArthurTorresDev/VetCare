@@ -250,15 +250,19 @@ export class PetRepository {
 
   async delete(id: string, userId?: string): Promise<boolean> {
     if (db.isAvailable()) {
-      let sql = `DELETE FROM pet WHERE id = $1`;
-      const params: any[] = [id];
-      if (userId) {
-        sql += ` AND (user_id = $2 OR user_id IS NULL)`;
-        params.push(userId);
-      }
-      sql += ` RETURNING id;`;
-      const res = await db.query<any>(sql, params);
-      const deleted = (res.rowCount || 0) > 0;
+      const deleted = await db.transaction(async (tx) => {
+        await tx.query('DELETE FROM atendimento WHERE pet_id::text = $1', [id]);
+        await tx.query('DELETE FROM appointments WHERE pet_id::text = $1', [id]);
+        let sql = `DELETE FROM pet WHERE id::text = $1`;
+        const params: any[] = [id];
+        if (userId) {
+          sql += ` AND (user_id = $2 OR user_id IS NULL)`;
+          params.push(userId);
+        }
+        sql += ` RETURNING id;`;
+        const res = await tx.query<any>(sql, params);
+        return (res.rowCount || 0) > 0;
+      });
       this.store.pets = this.store.pets.filter((p) => p.id !== id);
       return deleted;
     }
