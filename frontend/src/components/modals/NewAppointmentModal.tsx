@@ -3,7 +3,6 @@
 import React, { useEffect } from 'react';
 import { ClinicService, DateCheckResult, formatCurrencyBRL, getPetIcon, Veterinario } from '@vetcare/shared';
 import { ClientWithPets } from '../../types/index';
-import { VETS_LIST } from '../../config/constants';
 import { useModalPresence } from '../../hooks/useModalPresence';
 import DatePicker from 'react-datepicker';
 import { ptBR } from 'date-fns/locale';
@@ -121,9 +120,7 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
 
   if (!shouldRender) return null;
 
-  const veterinarianNames = veterinarios.length
-    ? veterinarios.map((veterinario) => veterinario.nome)
-    : VETS_LIST;
+  const veterinarianNames = veterinarios.map((veterinario) => veterinario.nome);
 
   const selectedService = services.find((s) => s.id === serviceId);
   const timeOptions = Array.from({ length: 49 }, (_, index) => {

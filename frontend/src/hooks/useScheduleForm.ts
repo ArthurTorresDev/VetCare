@@ -10,7 +10,6 @@ import {
 import { ClientWithPets } from '../types/index';
 import * as appointmentService from '../services/appointment.service';
 import { checkDateAvailability, formatToDateISO } from '../services/holiday.service';
-import { VETS_LIST } from '../config/constants';
 
 export function useScheduleForm(
   clientes: ClientWithPets[],

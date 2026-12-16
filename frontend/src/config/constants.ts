@@ -29,10 +29,3 @@ export const TAB_SUBTITLES: Record<TabType, string> = {
   SUPORTE: 'Atendimento via WhatsApp, acesso antecipado e canal direto de sugestões.',
   PLANOS: 'Acompanhe os limites da clínica, compare planos e gerencie sua assinatura.',
 };
-
-export const VETS_LIST = [
-  'Dr. Carlos - Veterinário Chefe',
-  'Dra. Camila Rocha (Clínica Geral)',
-  'Dr. Lucas Mendes (Cirurgião Veterinário)',
-  'Dra. Beatriz Fernandes (Anestesista / Felinos)',
-];
