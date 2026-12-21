@@ -62,7 +62,7 @@ const PLANS = [
   {
     id: 'BASIC',
     name: 'Básico',
-    price: 'R$ 49,90',
+    price: 'R$ 29,90',
     period: '/mês',
     badge: 'Crescimento',
     featured: false,
@@ -85,7 +85,7 @@ const PLANS = [
   {
     id: 'PLUS',
     name: 'Plus',
-    price: 'R$ 99,90',
+    price: 'R$ 69,90',
     period: '/mês',
     badge: 'Mais completo',
     featured: true,
@@ -109,7 +109,7 @@ const PLANS = [
   {
     id: 'PREMIUM',
     name: 'Premium',
-    price: 'R$ 179,90',
+    price: 'R$ 129,90',
     period: '/mês',
     badge: 'Exclusivo',
     featured: false,
@@ -141,19 +141,19 @@ const COMPARISON_ROWS: Array<{
   plus: MatrixCell;
   premium: MatrixCell;
 }> = [
-  { label: 'Tutores cadastrados', free: '30', basic: '150', plus: '500', premium: 'Ilimitado' },
-  { label: 'Pets por tutor', free: '3', basic: '5', plus: '10', premium: '20' },
-  { label: 'Agendamentos por mês', free: '60', basic: '250', plus: '800', premium: 'Ilimitado' },
-  { label: 'Veterinários', free: '1', basic: '3', plus: '8', premium: '50' },
-  { label: 'Calendário diário, semanal e mensal', free: true, basic: true, plus: true, premium: true },
-  { label: 'Serviços personalizados (criar/editar/excluir)', free: false, basic: true, plus: true, premium: true },
-  { label: 'Filtros avançados e cores por serviço', free: false, basic: true, plus: true, premium: true },
-  { label: 'Indicadores mensais e lembretes internos', free: false, basic: true, plus: true, premium: true },
-  { label: 'Exportação XML, Excel (.xlsx) e CSV', free: false, basic: false, plus: true, premium: true },
-  { label: 'Auditoria detalhada de alterações', free: false, basic: false, plus: true, premium: true },
-  { label: 'Suporte dedicado via WhatsApp', free: false, basic: false, plus: true, premium: true },
-  { label: 'Acesso antecipado e atendimento prioritário', free: false, basic: false, plus: false, premium: true },
-];
+    { label: 'Tutores cadastrados', free: '30', basic: '150', plus: '500', premium: 'Ilimitado' },
+    { label: 'Pets por tutor', free: '3', basic: '5', plus: '10', premium: '20' },
+    { label: 'Agendamentos por mês', free: '60', basic: '250', plus: '800', premium: 'Ilimitado' },
+    { label: 'Veterinários', free: '1', basic: '3', plus: '8', premium: '50' },
+    { label: 'Calendário diário, semanal e mensal', free: true, basic: true, plus: true, premium: true },
+    { label: 'Serviços personalizados (criar/editar/excluir)', free: false, basic: true, plus: true, premium: true },
+    { label: 'Filtros avançados e cores por serviço', free: false, basic: true, plus: true, premium: true },
+    { label: 'Indicadores mensais e lembretes internos', free: false, basic: true, plus: true, premium: true },
+    { label: 'Exportação XML, Excel (.xlsx) e CSV', free: false, basic: false, plus: true, premium: true },
+    { label: 'Auditoria detalhada de alterações', free: false, basic: false, plus: true, premium: true },
+    { label: 'Suporte dedicado via WhatsApp', free: false, basic: false, plus: true, premium: true },
+    { label: 'Acesso antecipado e atendimento prioritário', free: false, basic: false, plus: false, premium: true },
+  ];
 
 const SCENARIOS = [
   {
@@ -206,9 +206,8 @@ function renderMatrixCell(value: MatrixCell, highlight = false) {
   if (typeof value === 'boolean') {
     return value ? (
       <span
-        className={`inline-flex h-6 w-6 items-center justify-center rounded-full ${
-          highlight ? 'bg-brand-primary text-white' : 'bg-brand-subtle text-brand-text'
-        }`}
+        className={`inline-flex h-6 w-6 items-center justify-center rounded-full ${highlight ? 'bg-brand-primary text-white' : 'bg-brand-subtle text-brand-text'
+          }`}
         aria-label="Incluído"
       >
         <Check size={13} weight="bold" />
@@ -285,63 +284,56 @@ export default function PlansPage() {
               {PLANS.map((plan, idx) => (
                 <Reveal key={plan.id} delay={idx * 70}>
                   <article
-                    className={`vc-tactile flex h-full flex-col rounded-3xl border p-7 transition duration-200 hover:-translate-y-1 sm:p-8 ${
-                      plan.featured
-                        ? 'relative border-brand bg-gradient-to-b from-[#0F7A49] to-[#0B5031] text-white shadow-lg xl:-my-2'
-                        : 'border-line bg-surface text-content shadow-card hover:border-brand-border hover:shadow-card-hover'
-                    }`}
+                    className={`vc-tactile flex h-full flex-col rounded-3xl border p-7 transition duration-200 hover:-translate-y-1 sm:p-8 ${plan.featured
+                      ? 'relative border-brand bg-gradient-to-b from-[#0F7A49] to-[#0B5031] text-white shadow-lg xl:-my-2'
+                      : 'border-line bg-surface text-content shadow-card hover:border-brand-border hover:shadow-card-hover'
+                      }`}
                   >
                     {plan.badge && (
                       <span
-                        className={`inline-flex self-start rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider ${
-                          plan.featured
-                            ? 'bg-white text-[#0C643C]'
-                            : 'bg-brand-subtle text-brand-text border border-brand-border'
-                        }`}
+                        className={`inline-flex self-start rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider ${plan.featured
+                          ? 'bg-white text-[#0C643C]'
+                          : 'bg-brand-subtle text-brand-text border border-brand-border'
+                          }`}
                       >
                         {plan.badge}
                       </span>
                     )}
 
                     <h2
-                      className={`mt-4 font-display text-2xl font-bold ${
-                        plan.featured ? 'text-white' : 'text-content-strong'
-                      }`}
+                      className={`mt-4 font-display text-2xl font-bold ${plan.featured ? 'text-white' : 'text-content-strong'
+                        }`}
                     >
                       {plan.name}
                     </h2>
 
                     <div className="mt-3 flex items-baseline gap-1">
                       <span
-                        className={`font-display text-4xl font-extrabold tracking-tight ${
-                          plan.featured ? 'text-white' : 'text-content-strong'
-                        }`}
+                        className={`font-display text-4xl font-extrabold tracking-tight ${plan.featured ? 'text-white' : 'text-content-strong'
+                          }`}
                       >
                         {plan.price}
                       </span>
                       <span
-                        className={`text-sm font-medium ${
-                          plan.featured ? 'text-emerald-100' : 'text-content-muted'
-                        }`}
+                        className={`text-sm font-medium ${plan.featured ? 'text-emerald-100' : 'text-content-muted'
+                          }`}
                       >
                         {plan.period}
                       </span>
                     </div>
 
                     <p
-                      className={`mt-4 text-base leading-7 ${
-                        plan.featured ? 'text-emerald-50/90' : 'text-content-secondary'
-                      }`}
+                      className={`mt-4 text-base leading-7 ${plan.featured ? 'text-emerald-50/90' : 'text-content-secondary'
+                        }`}
                     >
                       {plan.idealFor}
                     </p>
 
                     <div
-                      className={`mt-6 space-y-2 rounded-2xl p-4 text-sm leading-6 ${
-                        plan.featured
-                          ? 'bg-white/10 text-emerald-50'
-                          : 'bg-surface-muted text-content-secondary border border-line'
-                      }`}
+                      className={`mt-6 space-y-2 rounded-2xl p-4 text-sm leading-6 ${plan.featured
+                        ? 'bg-white/10 text-emerald-50'
+                        : 'bg-surface-muted text-content-secondary border border-line'
+                        }`}
                     >
                       {plan.limits.map((limit) => (
                         <p key={limit} className="font-semibold">
@@ -354,11 +346,10 @@ export default function PlansPage() {
                       {plan.highlights.map((feat) => (
                         <li key={feat} className="flex items-start gap-2">
                           <span
-                            className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
-                              plan.featured
-                                ? 'bg-white/20 text-white'
-                                : 'bg-brand-subtle text-brand-text'
-                            }`}
+                            className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${plan.featured
+                              ? 'bg-white/20 text-white'
+                              : 'bg-brand-subtle text-brand-text'
+                              }`}
                           >
                             <Check size={14} weight="bold" />
                           </span>
@@ -373,11 +364,10 @@ export default function PlansPage() {
                       <RippleAction
                         href={plan.href}
                         useNextLink
-                        className={`inline-flex h-14 w-full items-center justify-center gap-2 rounded-xl px-4 text-base font-bold ${
-                          plan.featured
-                            ? 'bg-white text-[#0C643C] hover:bg-emerald-50 shadow-sm'
-                            : 'bg-brand-primary text-white hover:bg-brand-hover shadow-brand'
-                        }`}
+                        className={`inline-flex h-14 w-full items-center justify-center gap-2 rounded-xl px-4 text-base font-bold ${plan.featured
+                          ? 'bg-white text-[#0C643C] hover:bg-emerald-50 shadow-sm'
+                          : 'bg-brand-primary text-white hover:bg-brand-hover shadow-brand'
+                          }`}
                       >
                         {plan.cta}
                         <ArrowRight size={15} weight="bold" className="vc-arrow-icon" aria-hidden="true" />

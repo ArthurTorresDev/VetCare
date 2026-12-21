@@ -100,7 +100,7 @@ const PLANS = [
   },
   {
     name: 'Básico',
-    price: 'R$ 49,90',
+    price: 'R$ 29,90',
     period: '/mês',
     tagline: 'Para consultórios em crescimento diário',
     featured: false,
@@ -116,7 +116,7 @@ const PLANS = [
   },
   {
     name: 'Plus',
-    price: 'R$ 99,90',
+    price: 'R$ 69,90',
     period: '/mês',
     tagline: 'Gestão completa para clínicas estruturadas',
     featured: true,
@@ -132,7 +132,7 @@ const PLANS = [
   },
   {
     name: 'Premium',
-    price: 'R$ 179,90',
+    price: 'R$ 129,90',
     period: '/mês',
     tagline: 'Escala ilimitada e prioridade no suporte',
     featured: false,
@@ -521,19 +521,17 @@ export default function InstitutionalHomePage() {
               {PLANS.map((plan, idx) => (
                 <Reveal key={plan.name} delay={idx * 75}>
                   <div
-                    className={`vc-tactile flex h-full flex-col rounded-3xl border p-6 sm:p-7 ${
-                      plan.featured
-                        ? 'relative border-brand bg-gradient-to-b from-[#0F7A49] to-[#0B5031] text-white shadow-lg xl:-my-2.5'
-                        : 'border-line bg-surface-canvas text-content shadow-card hover:border-brand-border hover:bg-surface'
-                    }`}
+                    className={`vc-tactile flex h-full flex-col rounded-3xl border p-6 sm:p-7 ${plan.featured
+                      ? 'relative border-brand bg-gradient-to-b from-[#0F7A49] to-[#0B5031] text-white shadow-lg xl:-my-2.5'
+                      : 'border-line bg-surface-canvas text-content shadow-card hover:border-brand-border hover:bg-surface'
+                      }`}
                   >
                     {plan.badge && (
                       <span
-                        className={`inline-flex self-start rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider mb-3 ${
-                          plan.featured
-                            ? 'bg-white text-[#0C643C]'
-                            : 'bg-brand-subtle text-brand-text border border-brand-border'
-                        }`}
+                        className={`inline-flex self-start rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider mb-3 ${plan.featured
+                          ? 'bg-white text-[#0C643C]'
+                          : 'bg-brand-subtle text-brand-text border border-brand-border'
+                          }`}
                       >
                         {plan.badge}
                       </span>
@@ -541,32 +539,28 @@ export default function InstitutionalHomePage() {
 
                     <div>
                       <h3
-                        className={`font-display text-xl font-bold ${
-                          plan.featured ? 'text-white' : 'text-content-strong'
-                        }`}
+                        className={`font-display text-xl font-bold ${plan.featured ? 'text-white' : 'text-content-strong'
+                          }`}
                       >
                         {plan.name}
                       </h3>
                       <div className="mt-2 flex items-baseline gap-1">
                         <span
-                          className={`font-display text-2xl font-extrabold tracking-tight ${
-                            plan.featured ? 'text-white' : 'text-content-strong'
-                          }`}
+                          className={`font-display text-2xl font-extrabold tracking-tight ${plan.featured ? 'text-white' : 'text-content-strong'
+                            }`}
                         >
                           {plan.price}
                         </span>
                         <span
-                          className={`text-xs font-medium ${
-                            plan.featured ? 'text-emerald-100' : 'text-content-muted'
-                          }`}
+                          className={`text-xs font-medium ${plan.featured ? 'text-emerald-100' : 'text-content-muted'
+                            }`}
                         >
                           {plan.period}
                         </span>
                       </div>
                       <p
-                        className={`mt-2 text-sm ${
-                          plan.featured ? 'text-emerald-100' : 'text-content-secondary'
-                        }`}
+                        className={`mt-2 text-sm ${plan.featured ? 'text-emerald-100' : 'text-content-secondary'
+                          }`}
                       >
                         {plan.tagline}
                       </p>
@@ -576,11 +570,10 @@ export default function InstitutionalHomePage() {
                       {plan.features.map((feat) => (
                         <li key={feat} className="flex items-start gap-2">
                           <span
-                            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-                              plan.featured
-                                ? 'bg-white/20 text-white'
-                                : 'bg-brand-subtle text-brand-text'
-                            }`}
+                            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${plan.featured
+                              ? 'bg-white/20 text-white'
+                              : 'bg-brand-subtle text-brand-text'
+                              }`}
                           >
                             <Check size={12} weight="bold" />
                           </span>
@@ -595,11 +588,10 @@ export default function InstitutionalHomePage() {
                       <RippleAction
                         href={plan.href}
                         useNextLink={plan.href.startsWith('/')}
-                        className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold ${
-                          plan.featured
-                            ? 'bg-white text-[#0C643C] hover:bg-emerald-50 shadow-sm'
-                            : 'border border-line bg-surface text-content-strong hover:border-brand-border hover:bg-brand-subtle hover:text-brand-text'
-                        }`}
+                        className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold ${plan.featured
+                          ? 'bg-white text-[#0C643C] hover:bg-emerald-50 shadow-sm'
+                          : 'border border-line bg-surface text-content-strong hover:border-brand-border hover:bg-brand-subtle hover:text-brand-text'
+                          }`}
                       >
                         {plan.cta}
                         <ArrowRight size={15} weight="bold" className="vc-arrow-icon" aria-hidden="true" />
