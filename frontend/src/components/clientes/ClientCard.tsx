@@ -3,6 +3,7 @@
 import React from 'react';
 import { Pet, getPetIcon, calculateAgeDescription } from '@vetcare/shared';
 import { ClientWithPets } from '../../types/index';
+import { normalizeBrazilianPhone } from '../../utils/whatsapp';
 
 interface ClientCardProps {
   client: ClientWithPets;
@@ -21,6 +22,11 @@ export const ClientCard: React.FC<ClientCardProps> = ({
   onEditPet,
   onDeleteClient,
 }) => {
+  const normalizedPhone = normalizeBrazilianPhone(client.phone);
+  const whatsappUrl = normalizedPhone
+    ? `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(`Olá, ${client.name}! Aqui é da clínica veterinária.`)}`
+    : null;
+
   return (
     <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm flex flex-col justify-between hover:border-slate-300 hover:shadow-md transition-all group">
       <div>
@@ -33,8 +39,21 @@ export const ClientCard: React.FC<ClientCardProps> = ({
               <h4 className="font-bold text-slate-800 text-sm leading-tight group-hover:text-emerald-700 transition-colors truncate">
                 {client.name}
               </h4>
-              <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
-                <i className="ph ph-phone text-slate-400"></i> {client.phone}
+              <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
+                <i className="ph ph-phone text-slate-400"></i>
+                <span>{client.phone}</span>
+                {whatsappUrl && (
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Abrir conversa no WhatsApp"
+                    aria-label={`Conversar com ${client.name} no WhatsApp`}
+                    className="inline-flex items-center text-[#16A34A] hover:text-[#15803D] transition-colors"
+                  >
+                    <i className="ph-fill ph-whatsapp-logo text-sm"></i>
+                  </a>
+                )}
               </p>
               <p className="text-[11px] text-slate-400 truncate">
                 {client.email}

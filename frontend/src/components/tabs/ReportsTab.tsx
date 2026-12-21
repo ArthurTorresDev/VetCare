@@ -55,6 +55,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     let total = 0;
     let completed = 0;
     let pending = 0;
+    let noShow = 0;
     let cancelled = 0;
     let revenue = 0;
 
@@ -65,13 +66,17 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
       if (appt.status === 'CONCLUIDO') {
         completed += 1;
         revenue += Number(appt.servicePrice || 0);
+      } else if (appt.status === 'NAO_COMPARECEU') {
+        noShow += 1;
       } else if (appt.status === 'CANCELADO') {
         cancelled += 1;
       } else {
         pending += 1;
       }
     }
-    return { total, completed, pending, cancelled, revenue };
+    const resolvedOutcomes = completed + noShow;
+    const noShowRatePct = resolvedOutcomes > 0 ? Math.round((noShow / resolvedOutcomes) * 100) : 0;
+    return { total, completed, pending, noShow, noShowRatePct, cancelled, revenue };
   }, [appointments]);
 
   const toggleColumn = (key: string) => {
@@ -153,7 +158,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           <i className="ph ph-chart-bar text-emerald-600 text-lg"></i>
           Resumo de Atividades do Mês
         </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">
             <span className="text-[11px] font-semibold text-slate-500 uppercase">Total no Mês</span>
             <p className="text-lg font-bold text-slate-800 mt-0.5">{monthlySummary.total}</p>
@@ -165,6 +170,31 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           <div className="p-3 rounded-lg bg-sky-50/60 border border-sky-100">
             <span className="text-[11px] font-semibold text-sky-700 uppercase">Pendentes</span>
             <p className="text-lg font-bold text-sky-800 mt-0.5">{monthlySummary.pending}</p>
+          </div>
+          <div
+            className={`p-3 rounded-lg border ${
+              monthlySummary.noShowRatePct >= 15
+                ? 'bg-amber-50/70 border-amber-200'
+                : 'bg-purple-50/60 border-purple-100'
+            }`}
+          >
+            <span
+              className={`text-[11px] font-semibold uppercase ${
+                monthlySummary.noShowRatePct >= 15 ? 'text-amber-800' : 'text-purple-700'
+              }`}
+            >
+              Faltas (No-show)
+            </span>
+            <p
+              className={`text-lg font-bold mt-0.5 ${
+                monthlySummary.noShowRatePct >= 15 ? 'text-amber-900' : 'text-purple-800'
+              }`}
+            >
+              {monthlySummary.noShow}
+              <span className="text-xs font-semibold ml-1.5 opacity-80">
+                ({monthlySummary.noShowRatePct}%)
+              </span>
+            </p>
           </div>
           <div className="p-3 rounded-lg bg-rose-50/60 border border-rose-100">
             <span className="text-[11px] font-semibold text-rose-700 uppercase">Cancelados</span>
@@ -187,7 +217,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           </div>
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-800">
-              Exportação Personalizada (XML & CSV)
+              Exportação Personalizada (XML, Excel & CSV)
             </h2>
             <p className="text-slate-500 text-xs sm:text-sm mt-0.5">
               Filtre os agendamentos desejados e gere relatórios sob demanda sem ocupar espaço adicional.
@@ -256,6 +286,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
               <option value="CONFIRMADO">Confirmado</option>
               <option value="EM_ATENDIMENTO">No Consultório</option>
               <option value="CONCLUIDO">Concluído</option>
+              <option value="NAO_COMPARECEU">Não Compareceu</option>
               <option value="CANCELADO">Cancelado</option>
             </select>
           </div>

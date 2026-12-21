@@ -15,6 +15,7 @@ import atendimentoRoutes from './atendimento.routes.js';
 import notificationRoutes from './notification.routes.js';
 import clinicRoutes from './clinic.routes.js';
 import subscriptionRoutes from './subscription.routes.js';
+import billingRoutes from './billing.routes.js';
 import publicClinicRoutes from './public-clinic.routes.js';
 import webhookRoutes from './webhook.routes.js';
 
@@ -28,6 +29,7 @@ apiRouter.use(authRoutes);
 apiRouter.use(userRoutes);
 apiRouter.use(clinicRoutes);
 apiRouter.use(subscriptionRoutes);
+apiRouter.use(billingRoutes);
 apiRouter.use(publicClinicRoutes);
 apiRouter.use(webhookRoutes);
 

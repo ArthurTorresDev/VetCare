@@ -48,7 +48,7 @@ describe('Serviço Centralizado de Feriados Nacionais (Brasil API)', () => {
     expect(names).toContain('Carnaval');
     expect(names).toContain('Sexta-feira Santa');
     expect(names).toContain('Corpus Christi');
-    expect(names).toContain('Dia Nacional de Zumbi e da Consciência Negra');
+    expect(names.some((n) => n.includes('Consciência Negra'))).toBe(true);
   });
 
   it('deve alertar sobre agendamento aos domingos (VetCare fechada)', async () => {

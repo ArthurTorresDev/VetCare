@@ -16,4 +16,4 @@ O bootstrap da API (`backend/src/database/db.ts`) cria e atualiza de forma idemp
 
 O legado ainda filtra registros por `userId` e os papéis atuais estão em `users.role`. Antes de atender clínicas distintas, as tabelas de domínio precisam receber `clinic_id`, dados legados precisam ser associados a uma clínica, e cada repositório/controlador deve exigir o `clinic_id` de uma associação ativa. O middleware de autorização por associação e a criação transacional da clínica serão conectados no próximo corte, pois ativá-los sem essa migração deixaria caminhos legados sem contexto de tenant.
 
-O plano gratuito definido agora permite 2 profissionais, 10 serviços, 100 agendamentos por mês e 1 local. Esses valores são uma configuração inicial do produto em `backend/src/services/entitlement.service.ts`.
+O plano gratuito definido agora permite 30 tutores, 3 pets por tutor, 60 agendamentos por mês e 1 veterinário (sem taxa por mensagem no WhatsApp via links `wa.me`). Os valores comerciais e limites de todos os planos (`FREE`, `BASIC`, `PLUS`, `PREMIUM`) têm fonte única de verdade em `backend/src/services/entitlement.service.ts`.

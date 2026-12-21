@@ -12,23 +12,28 @@ app.set('etag', 'strong');
 // Confia no primeiro proxy reverso (Render, Vercel, etc.) para preservar IP real em req.ip
 app.set('trust proxy', 1);
 
-// Compressão Gzip leve nativa para respostas JSON >= 1 KB
+// Compressão Gzip assíncrona nativa para respostas JSON >= 1 KB (evita bloquear o event loop)
 app.use((req, res, next) => {
   const acceptEncoding = String(req.headers['accept-encoding'] || '');
   if (!acceptEncoding.includes('gzip')) return next();
 
-  const originalJson = res.json.bind(res);
   res.json = ((body: unknown) => {
     const serialized = JSON.stringify(body);
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
     if (serialized.length < 1024) {
-      res.setHeader('Content-Type', 'application/json; charset=utf-8');
       return res.send(serialized);
     }
-    const compressed = zlib.gzipSync(serialized);
-    res.setHeader('Content-Encoding', 'gzip');
-    res.setHeader('Vary', 'Accept-Encoding');
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    return res.send(compressed);
+    zlib.gzip(serialized, (err, compressed) => {
+      if (res.headersSent) return;
+      if (err) {
+        res.send(serialized);
+        return;
+      }
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.send(compressed);
+    });
+    return res;
   }) as typeof res.json;
   next();
 });

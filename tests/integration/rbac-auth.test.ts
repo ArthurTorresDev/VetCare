@@ -14,6 +14,7 @@ import {
   normalizeUserRole,
   type AuthenticatedRequest,
 } from '../../backend/src/middleware/auth.middleware.js';
+import { subscriptionService } from '../../backend/src/services/subscription.service.js';
 import type { UserRole } from '@vetcare/shared';
 
 function dispatch(
@@ -204,13 +205,17 @@ describe('Auditoria de Autenticação, RBAC e Fluxo Completo', () => {
     expect(res.body.code).toBe('ACCOUNT_DEACTIVATED');
   });
 
-  it('6. Usuário autenticado (CLIENT) no plano Básico consegue criar serviço em POST /api/services', async () => {
-    const { token } = createUserWithToken('CLIENT');
+  it('6. Usuário autenticado (CLIENT) não pode fazer auto-upgrade, mas cria serviço quando no plano Básico', async () => {
+    const { user, token } = createUserWithToken('CLIENT');
 
-    await dispatch('PATCH', '/api/subscription/plan', {
+    const selfUpgradeRes = await dispatch('PATCH', '/api/subscription/plan', {
       headers: { Authorization: `Bearer ${token}` },
       body: { plan: 'BASIC' },
     });
+    expect(selfUpgradeRes.status).toBe(403);
+    expect(selfUpgradeRes.body.code).toBe('FORBIDDEN');
+
+    await subscriptionService.changePlan(user.id, 'BASIC');
 
     const res = await dispatch('POST', '/api/services', {
       headers: { Authorization: `Bearer ${token}` },
@@ -225,13 +230,17 @@ describe('Auditoria de Autenticação, RBAC e Fluxo Completo', () => {
     expect(res.body.name).toBe('Consulta Clínica Geral');
   });
 
-  it('6b. RECEPTIONIST no plano Básico consegue fazer o CRUD completo de serviços (POST, GET, PATCH, DELETE)', async () => {
-    const { token } = createUserWithToken('RECEPTIONIST');
+  it('6b. RECEPTIONIST não pode fazer auto-upgrade, mas faz CRUD completo de serviços no plano Básico', async () => {
+    const { user, token } = createUserWithToken('RECEPTIONIST');
 
-    await dispatch('PATCH', '/api/subscription/plan', {
+    const selfUpgradeRes = await dispatch('PATCH', '/api/subscription/plan', {
       headers: { Authorization: `Bearer ${token}` },
       body: { plan: 'BASIC' },
     });
+    expect(selfUpgradeRes.status).toBe(403);
+    expect(selfUpgradeRes.body.code).toBe('FORBIDDEN');
+
+    await subscriptionService.changePlan(user.id, 'BASIC');
 
     const createRes = await dispatch('POST', '/api/services', {
       headers: { Authorization: `Bearer ${token}` },

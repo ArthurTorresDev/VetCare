@@ -356,6 +356,30 @@ class DatabaseConnection {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
 
+      CREATE TABLE IF NOT EXISTS billing_transactions (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        clinic_id UUID NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        provider VARCHAR(32) NOT NULL DEFAULT 'MERCADO_PAGO',
+        provider_preference_id VARCHAR(120),
+        provider_payment_id VARCHAR(120),
+        plan VARCHAR(16) NOT NULL CHECK (plan IN ('BASIC', 'PLUS', 'PREMIUM')),
+        amount_brl NUMERIC(10, 2) NOT NULL CHECK (amount_brl >= 0),
+        status VARCHAR(24) NOT NULL DEFAULT 'PENDING'
+          CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'REFUNDED', 'CANCELED')),
+        raw_status VARCHAR(64),
+        metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+        paid_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_billing_tx_provider_payment
+        ON billing_transactions (provider_payment_id)
+        WHERE provider_payment_id IS NOT NULL;
+      CREATE INDEX IF NOT EXISTS idx_billing_tx_clinic_created
+        ON billing_transactions (clinic_id, created_at DESC);
+
       CREATE TABLE IF NOT EXISTS clinic_public_services (
         clinic_id UUID NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
         service_id VARCHAR(64) NOT NULL REFERENCES clinic_services(id) ON DELETE CASCADE,

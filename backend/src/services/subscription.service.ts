@@ -38,6 +38,14 @@ const inMemoryFeedback: ClinicFeedbackItem[] = [];
 const SUBSCRIPTION_CACHE_TTL_MS = 15_000;
 const subscriptionCache = new Map<string, { value: ResolvedClinicSubscription; expiresAt: number }>();
 
+export function invalidateSubscriptionCache(userId?: string): void {
+  if (userId) {
+    subscriptionCache.delete(userId);
+  } else {
+    subscriptionCache.clear();
+  }
+}
+
 export class PlanRestrictionError extends Error {
   public readonly statusCode = 403;
   public readonly code: 'FEATURE_NOT_INCLUDED' | 'QUOTA_EXCEEDED';
@@ -241,7 +249,7 @@ export class SubscriptionService {
       };
     }
 
-    const filterClause = userId ? `(user_id = $1 OR user_id IS NULL)` : `TRUE`;
+    const filterClause = userId ? `user_id = $1` : `TRUE`;
     const params = userId ? [userId] : [];
 
     const result = await db.query<{
@@ -283,7 +291,7 @@ export class SubscriptionService {
     }
 
     const sql = userId
-      ? `SELECT COUNT(*)::int AS total FROM pet WHERE cliente_id::text = $1 AND (user_id = $2 OR user_id IS NULL)`
+      ? `SELECT COUNT(*)::int AS total FROM pet WHERE cliente_id::text = $1 AND user_id = $2`
       : `SELECT COUNT(*)::int AS total FROM pet WHERE cliente_id::text = $1`;
     const params = userId ? [tutorId, userId] : [tutorId];
     const res = await db.query<{ total: number }>(sql, params);
@@ -363,7 +371,7 @@ export class SubscriptionService {
       return usage[key];
     }
 
-    const filterClause = userId ? `(user_id = $1 OR user_id IS NULL)` : `TRUE`;
+    const filterClause = userId ? `user_id = $1` : `TRUE`;
     const params = userId ? [userId] : [];
     const tableSql =
       key === 'tutors'

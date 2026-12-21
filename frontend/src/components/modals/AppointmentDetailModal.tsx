@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AppointmentDetailedView,
   AppointmentStatus,
@@ -11,6 +11,10 @@ import {
   getPetIcon,
 } from '@vetcare/shared';
 import { useModalPresence } from '../../hooks/useModalPresence';
+import {
+  buildWhatsAppAppointmentUrl,
+  getRecommendedWhatsAppKind,
+} from '../../utils/whatsapp';
 
 interface AppointmentDetailModalProps {
   appointment: AppointmentDetailedView | null;
@@ -50,15 +54,18 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
   const isEmergencyAppointment = activeAppointment?.serviceCategory === 'EMERGENCIA';
   const initialNextStatus: AppointmentStatus = isEmergencyAppointment ? 'EM_ATENDIMENTO' : 'CONFIRMADO';
 
-  const handleStatusTransition = async (nextStatus: AppointmentStatus) => {
-    if (!activeAppointment || isUpdating) return;
-    setLoadingStatus(nextStatus);
-    try {
-      await onUpdateStatus(activeAppointment.id, nextStatus);
-    } finally {
-      setLoadingStatus(null);
-    }
-  };
+  const handleStatusTransition = useCallback(
+    async (nextStatus: AppointmentStatus) => {
+      if (!activeAppointment || isUpdating) return;
+      setLoadingStatus(nextStatus);
+      try {
+        await onUpdateStatus(activeAppointment.id, nextStatus);
+      } finally {
+        setLoadingStatus(null);
+      }
+    },
+    [activeAppointment, isUpdating, onUpdateStatus],
+  );
 
   useEffect(() => {
     if (
@@ -228,24 +235,44 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
         {/* Ações de Transição de Estado */}
         <div className="space-y-2.5 pt-2 border-t border-slate-100">
           {activeAppointment.status === 'AGENDADO' && (
-            <button
-              type="button"
-              disabled={isUpdating}
-              onClick={() => void handleStatusTransition(initialNextStatus)}
-              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2.5 px-4 rounded-xl cursor-pointer transition-all shadow-sm shadow-emerald-600/20 flex items-center justify-center gap-2 disabled:opacity-75"
-            >
-              {loadingStatus === initialNextStatus ? (
-                <>
-                  <i className="ph ph-spinner animate-spin text-sm"></i>
-                  {isEmergencyAppointment ? 'Iniciando atendimento...' : 'Confirmando presença...'}
-                </>
-              ) : (
-                <>
-                  <i className={`ph-bold ${isEmergencyAppointment ? 'ph-play' : 'ph-check'} text-sm`}></i>
-                  {isEmergencyAppointment ? 'Iniciar Atendimento' : 'Confirmar Presença'}
-                </>
-              )}
-            </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={isUpdating}
+                onClick={() => void handleStatusTransition(initialNextStatus)}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2.5 px-4 rounded-xl cursor-pointer transition-all shadow-sm shadow-emerald-600/20 flex items-center justify-center gap-2 disabled:opacity-75"
+              >
+                {loadingStatus === initialNextStatus ? (
+                  <>
+                    <i className="ph ph-spinner animate-spin text-sm"></i>
+                    {isEmergencyAppointment ? 'Iniciando atendimento...' : 'Confirmando presença...'}
+                  </>
+                ) : (
+                  <>
+                    <i className={`ph-bold ${isEmergencyAppointment ? 'ph-play' : 'ph-check'} text-sm`}></i>
+                    {isEmergencyAppointment ? 'Iniciar Atendimento' : 'Confirmar Presença'}
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                disabled={isUpdating}
+                onClick={() => void handleStatusTransition('NAO_COMPARECEU')}
+                className="bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs py-2.5 px-4 rounded-xl cursor-pointer transition-all flex items-center justify-center gap-2 disabled:opacity-75"
+              >
+                {loadingStatus === 'NAO_COMPARECEU' ? (
+                  <>
+                    <i className="ph ph-spinner animate-spin text-sm"></i>
+                    Registrando...
+                  </>
+                ) : (
+                  <>
+                    <i className="ph ph-user-minus text-sm"></i>
+                    Não Compareceu
+                  </>
+                )}
+              </button>
+            </div>
           )}
 
           {activeAppointment.status === 'CONFIRMADO' && (
@@ -316,6 +343,23 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
               Consulta finalizada — edição bloqueada
             </div>
           )}
+
+          {(() => {
+            const { kind, label } = getRecommendedWhatsAppKind(activeAppointment.status);
+            const whatsappUrl = buildWhatsAppAppointmentUrl(activeAppointment, kind);
+            if (!whatsappUrl) return null;
+            return (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-[#25D366]/10 hover:bg-[#25D366]/20 px-3.5 py-2.5 text-xs font-semibold text-emerald-800 transition-colors"
+              >
+                <i className="ph-fill ph-whatsapp-logo text-base text-[#16A34A]"></i>
+                {label}
+              </a>
+            );
+          })()}
 
           <div className="flex flex-wrap items-center gap-2">
             <button

@@ -53,6 +53,16 @@ export const env = {
   supabaseKey: process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || '',
   supabaseBucketPetFotos: process.env.SUPABASE_BUCKET_PET_FOTOS || 'pet-fotos',
 
+  // Mercado Pago Billing
+  mercadoPagoAccessToken: process.env.MERCADOPAGO_ACCESS_TOKEN || '',
+  mercadoPagoWebhookSecret: process.env.MERCADOPAGO_WEBHOOK_SECRET || '',
+  mercadoPagoApiBaseUrl: (process.env.MERCADOPAGO_API_BASE_URL || 'https://api.mercadopago.com').replace(/\/+$/, ''),
+  mercadoPagoNotificationUrl: process.env.MERCADOPAGO_NOTIFICATION_URL || '',
+  mercadoPagoSandbox: process.env.MERCADOPAGO_SANDBOX === 'true',
+  billingSuccessUrl: process.env.BILLING_SUCCESS_URL || 'http://localhost:3000/?billing=success',
+  billingPendingUrl: process.env.BILLING_PENDING_URL || 'http://localhost:3000/?billing=pending',
+  billingFailureUrl: process.env.BILLING_FAILURE_URL || 'http://localhost:3000/?billing=failure',
+
   // CORS
   allowedOrigins: (process.env.CORS_ALLOWED_ORIGINS || 'http://localhost:3000,http://127.0.0.1:3000')
     .split(',')
