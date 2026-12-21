@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Ilustração de cuidado veterinário e organização clínica com a VetCare">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F7A49"/>
+      <stop offset="100%" stop-color="#0B5031"/>
+    </linearGradient>
+    <filter id="sh2" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#052E1C" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <rect width="800" height="600" rx="32" fill="url(#bg2)"/>
+  <circle cx="660" cy="140" r="160" fill="#45C08B" opacity="0.16"/>
+  <circle cx="150" cy="480" r="150" fill="#82D9B2" opacity="0.12"/>
+
+  <!-- Central Emblem Card -->
+  <g filter="url(#sh2)">
+    <rect x="140" y="110" width="520" height="380" rx="28" fill="#FFFFFF"/>
+  </g>
+  <!-- Clinic Cross & Heart -->
+  <rect x="190" y="160" width="108" height="108" rx="26" fill="#EFFBF5" stroke="#B5EAD0" stroke-width="2"/>
+  <path d="M244 238c-16-10-28-21-28-36a17 17 0 0 1 28-13 17 17 0 0 1 28 13c0 15-12 26-28 36Z" fill="none" stroke="#0F7A49" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M236 205h16M244 197v16" stroke="#15965B" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Right Details -->
+  <rect x="330" y="172" width="220" height="16" rx="8" fill="#0F172A"/>
+  <rect x="330" y="204" width="270" height="11" rx="5.5" fill="#64748B" opacity="0.55"/>
+  <rect x="330" y="226" width="190" height="11" rx="5.5" fill="#64748B" opacity="0.4"/>
+
+  <!-- Mini Cards -->
+  <rect x="190" y="302" width="200" height="136" rx="18" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <circle cx="230" cy="342" r="18" fill="#D9F5E6"/>
+  <path d="M222 342l5 5 11-11" stroke="#0C643C" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="212" y="378" width="130" height="12" rx="6" fill="#1E293B"/>
+  <rect x="212" y="402" width="96" height="9" rx="4.5" fill="#94A3B8"/>
+
+  <rect x="410" y="302" width="200" height="136" rx="18" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <circle cx="450" cy="342" r="18" fill="#DBEAFE"/>
+  <path d="M442 346l6-6 4 4 8-10" stroke="#1D4ED8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="432" y="378" width="142" height="12" rx="6" fill="#1E293B"/>
+  <rect x="432" y="402" width="84" height="9" rx="4.5" fill="#94A3B8"/>
+</svg>

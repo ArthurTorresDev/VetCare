@@ -196,6 +196,12 @@ export class AuthService {
       throw new AuthenticationError('Credenciais inválidas.', 401);
     }
 
+    // Verificação de senha em tempo constante antes de revelar status da conta
+    const isPasswordValid = await this.hasher.compare(password, user.passwordHash);
+    if (!isPasswordValid) {
+      throw new AuthenticationError('Credenciais inválidas.', 401);
+    }
+
     if (!user.isActive) {
       throw new AuthenticationError('Esta conta de usuário está desativada.', 403);
     }
@@ -207,12 +213,6 @@ export class AuthService {
         undefined,
         'EMAIL_NOT_VERIFIED',
       );
-    }
-
-    // Verificação de senha em tempo constante
-    const isPasswordValid = await this.hasher.compare(password, user.passwordHash);
-    if (!isPasswordValid) {
-      throw new AuthenticationError('Credenciais inválidas.', 401);
     }
 
     // Atualizar último login

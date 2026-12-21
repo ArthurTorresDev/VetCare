@@ -1,0 +1,246 @@
+/* ==========================================================================
+   VetCare Design System — Canonical Semantic Tokens
+   Single source of truth for both VetCare Website & VetCare Application.
+   Supports native Light Mode (:root) and Dark Mode (html[data-theme='dark']).
+   WCAG 2.2 AA verified contrast ratios noted where critical.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* 1. Brand — Institutional Identity (#15965B anchor) */
+  --vc-brand-50: #effbf5;
+  --vc-brand-100: #d9f5e6;
+  --vc-brand-200: #b5ead0;
+  --vc-brand-300: #82d9b2;
+  --vc-brand-400: #45c08b;
+  --vc-brand-500: #15965b; /* Signature institutional green */
+  --vc-brand-600: #0f7a49; /* Primary action fill (white text = 5.2:1 AA) */
+  --vc-brand-700: #0c643c; /* Hover state / accessible green text on light */
+  --vc-brand-800: #0b5031; /* Active / pressed state */
+  --vc-brand-900: #094128;
+
+  --vc-brand: var(--vc-brand-500);
+  --vc-brand-primary: var(--vc-brand-600);
+  --vc-brand-hover: var(--vc-brand-700);
+  --vc-brand-active: var(--vc-brand-800);
+  --vc-brand-subtle: var(--vc-brand-50);
+  --vc-brand-subtle-hover: var(--vc-brand-100);
+  --vc-brand-border: var(--vc-brand-200);
+  --vc-brand-text: var(--vc-brand-700); /* Safe AA text on white/slate-50 */
+  --vc-brand-on-primary: #ffffff;
+
+  /* 2. Surface — Backgrounds & Containers */
+  --vc-surface-canvas: #f8fafc;
+  --vc-surface-default: #ffffff;
+  --vc-surface-raised: #f1f5f9;
+  --vc-surface-muted: #f8fafc;
+  --vc-surface-sunken: #eef2f6;
+  --vc-surface-overlay: rgb(15 23 42 / 0.55);
+  --vc-surface-inverse: #0f172a;
+
+  /* Legacy aliases preserved for operational dashboard compatibility */
+  --vc-background: var(--vc-surface-canvas);
+  --vc-surface: var(--vc-surface-default);
+
+  /* 3. Content — Typography Hierarchy (WCAG 2.2 AA) */
+  --vc-content-primary: #1e293b;   /* Slate 800 — ~13.9:1 on canvas */
+  --vc-content-strong: #0f172a;    /* Slate 900 — headings & emphasis */
+  --vc-content-secondary: #475569; /* Slate 600 — ~7.5:1 on white */
+  --vc-content-muted: #64748b;     /* Slate 500 — ~4.7:1 on white (AA) */
+  --vc-content-disabled: #94a3b8;
+  --vc-content-inverse: #f8fafc;
+  --vc-content-inverse-muted: #cbd5e1;
+
+  /* Legacy aliases */
+  --vc-text: var(--vc-content-primary);
+  --vc-text-secondary: var(--vc-content-secondary);
+  --vc-text-muted: var(--vc-content-muted);
+
+  /* 4. Border — Dividers & Outlines */
+  --vc-border-default: #e2e8f0;
+  --vc-border-subtle: #f1f5f9;
+  --vc-border-strong: #cbd5e1;
+  --vc-border-focus: var(--vc-brand-500);
+  --vc-border: var(--vc-border-default);
+
+  /* 5. Feedback — Status Semantics */
+  --vc-success-bg: #effbf5;
+  --vc-success-border: #b5ead0;
+  --vc-success-text: #0c643c;
+  --vc-success-solid: #0f7a49;
+
+  --vc-warning-bg: #fffbeb;
+  --vc-warning-border: #fde68a;
+  --vc-warning-text: #92400e;
+  --vc-warning-solid: #d97706;
+
+  --vc-danger-bg: #fef2f2;
+  --vc-danger-border: #fecaca;
+  --vc-danger-text: #b91c1c;
+  --vc-danger-solid: #dc2626;
+
+  --vc-info-bg: #eff6ff;
+  --vc-info-border: #bfdbfe;
+  --vc-info-text: #1d4ed8;
+  --vc-info-solid: #2563eb;
+
+  /* 6. Layout — STRICT SEPARATION: Application vs Website */
+  /* 6a. VetCare Application (compact, productivity-oriented) */
+  --vc-app-sidebar-width: 60px;
+  --vc-app-sidebar-expanded: 216px;
+  --vc-app-header-height: 56px;
+  --vc-app-pad-x: clamp(0.75rem, 1.5vw, 1.5rem);
+  --vc-app-pad-y: clamp(0.625rem, 1.1vw, 1.125rem);
+  --vc-app-section-gap: clamp(0.625rem, 1vw, 0.875rem);
+  --vc-app-card-pad: clamp(0.75rem, 1.1vw, 1.125rem);
+
+  /* Legacy aliases pointing to Application tokens */
+  --vc-sidebar-width: var(--vc-app-sidebar-width);
+  --vc-sidebar-expanded: var(--vc-app-sidebar-expanded);
+  --vc-header-height: var(--vc-app-header-height);
+  --vc-page-pad-x: var(--vc-app-pad-x);
+  --vc-page-pad-y: var(--vc-app-pad-y);
+  --vc-section-gap: var(--vc-app-section-gap);
+  --vc-card-pad: var(--vc-app-card-pad);
+
+  /* 6b. VetCare Website (editorial, spacious, conversion-oriented) */
+  --vc-web-container-max: 1200px;
+  --vc-web-container-wide: 1320px;
+  --vc-web-header-height: 72px;
+  --vc-web-gutter: clamp(1rem, 3vw, 2rem);
+  --vc-web-section-y: clamp(4rem, 7vw, 6.5rem);
+  --vc-web-section-y-compact: clamp(2.75rem, 5vw, 4.25rem);
+
+  /* 7. Elevation — Subtle SaaS Shadows */
+  --vc-shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 0.04);
+  --vc-shadow-sm: 0 1px 3px 0 rgb(15 23 42 / 0.06), 0 1px 2px -1px rgb(15 23 42 / 0.04);
+  --vc-shadow-md: 0 6px 18px -4px rgb(15 23 42 / 0.08), 0 2px 6px -2px rgb(15 23 42 / 0.04);
+  --vc-shadow-lg: 0 20px 44px -16px rgb(15 23 42 / 0.14), 0 4px 12px -4px rgb(15 23 42 / 0.06);
+  --vc-shadow-brand: 0 12px 28px -10px rgb(21 150 91 / 0.32);
+
+  /* 8. Interaction — Transitions, Springs & Focus Ring */
+  --vc-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --vc-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --vc-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* Exagero / Squash & Stretch */
+  --vc-ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);    /* Entrada e Saída Suaves */
+  --vc-duration-micro: 130ms; /* Resposta Rápida / Frequência de Uso */
+  --vc-duration-fast: 150ms;
+  --vc-duration-base: 220ms;  /* Tempo Certo (UI) */
+  --vc-duration-slow: 340ms;
+  --vc-duration-reveal: 540ms; /* Escalonamento / Entrada de seção */
+  --vc-focus-ring: 0 0 0 3px rgb(21 150 91 / 0.28);
+
+  /* 9. Typography — Families, Scales & Leading */
+  --vc-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --vc-font-display: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --vc-text-xs: 0.75rem;
+  --vc-text-sm: 0.875rem;
+  --vc-text-base: 1rem;
+  --vc-text-lg: 1.125rem;
+  --vc-text-xl: 1.25rem;
+  --vc-text-2xl: 1.5rem;
+  --vc-text-3xl: clamp(1.75rem, 3vw, 2.25rem);
+  --vc-text-4xl: clamp(2.125rem, 4.2vw, 3.25rem);
+
+  /* 10. Z-index — Layer Hierarchy */
+  --vc-z-base: 0;
+  --vc-z-sticky: 30;
+  --vc-z-header: 40;
+  --vc-z-sidebar: 50;
+  --vc-z-dropdown: 60;
+  --vc-z-modal: 80;
+  --vc-z-toast: 100;
+
+  /* 11. Spacing — Base Scale */
+  --vc-space-1: 0.25rem;
+  --vc-space-2: 0.5rem;
+  --vc-space-3: 0.75rem;
+  --vc-space-4: 1rem;
+  --vc-space-5: 1.25rem;
+  --vc-space-6: 1.5rem;
+  --vc-space-8: 2rem;
+  --vc-space-10: 2.5rem;
+  --vc-space-12: 3rem;
+  --vc-space-16: 4rem;
+
+  /* 12. Radius — Consistent Shape Language */
+  --vc-radius-sm: 0.375rem;
+  --vc-radius-md: 0.5rem;
+  --vc-radius-lg: 0.75rem;
+  --vc-radius-xl: 1rem;
+  --vc-radius-2xl: 1.25rem;
+  --vc-radius-full: 9999px;
+  --vc-radius-card: var(--vc-radius-lg);
+}
+
+/* ==========================================================================
+   Dark Mode Overrides — Semantic inversion preserving VetCare DNA
+   ========================================================================== */
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Brand in dark mode (higher luminance for AA readability on dark surfaces) */
+  --vc-brand: #43c987;
+  --vc-brand-primary: #2eb876;
+  --vc-brand-hover: #4fd495;
+  --vc-brand-active: #259e64;
+  --vc-brand-subtle: rgb(67 201 135 / 0.14);
+  --vc-brand-subtle-hover: rgb(67 201 135 / 0.22);
+  --vc-brand-border: rgb(67 201 135 / 0.3);
+  --vc-brand-text: #70e0a8;
+  --vc-brand-on-primary: #062115;
+
+  /* Surfaces */
+  --vc-surface-canvas: #0f1715;
+  --vc-surface-default: #16211e;
+  --vc-surface-raised: #1e2c28;
+  --vc-surface-muted: #131c1a;
+  --vc-surface-sunken: #0b1110;
+  --vc-surface-overlay: rgb(3 7 6 / 0.72);
+  --vc-surface-inverse: #f1f5f9;
+
+  /* Content */
+  --vc-content-primary: #e6eeeb;
+  --vc-content-strong: #f5faf8;
+  --vc-content-secondary: #cbd6d1;
+  --vc-content-muted: #9eb0a8;
+  --vc-content-disabled: #64746d;
+  --vc-content-inverse: #0f172a;
+  --vc-content-inverse-muted: #475569;
+
+  /* Borders */
+  --vc-border-default: #293834;
+  --vc-border-subtle: #202d2a;
+  --vc-border-strong: #3a4f49;
+  --vc-border-focus: #43c987;
+
+  /* Feedback */
+  --vc-success-bg: #173327;
+  --vc-success-border: #285742;
+  --vc-success-text: #7ae2ad;
+  --vc-success-solid: #2eb876;
+
+  --vc-warning-bg: #352c18;
+  --vc-warning-border: #5a4822;
+  --vc-warning-text: #f3cc79;
+  --vc-warning-solid: #eab308;
+
+  --vc-danger-bg: #381f24;
+  --vc-danger-border: #5e313b;
+  --vc-danger-text: #ff9eaa;
+  --vc-danger-solid: #ef4444;
+
+  --vc-info-bg: #1a2a42;
+  --vc-info-border: #2b456d;
+  --vc-info-text: #9ec0ff;
+  --vc-info-solid: #60a5fa;
+
+  /* Elevation in dark mode */
+  --vc-shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.28);
+  --vc-shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.36);
+  --vc-shadow-md: 0 8px 24px -6px rgb(0 0 0 / 0.45);
+  --vc-shadow-lg: 0 24px 48px -16px rgb(0 0 0 / 0.6);
+  --vc-shadow-brand: 0 12px 28px -10px rgb(67 201 135 / 0.24);
+  --vc-focus-ring: 0 0 0 3px rgb(67 201 135 / 0.35);
+}

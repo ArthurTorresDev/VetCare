@@ -118,6 +118,12 @@ class DatabaseConnection {
       };
     }
 
+    if (env.isProduction && process.env.DATABASE_SSL_REJECT_UNAUTHORIZED !== 'false') {
+      throw new Error(
+        'Certificado CA do Supabase ausente em produção. Configure DATABASE_SSL_CA ou DATABASE_SSL_CA_PATH.',
+      );
+    }
+
     console.warn(
       '[Database] Certificado CA do Supabase não encontrado localmente. Usando TLS sem verificação estrita de CA (configure DATABASE_SSL_CA para validação estrita em produção).',
     );
@@ -424,6 +430,12 @@ class DatabaseConnection {
         expires_at TIMESTAMPTZ NOT NULL
       );
 
+      CREATE TABLE IF NOT EXISTS revoked_tokens (
+        jti VARCHAR(64) PRIMARY KEY,
+        expires_at TIMESTAMPTZ NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_revoked_tokens_expires_at ON revoked_tokens (expires_at);
+
       CREATE TABLE IF NOT EXISTS contact_verifications (
         user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
         code_hash CHAR(64) NOT NULL,
@@ -513,7 +525,7 @@ class DatabaseConnection {
       CREATE INDEX IF NOT EXISTS idx_api_rate_limits_expiry ON api_rate_limits (expires_at);
       CREATE UNIQUE INDEX IF NOT EXISTS idx_email_notifications_idempotency ON email_notifications (idempotency_key) WHERE idempotency_key IS NOT NULL;
 
-      -- Habilitar Row Level Security (RLS) em todas as tabelas com escopo por usuário
+      -- Habilitar Row Level Security (RLS) em todas as tabelas sensíveis e auxiliares
       ALTER TABLE users ENABLE ROW LEVEL SECURITY;
       ALTER TABLE cliente ENABLE ROW LEVEL SECURITY;
       ALTER TABLE pet ENABLE ROW LEVEL SECURITY;
@@ -522,11 +534,27 @@ class DatabaseConnection {
       ALTER TABLE atendimento ENABLE ROW LEVEL SECURITY;
       ALTER TABLE appointments ENABLE ROW LEVEL SECURITY;
       ALTER TABLE clinic_services ENABLE ROW LEVEL SECURITY;
+      ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
+      ALTER TABLE email_notifications ENABLE ROW LEVEL SECURITY;
+      ALTER TABLE clinics ENABLE ROW LEVEL SECURITY;
+      ALTER TABLE clinic_memberships ENABLE ROW LEVEL SECURITY;
+      ALTER TABLE clinic_subscriptions ENABLE ROW LEVEL SECURITY;
+      ALTER TABLE clinic_feedback ENABLE ROW LEVEL SECURITY;
+      ALTER TABLE billing_transactions ENABLE ROW LEVEL SECURITY;
+      ALTER TABLE clinic_public_services ENABLE ROW LEVEL SECURITY;
+      ALTER TABLE outbox_events ENABLE ROW LEVEL SECURITY;
+      ALTER TABLE webhook_subscriptions ENABLE ROW LEVEL SECURITY;
+      ALTER TABLE api_rate_limits ENABLE ROW LEVEL SECURITY;
+      ALTER TABLE contact_verifications ENABLE ROW LEVEL SECURITY;
+      ALTER TABLE revoked_tokens ENABLE ROW LEVEL SECURITY;
 
-      -- Sincronização bidirecional de deleção entre atendente e users
+      -- Sincronização bidirecional segura de deleção entre atendente e users (protegida contra recursão)
       CREATE OR REPLACE FUNCTION trg_sync_delete_atendente_to_user()
       RETURNS TRIGGER AS $$
       BEGIN
+        IF pg_trigger_depth() > 1 THEN
+          RETURN OLD;
+        END IF;
         DELETE FROM users WHERE LOWER(email) = LOWER(OLD.email);
         RETURN OLD;
       END;
@@ -541,6 +569,9 @@ class DatabaseConnection {
       CREATE OR REPLACE FUNCTION trg_sync_delete_user_to_atendente()
       RETURNS TRIGGER AS $$
       BEGIN
+        IF pg_trigger_depth() > 1 THEN
+          RETURN OLD;
+        END IF;
         DELETE FROM atendente WHERE user_id = OLD.id OR LOWER(email) = LOWER(OLD.email);
         RETURN OLD;
       END;

@@ -1,13 +1,22 @@
-import { Router, Request, Response } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import { openApiSpec } from '../docs/openapi.js';
+import { env } from '../config/env.js';
 
 const docsRoutes = Router();
+
+const guardDocsInProduction = (_req: Request, res: Response, next: NextFunction): void => {
+  if (env.isProduction && process.env.ENABLE_API_DOCS !== 'true') {
+    res.status(404).json({ error: 'Documentação desabilitada em produção.' });
+    return;
+  }
+  next();
+};
 
 /**
  * @route   GET /docs/openapi.json
  * @desc    Especificação OpenAPI 3.0 em JSON
  */
-docsRoutes.get('/docs/openapi.json', (_req: Request, res: Response) => {
+docsRoutes.get('/docs/openapi.json', guardDocsInProduction, (_req: Request, res: Response) => {
   res.setHeader('Content-Type', 'application/json');
   res.json(openApiSpec);
 });
@@ -16,7 +25,7 @@ docsRoutes.get('/docs/openapi.json', (_req: Request, res: Response) => {
  * @route   GET /docs
  * @desc    Interface Swagger UI interativa
  */
-docsRoutes.get('/docs', (_req: Request, res: Response) => {
+docsRoutes.get('/docs', guardDocsInProduction, (_req: Request, res: Response) => {
   const html = `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>

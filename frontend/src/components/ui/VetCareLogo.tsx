@@ -45,7 +45,7 @@ export function VetCareLogo({
       className={`vetcare-logo flex items-center ${sizeClasses.gap} ${className}`}
     >
       <span
-        className={`vetcare-logo__mark flex shrink-0 items-center justify-center bg-gradient-to-br from-[#0a5f7a] to-[#00ba7c] text-white shadow-lg ${sizeClasses.mark} ${onDarkBackground ? 'vetcare-logo--on-dark' : ''}`}
+        className={`vetcare-logo__mark flex shrink-0 items-center justify-center bg-gradient-to-br from-[#0F7A49] to-[#15965B] text-white shadow-sm ${sizeClasses.mark} ${onDarkBackground ? 'vetcare-logo--on-dark' : ''}`}
       >
         <span className={`material-symbols-outlined ${sizeClasses.icon}`} aria-hidden="true">
           pets
@@ -54,16 +54,16 @@ export function VetCareLogo({
 
       <span>
         <span
-          className={`flex items-center gap-1.5 font-bold tracking-tight ${
-            onDarkBackground ? 'text-white' : 'text-slate-900'
+          className={`flex items-center gap-1.5 font-display font-bold tracking-tight ${
+            onDarkBackground ? 'text-white' : 'text-content-strong'
           } ${sizeClasses.wordmark} ${wordmarkClassName}`}
         >
           <span>
-            Vet<span className="vetcare-logo__accent">Care</span>
+            Vet<span className="vetcare-logo__accent text-[var(--vc-brand)]">Care</span>
           </span>
           <span
             className={`material-symbols-outlined font-bold ${
-              onDarkBackground ? 'text-[#6bfcb8]' : 'text-[#0a5f7a]'
+              onDarkBackground ? 'text-[#70e0a8]' : 'text-[var(--vc-brand-primary)]'
             } ${sizeClasses.plus}`}
             aria-hidden="true"
           >
@@ -71,7 +71,7 @@ export function VetCareLogo({
           </span>
         </span>
         {subtitle && (
-          <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+          <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-widest text-content-muted">
             {subtitle}
           </span>
         )}

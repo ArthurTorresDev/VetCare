@@ -178,6 +178,14 @@ function getAuthUserRepository(): IUserRepository {
               }
 
               const payload = verification.payload;
+              if (payload.jti && (await tokenService.isJtiRevokedPersistent(payload.jti))) {
+                return {
+                  ok: false,
+                  status: 401,
+                  code: 'TOKEN_REVOKED',
+                  error: 'Sessão encerrada ou token revogado.',
+                };
+              }
               const useCache = !env.isTest && !customUserRepository;
               const cachedEntry = useCache ? authUserCache.get(payload.sub) : undefined;
               let dbUser: User | undefined;

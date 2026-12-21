@@ -3,6 +3,7 @@ import { PetRepository } from '../repositories/pet.repository.js';
 import { ClientRepository } from '../repositories/client.repository.js';
 import { AuditRepository } from '../repositories/audit.repository.js';
 import { storageService, StorageService } from '../services/storage.service.js';
+import { hasValidImageMagicBytes } from '../middleware/upload.middleware.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import {
   sendPlanRestrictionIfApplicable,
@@ -155,6 +156,12 @@ export class PetController {
 
       if (!req.file) {
         return res.status(400).json({ error: 'Nenhum arquivo de imagem foi enviado.' });
+      }
+
+      if (!hasValidImageMagicBytes(req.file.buffer)) {
+        return res.status(400).json({
+          error: 'Conteúdo de arquivo inválido. Envie uma imagem real (JPEG, PNG, WebP ou GIF).',
+        });
       }
 
       // 1. Remove foto anterior para evitar arquivos órfãos no bucket

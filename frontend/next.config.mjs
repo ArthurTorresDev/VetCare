@@ -3,6 +3,29 @@ import process from 'node:process';
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   transpilePackages: ['@vetcare/shared', '@vetcare/ui'],
+  allowedDevOrigins: ['localhost', '127.0.0.1', '192.168.1.12'],
+  images: {
+    formats: ['image/avif', 'image/webp'],
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
+    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
+    remotePatterns: [
+      { protocol: 'https', hostname: 'images.unsplash.com' },
+      { protocol: 'https', hostname: 'images.pexels.com' },
+    ],
+  },
+  async headers() {
+    return [
+      {
+        source: '/images/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+    ];
+  },
   async rewrites() {
     const rawBackendUrl =
       process.env.API_BASE_URL ||

@@ -39,7 +39,7 @@ export default async function CityDirectoryPage({ params }: CityPageProps) {
         </nav>
         <header className="mb-8">
           <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-emerald-700">Encontre atendimento para seu pet</p>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Clínicas veterinárias em {cityName}</h1>
+          <h1 className="vc-web-page-title">Clínicas veterinárias em {cityName}</h1>
           <p className="mt-3 max-w-2xl text-slate-600">Consulte clínicas, conheça os serviços oferecidos e fale diretamente com a equipe para agendar.</p>
         </header>
         <ul className="grid gap-4 md:grid-cols-2" aria-label={`Clínicas veterinárias em ${cityName}`}>

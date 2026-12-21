@@ -8,6 +8,13 @@ export function corsMiddleware(req: Request, res: Response, next: NextFunction) 
     Boolean(requestOrigin) && (allowsAnyOrigin || env.allowedOrigins.includes(requestOrigin!));
 
   res.header('Vary', 'Origin');
+  res.header('X-Content-Type-Options', 'nosniff');
+  res.header('X-Frame-Options', 'DENY');
+  res.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (env.isProduction) {
+    res.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
 
   if (requestOrigin && isAllowedOrigin) {
     res.header('Access-Control-Allow-Origin', allowsAnyOrigin ? '*' : requestOrigin);

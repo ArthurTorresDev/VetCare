@@ -1,5 +1,6 @@
 import type { ClinicPlan } from '@vetcare/shared';
-import { apiFetch } from './api.service';
+import { API_URL } from '../config/constants';
+import { apiFetch } from './auth.service';
 
 export interface BillingPlanPrice {
   plan: ClinicPlan;
@@ -26,14 +27,25 @@ export interface BillingCheckoutResponse {
 }
 
 export async function fetchBillingPricing(): Promise<BillingPricingResponse> {
-  return apiFetch<BillingPricingResponse>('/billing/plans');
+  const res = await apiFetch(`${API_URL}/billing/plans`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.message || body?.error || 'Falha ao carregar planos de cobrança');
+  }
+  return res.json();
 }
 
 export async function createMercadoPagoCheckout(
   plan: Exclude<ClinicPlan, 'FREE'>,
 ): Promise<BillingCheckoutResponse> {
-  return apiFetch<BillingCheckoutResponse>('/billing/checkout', {
+  const res = await apiFetch(`${API_URL}/billing/checkout`, {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ plan }),
   });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.message || body?.error || 'Falha ao iniciar checkout no Mercado Pago');
+  }
+  return res.json();
 }

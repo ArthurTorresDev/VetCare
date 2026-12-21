@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { fetchSitemapClinics, publicSiteUrl } from '../lib/public-clinics';
+import { BLOG_POSTS } from '../lib/blog-posts';
 
 export const revalidate = 3600;
 
@@ -8,11 +9,48 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const locations = new Map<string, { stateCode: string; citySlug: string }>();
   for (const clinic of clinics) {
     locations.set(`${clinic.stateCode.toLowerCase()}/${clinic.citySlug}`, {
-      stateCode: clinic.stateCode.toLowerCase(), citySlug: clinic.citySlug,
+      stateCode: clinic.stateCode.toLowerCase(),
+      citySlug: clinic.citySlug,
     });
   }
 
   return [
+    {
+      url: publicSiteUrl('/'),
+      changeFrequency: 'weekly' as const,
+      priority: 1.0,
+    },
+    {
+      url: publicSiteUrl('/plataforma'),
+      changeFrequency: 'monthly' as const,
+      priority: 0.9,
+    },
+    {
+      url: publicSiteUrl('/funcionalidades'),
+      changeFrequency: 'monthly' as const,
+      priority: 0.9,
+    },
+    {
+      url: publicSiteUrl('/planos'),
+      changeFrequency: 'monthly' as const,
+      priority: 0.9,
+    },
+    {
+      url: publicSiteUrl('/duvidas'),
+      changeFrequency: 'monthly' as const,
+      priority: 0.75,
+    },
+    {
+      url: publicSiteUrl('/blog'),
+      changeFrequency: 'weekly' as const,
+      priority: 0.85,
+    },
+    ...BLOG_POSTS.map((post) => ({
+      url: publicSiteUrl(`/blog/${post.slug}`),
+      lastModified: post.updatedAt,
+      changeFrequency: 'monthly' as const,
+      priority: 0.8,
+    })),
     ...[...locations.values()].map(({ stateCode, citySlug }) => ({
       url: publicSiteUrl(`/${stateCode}/${citySlug}`),
       changeFrequency: 'daily' as const,

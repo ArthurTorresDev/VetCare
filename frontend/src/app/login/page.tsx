@@ -51,7 +51,7 @@ export default function LoginPage() {
       if (verificationMode) {
         const result = await verifyEmail(email, verificationCode);
         setUser(result.user);
-        router.replace('/');
+        router.replace('/app');
         return;
       }
       if (isRegisterMode) {
@@ -69,7 +69,7 @@ export default function LoginPage() {
           return;
         }
         setUser(result.user);
-        router.replace('/');
+        router.replace('/app');
         return;
       }
 
@@ -77,7 +77,7 @@ export default function LoginPage() {
       setNotice('Autenticado com sucesso! Entrando...');
 
       setTimeout(() => {
-        router.replace('/');
+        router.replace('/app');
       }, 700);
     } catch (err: any) {
       if (err?.code === 'EMAIL_NOT_VERIFIED') {

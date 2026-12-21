@@ -98,7 +98,7 @@ export default async function PublicClinicPage({ params }: ClinicPageProps) {
         <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1fr_20rem] lg:items-center">
           <div>
             <p className="mb-3 text-sm font-bold uppercase tracking-[0.15em] text-emerald-700">Clínica veterinária · {clinic.city}, {clinic.stateCode}</p>
-            <h1 className="max-w-3xl text-4xl font-extrabold tracking-tight text-slate-950 sm:text-5xl">{clinic.name}</h1>
+            <h1 className="vc-web-page-title max-w-3xl">{clinic.name}</h1>
             <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-600">
               {clinic.description || `Conheça os serviços veterinários da ${clinic.name} e entre em contato para encontrar o melhor horário para seu pet.`}
             </p>

@@ -38,9 +38,7 @@ export class UserController {
         return;
       }
 
-      const clientIp =
-        (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-        req.socket.remoteAddress;
+      const clientIp = req.ip || req.socket.remoteAddress;
 
       const updated = await this.userService.updateProfile(req.user.id, req.body, {
         ip: clientIp,
@@ -63,9 +61,7 @@ export class UserController {
         return;
       }
 
-      const clientIp =
-        (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-        req.socket.remoteAddress;
+      const clientIp = req.ip || req.socket.remoteAddress;
 
       const result = await this.userService.changePassword(req.user.id, req.body, {
         ip: clientIp,
@@ -88,9 +84,7 @@ export class UserController {
         return;
       }
 
-      const clientIp =
-        (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-        req.socket.remoteAddress;
+      const clientIp = req.ip || req.socket.remoteAddress;
 
       const result = await this.userService.deleteAccount(
         req.user.id,
@@ -133,9 +127,7 @@ export class UserController {
         return;
       }
 
-      const clientIp =
-        (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-        req.socket.remoteAddress;
+      const clientIp = req.ip || req.socket.remoteAddress;
 
       const { fotoPerfil } = req.body as { fotoPerfil: string | null };
       const result = await this.userService.updateFotoPerfil(req.user.id, fotoPerfil ?? null, {

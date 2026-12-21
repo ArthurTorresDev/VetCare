@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { authConfig } from '../config/auth.config.js';
+import { db } from '../database/db.js';
 import type { TokenPayload, UserRole } from '@vetcare/shared';
 
 export interface DecodedTokenResult {
@@ -26,11 +27,46 @@ export class TokenBlacklistStore {
     const expiresAtMs = expTimestampSec * 1000;
     this.blacklistedJtis.set(jti, expiresAtMs);
     this.cleanup();
+
+    if (db.isAvailable()) {
+      db.query(
+        `INSERT INTO revoked_tokens (jti, expires_at)
+         VALUES ($1, $2)
+         ON CONFLICT (jti) DO UPDATE SET expires_at = EXCLUDED.expires_at`,
+        [jti, new Date(expiresAtMs).toISOString()],
+      ).catch((err) => {
+        console.error('[TokenBlacklistStore] Falha ao persistir token revogado:', err);
+      });
+    }
   }
 
   public isRevoked(jti: string): boolean {
     this.cleanup();
     return this.blacklistedJtis.has(jti);
+  }
+
+  public async isRevokedPersistent(jti: string): Promise<boolean> {
+    if (this.isRevoked(jti)) {
+      return true;
+    }
+    if (!db.isAvailable()) {
+      return false;
+    }
+    try {
+      const result = await db.query<{ expiresAt: string }>(
+        `SELECT expires_at AS "expiresAt" FROM revoked_tokens WHERE jti = $1 AND expires_at > NOW()`,
+        [jti],
+      );
+      if (result.rows.length > 0) {
+        const expMs = new Date(result.rows[0].expiresAt).getTime();
+        this.blacklistedJtis.set(jti, expMs);
+        return true;
+      }
+      return false;
+    } catch (err) {
+      console.error('[TokenBlacklistStore] Falha ao consultar revoked_tokens:', err);
+      return false;
+    }
   }
 
   public clear(): void {
@@ -264,6 +300,13 @@ export class TokenService {
       isRevoked: false,
       payload,
     };
+  }
+
+  /**
+   * Consulta revogação persistida (PostgreSQL) para consistência entre restarts/instâncias.
+   */
+  public async isJtiRevokedPersistent(jti: string): Promise<boolean> {
+    return this.blacklist.isRevokedPersistent(jti);
   }
 
   /**

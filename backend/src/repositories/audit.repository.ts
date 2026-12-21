@@ -78,6 +78,9 @@ export class AuditRepository {
       ...entry,
     };
     this.store.auditLogs.unshift(record);
+    if (this.store.auditLogs.length > 2000) {
+      this.store.auditLogs.length = 2000;
+    }
 
     if (db.isAvailable()) {
       db.query(

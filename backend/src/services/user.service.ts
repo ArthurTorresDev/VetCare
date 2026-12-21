@@ -18,6 +18,7 @@ import { tokenService, TokenService } from './token.service.js';
 import { AuthenticationError } from './auth.service.js';
 import { env } from '../config/env.js';
 import { getSupabaseClient } from './supabase.service.js';
+import { invalidateAuthUserCache } from '../middleware/auth.middleware.js';
 
 export class UserService {
   private userRepo: IUserRepository;
@@ -93,9 +94,13 @@ export class UserService {
       throw new AuthenticationError('A imagem excede o tamanho máximo permitido (2 MB).', 400);
     }
 
-    // Aceita apenas data URI de imagem
-    if (fotoPerfil && !fotoPerfil.startsWith('data:image/')) {
-      throw new AuthenticationError('Formato de imagem inválido.', 400);
+    // Aceita apenas data URI base64 de formatos raster seguros (bloqueia SVG/XSS)
+    const ALLOWED_PROFILE_IMAGE_DATA_URI = /^data:image\/(jpeg|jpg|png|webp|gif);base64,/i;
+    if (fotoPerfil && !ALLOWED_PROFILE_IMAGE_DATA_URI.test(fotoPerfil)) {
+      throw new AuthenticationError(
+        'Formato de imagem inválido. Permitido apenas JPEG, PNG, WebP ou GIF.',
+        400,
+      );
     }
 
     const pgRepo = new PostgresUserRepository();
@@ -154,6 +159,8 @@ export class UserService {
       throw new AuthenticationError('Erro ao atualizar usuário.', 500);
     }
 
+    invalidateAuthUserCache(userId);
+
     this.auditRepo.log({
       action: 'UPDATE_STATUS',
       targetId: userId,
@@ -198,6 +205,7 @@ export class UserService {
     // Gerar novo hash para a nova senha
     const newHash = await this.hasher.hash(newPassword);
     await this.userRepo.update(userId, { passwordHash: newHash });
+    invalidateAuthUserCache(userId);
 
     this.auditRepo.log({
       action: 'PASSWORD_CHANGE',
@@ -257,6 +265,7 @@ export class UserService {
 
     // Excluir a conta do repositório
     await this.userRepo.delete(userId);
+    invalidateAuthUserCache(userId);
 
     // Limpar isolamento de dados em memória
     try {
