@@ -161,7 +161,7 @@ const SCENARIOS = [
     title: 'Estou começando ou atendo sozinho',
     recommendation: 'Plano Free ou Básico',
     description:
-      'Comece no Free sem cartão para validar a rotina. Quando precisar cadastrar mais serviços personalizados e ampliar o limite de agendamentos, o Básico entrega controle completo por R$ 49,90/mês.',
+      'Comece no Free sem cartão para validar a rotina. Quando precisar cadastrar mais serviços personalizados e ampliar o limite de agendamentos, o Básico entrega controle completo por R$ 29,90/mês.',
   },
   {
     icon: Users,
