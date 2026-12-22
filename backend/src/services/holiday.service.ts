@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Serviço Centralizado de Feriados Nacionais - Brasil API & Regras VetCare
  * - Consulta exclusiva via GET https://brasilapi.com.br/api/feriados/v1/{ano}
  * - Cache persistente (PostgreSQL / In-Memory Store centralizado)
@@ -283,49 +283,33 @@ export class HolidayService {
     // 1. Alerta de Feriado Nacional
     if (holiday) {
       warnings.push(
-        `Atenção: ${dStr}/${mStr}/${year} é Feriado ( ${holiday.name} ). Sua clínica pode não ter expediente ou operar em escala de plantão/emergência.`
+        `Atenção: ${dStr}/${mStr}/${year} é ${holiday.name}. Sua clínica pode não ter expediente ou operar em escala de plantão/emergência.`
       );
     }
 
-    // 2. Alerta de Domingo
-    if (isSunday) {
-      warnings.push('A clínica VetCare não possui expediente aos domingos.');
-    }
-
-    // 3. Alertas de Horário de Atendimento da VetCare
-    if (timeStr) {
-      const [hourStr, minStr] = timeStr.split(':');
-      const totalMinutes = parseInt(hourStr, 10) * 60 + parseInt(minStr, 10);
-
-      if (dayOfWeek === 6) {
-        // Sábado: 08:30 (510 min) às 12:30 (750 min)
-        if (totalMinutes < 510 || totalMinutes > 750) {
-          isSaturdayAfternoon = totalMinutes > 750;
-          isOutsideClinicHours = true;
-          warnings.push('Aos sábados, o expediente da VetCare é exclusivamente das 08:30 às 12:30.');
+      // Sistema opera 24h por dia, 7 dias por semana (sem bloqueios/avisos de sábado ou domingo).
+      if (timeStr && dayOfWeek !== 0 && dayOfWeek !== 6) {
+        const [hourStr, minStr] = timeStr.split(':');
+        const totalMinutes = parseInt(hourStr, 10) * 60 + parseInt(minStr, 10);
+          if (totalMinutes < 480 || totalMinutes > 1050) {
+            isOutsideClinicHours = true;
+            warnings.push('O expediente regular de segunda a sexta é das 07:00 às 19:00.');
+          }
         }
-      } else if (!isSunday) {
-        // Segunda a Sexta: 08:00 (480 min) às 17:30 (1050 min)
-        if (totalMinutes < 480 || totalMinutes > 1050) {
-          isOutsideClinicHours = true;
-          warnings.push('O expediente regular de segunda a sexta é das 08:00 às 17:30.');
-        }
+
+        return {
+          date: isoDate,
+          dateBR: brDate,
+          time: timeStr,
+          isHoliday: !!holiday,
+          holidayName: holiday?.name,
+          isSunday,
+          isSaturdayAfternoon,
+          isOutsideClinicHours,
+          hasWarning: warnings.length > 0,
+          warnings,
+        };
       }
     }
 
-    return {
-      date: isoDate,
-      dateBR: brDate,
-      time: timeStr,
-      isHoliday: !!holiday,
-      holidayName: holiday?.name,
-      isSunday,
-      isSaturdayAfternoon,
-      isOutsideClinicHours,
-      hasWarning: warnings.length > 0,
-      warnings,
-    };
-  }
-}
-
-export const holidayService = new HolidayService();
+    export const holidayService = new HolidayService();

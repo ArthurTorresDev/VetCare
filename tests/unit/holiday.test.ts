@@ -71,7 +71,7 @@ describe('Serviço Centralizado de Feriados Nacionais (Brasil API)', () => {
     expect(sabadoTarde.warnings.some((w) => w.includes('08:30 às 12:30'))).toBe(true);
   });
 
-  it('deve validar horário regular de Segunda a Sexta (VetCare aberta das 08:00 às 17:30)', async () => {
+  it('deve validar horário regular de Segunda a Sexta (VetCare aberta das 07:00 às 19:00)', async () => {
     // 18 de Novembro de 2026 é Quarta-feira
     const diaUtilOk = await service.checkDate('2026-11-18', '14:30');
     expect(diaUtilOk.hasWarning).toBe(false);
