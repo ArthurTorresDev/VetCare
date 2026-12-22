@@ -38,8 +38,10 @@ export class PetRepository {
       `;
       const params: any[] = [];
       if (userId) {
-        query += ` WHERE user_id = $1 OR user_id IS NULL`;
+        query += ` WHERE user_id = $1`;
         params.push(userId);
+      } else {
+        return [];
       }
       query += ` ORDER BY criado_em DESC;`;
       const res = await db.query<any>(query, params);
@@ -58,7 +60,7 @@ export class PetRepository {
     }
 
     if (userId) {
-      return this.store.pets.filter((p) => !p.userId || p.userId === userId);
+      return this.store.pets.filter((p) => p.userId === userId);
     }
     return this.store.pets;
   }
@@ -73,8 +75,10 @@ export class PetRepository {
       `;
       const params: any[] = [id];
       if (userId) {
-        query += ` AND (user_id = $2 OR user_id IS NULL)`;
+        query += ` AND user_id = $2`;
         params.push(userId);
+      } else {
+        return undefined;
       }
       query += ` LIMIT 1;`;
       const res = await db.query<any>(query, params);
@@ -92,7 +96,7 @@ export class PetRepository {
     }
 
     return this.store.pets.find(
-      (p) => p.id === id && (!userId || !p.userId || p.userId === userId),
+      (p) => p.id === id && (!userId || p.userId === userId),
     );
   }
 
@@ -106,8 +110,10 @@ export class PetRepository {
       `;
       const params: any[] = [clientId];
       if (userId) {
-        query += ` AND (user_id = $2 OR user_id IS NULL)`;
+        query += ` AND user_id = $2`;
         params.push(userId);
+      } else {
+        return [];
       }
       query += ` ORDER BY criado_em ASC;`;
       const res = await db.query<any>(query, params);
@@ -214,8 +220,10 @@ export class PetRepository {
       if (setClauses.length > 0) {
         let sql = `UPDATE pet SET ${setClauses.join(', ')} WHERE id = $1`;
         if (userId) {
-          sql += ` AND (user_id = $${pIdx} OR user_id IS NULL)`;
+          sql += ` AND user_id = $${pIdx}`;
           params.push(userId);
+        } else {
+          return undefined;
         }
         sql += ` RETURNING id, user_id, cliente_id, nome, especie, raca, sexo, data_nascimento, peso, foto_url, alergias_medicamentos, observacoes;`;
         const res = await db.query<any>(sql, params);
@@ -229,7 +237,7 @@ export class PetRepository {
     }
 
     const index = this.store.pets.findIndex(
-      (p) => p.id === id && (!userId || !p.userId || p.userId === userId),
+      (p) => p.id === id && (!userId || p.userId === userId),
     );
     if (index === -1) return undefined;
 
@@ -256,20 +264,24 @@ export class PetRepository {
         let sql = `DELETE FROM pet WHERE id::text = $1`;
         const params: any[] = [id];
         if (userId) {
-          sql += ` AND (user_id = $2 OR user_id IS NULL)`;
+          sql += ` AND user_id = $2`;
           params.push(userId);
+        } else {
+          return false;
         }
         sql += ` RETURNING id;`;
         const res = await tx.query<any>(sql, params);
         return (res.rowCount || 0) > 0;
       });
-      this.store.pets = this.store.pets.filter((p) => p.id !== id);
+      if (deleted) {
+        this.store.pets = this.store.pets.filter((p) => p.id !== id);
+      }
       return deleted;
     }
 
     const initialLen = this.store.pets.length;
     this.store.pets = this.store.pets.filter(
-      (p) => !(p.id === id && (!userId || !p.userId || p.userId === userId)),
+      (p) => !(p.id === id && (!userId || p.userId === userId)),
     );
     return this.store.pets.length < initialLen;
   }

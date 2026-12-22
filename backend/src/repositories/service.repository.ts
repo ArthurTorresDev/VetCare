@@ -73,9 +73,14 @@ export class ServiceRepository {
       if (userId) {
         params.push(userId);
         sql += ` AND (user_id = $${params.length} OR user_id IS NULL)`;
+      } else {
+        return [];
       }
       if (onlyActive) {
         sql += ` AND is_active = TRUE`;
+      }
+      if (!userId) {
+        return [];
       }
       sql += ` ORDER BY created_at ASC, name ASC`;
       const res = await db.query<any>(sql, params);
@@ -92,6 +97,8 @@ export class ServiceRepository {
     let list = this.store.services;
     if (userId) {
       list = list.filter((s) => !s.userId || s.userId === userId);
+    } else {
+      return [];
     }
     if (onlyActive) {
       return list.filter((s) => s.isActive);
@@ -112,6 +119,8 @@ export class ServiceRepository {
       if (userId) {
         params.push(userId);
         sql += ` AND (user_id = $2 OR user_id IS NULL)`;
+      } else {
+        return undefined;
       }
       sql += ` LIMIT 1`;
       const res = await db.query<any>(sql, params);
@@ -221,7 +230,9 @@ export class ServiceRepository {
       ];
       if (userId) {
         params.push(userId);
-        sql += ` AND (user_id = $${params.length} OR user_id IS NULL)`;
+        sql += ` AND user_id = $${params.length}`;
+      } else {
+        return undefined;
       }
       sql += ` RETURNING id, user_id, name, category, duration_minutes, price, description,
                          color_hex, is_active, required_professional, required_resource, instructions, resource_buffer_minutes`;
@@ -234,7 +245,7 @@ export class ServiceRepository {
     }
 
     const index = this.store.services.findIndex(
-      (s) => s.id === id && (!userId || !s.userId || s.userId === userId),
+      (s) => s.id === id && (!userId || s.userId === userId),
     );
     if (index === -1) return undefined;
 
@@ -251,16 +262,21 @@ export class ServiceRepository {
       const params: any[] = [id];
       if (userId) {
         params.push(userId);
-        sql += ` AND (user_id = $2 OR user_id IS NULL)`;
+        sql += ` AND user_id = $2`;
+      } else {
+        return false;
       }
       const res = await db.query(sql, params);
-      this.store.services = this.store.services.filter((s) => s.id !== id);
-      return (res.rowCount ?? 0) > 0;
+      const deleted = (res.rowCount ?? 0) > 0;
+      if (deleted) {
+        this.store.services = this.store.services.filter((s) => s.id !== id);
+      }
+      return deleted;
     }
 
     const initialLen = this.store.services.length;
     this.store.services = this.store.services.filter(
-      (s) => !(s.id === id && (!userId || !s.userId || s.userId === userId)),
+      (s) => !((!userId || s.userId === userId) && s.id === id),
     );
     return this.store.services.length < initialLen;
   }

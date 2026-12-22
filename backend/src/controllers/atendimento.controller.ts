@@ -1,6 +1,7 @@
 ﻿import { Request, Response } from 'express';
 import { AtendimentoRepository } from '../repositories/atendimento.repository.js';
 import { AuditRepository } from '../repositories/audit.repository.js';
+import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 
 export class AtendimentoController {
   private repo: AtendimentoRepository;
@@ -14,7 +15,8 @@ export class AtendimentoController {
   list = async (req: Request, res: Response) => {
     try {
       const { petId } = req.query;
-      const list = petId ? await this.repo.findByPetId(String(petId)) : await this.repo.findAll();
+      const userId = (req as AuthenticatedRequest).user?.id;
+      const list = petId ? await this.repo.findByPetId(String(petId), userId) : await this.repo.findAll(userId);
       res.json(list);
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Erro ao listar atendimentos' });
@@ -24,7 +26,8 @@ export class AtendimentoController {
   getById = async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
-      const item = await this.repo.findById(id);
+      const userId = (req as AuthenticatedRequest).user?.id;
+      const item = await this.repo.findById(id, userId);
       if (!item) {
         return res.status(404).json({ error: 'Atendimento não encontrado' });
       }
@@ -43,6 +46,7 @@ export class AtendimentoController {
         });
       }
 
+      const userId = (req as AuthenticatedRequest).user?.id;
       const created = await this.repo.create({
         petId,
         veterinarioId,
@@ -51,7 +55,7 @@ export class AtendimentoController {
         dataHora,
         status: status || 'Agendado',
         observacoes,
-      });
+      }, userId);
 
       this.audit.log({
         action: 'CREATE',
@@ -70,7 +74,8 @@ export class AtendimentoController {
   update = async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
-      const updated = await this.repo.update(id, req.body);
+      const userId = (req as AuthenticatedRequest).user?.id;
+      const updated = await this.repo.update(id, req.body, userId);
       if (!updated) {
         return res.status(404).json({ error: 'Atendimento não encontrado' });
       }
@@ -83,7 +88,8 @@ export class AtendimentoController {
   delete = async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
-      const success = await this.repo.delete(id);
+      const userId = (req as AuthenticatedRequest).user?.id;
+      const success = await this.repo.delete(id, userId);
       if (!success) {
         return res.status(404).json({ error: 'Atendimento não encontrado' });
       }

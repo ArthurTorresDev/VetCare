@@ -75,12 +75,12 @@ export class VeterinarioController {
 
       const crmv = String(data.crmv).trim().toUpperCase();
       const email = String(data.email).trim().toLowerCase();
-      if (await this.repo.findByCrmv(crmv))
+      const user = (req as AuthenticatedRequest).user;
+      if (await this.repo.findByCrmv(crmv, user?.id))
         return res.status(409).json({ error: 'Já existe um veterinário com este CRMV.' });
-      if (await this.repo.findByEmail(email))
+      if (await this.repo.findByEmail(email, user?.id))
         return res.status(409).json({ error: 'Já existe um veterinário com este e-mail.' });
 
-      const user = (req as AuthenticatedRequest).user;
       await subscriptionService.requireQuota(user?.id, 'veterinarians');
 
       const created = await this.repo.create({
@@ -120,12 +120,12 @@ export class VeterinarioController {
       if (!current) return res.status(404).json({ error: 'Veterinário não encontrado.' });
 
       if (typeof data.crmv === 'string') {
-        const existing = await this.repo.findByCrmv(data.crmv);
+        const existing = await this.repo.findByCrmv(data.crmv, user?.id);
         if (existing && existing.id !== id)
           return res.status(409).json({ error: 'Já existe um veterinário com este CRMV.' });
       }
       if (typeof data.email === 'string') {
-        const existing = await this.repo.findByEmail(data.email);
+        const existing = await this.repo.findByEmail(data.email, user?.id);
         if (existing && existing.id !== id)
           return res.status(409).json({ error: 'Já existe um veterinário com este e-mail.' });
       }

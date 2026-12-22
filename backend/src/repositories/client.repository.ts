@@ -34,8 +34,10 @@ export class ClientRepository {
       `;
       const params: any[] = [];
       if (userId) {
-        query += ` WHERE user_id = $1 OR user_id IS NULL`;
+        query += ` WHERE user_id = $1`;
         params.push(userId);
+      } else {
+        return [];
       }
       query += ` ORDER BY criado_em DESC;`;
       const res = await db.query<any>(query, params);
@@ -43,7 +45,7 @@ export class ClientRepository {
     }
 
     if (userId) {
-      return this.store.clientes.filter((c) => !c.userId || c.userId === userId);
+      return this.store.clientes.filter((c) => c.userId === userId);
     }
     return this.store.clientes;
   }
@@ -57,8 +59,10 @@ export class ClientRepository {
       `;
       const params: any[] = [id];
       if (userId) {
-        query += ` AND (user_id = $2 OR user_id IS NULL)`;
+        query += ` AND user_id = $2`;
         params.push(userId);
+      } else {
+        return undefined;
       }
       query += ` LIMIT 1;`;
       const res = await db.query<any>(query, params);
@@ -76,7 +80,7 @@ export class ClientRepository {
     }
 
     return this.store.clientes.find(
-      (c) => c.id === id && (!userId || !c.userId || c.userId === userId),
+      (c) => c.id === id && (!userId || c.userId === userId),
     );
   }
 
@@ -97,8 +101,10 @@ export class ClientRepository {
       `;
       const params: any[] = [`%${trimmed}%`];
       if (userId) {
-        sql += ` AND (user_id = $2 OR user_id IS NULL)`;
+        sql += ` AND user_id = $2`;
         params.push(userId);
+      } else {
+        return [];
       }
       sql += ` ORDER BY criado_em DESC;`;
       const res = await db.query<any>(sql, params);
@@ -193,8 +199,10 @@ export class ClientRepository {
       if (setClauses.length > 0) {
         let sql = `UPDATE cliente SET ${setClauses.join(', ')} WHERE id = $1`;
         if (userId) {
-          sql += ` AND (user_id = $${pIdx} OR user_id IS NULL)`;
+          sql += ` AND user_id = $${pIdx}`;
           params.push(userId);
+        } else {
+          return undefined;
         }
         sql += ` RETURNING id, user_id, nome, cpf, telefone, whatsapp, email, endereco, criado_em;`;
         const res = await db.query<any>(sql, params);
@@ -208,7 +216,7 @@ export class ClientRepository {
     }
 
     const index = this.store.clientes.findIndex(
-      (c) => c.id === id && (!userId || !c.userId || c.userId === userId),
+      (c) => c.id === id && (!userId || c.userId === userId),
     );
     if (index === -1) return undefined;
 
@@ -240,20 +248,24 @@ export class ClientRepository {
         let sql = `DELETE FROM cliente WHERE id::text = $1`;
         const params: any[] = [id];
         if (userId) {
-          sql += ` AND (user_id = $2 OR user_id IS NULL)`;
+          sql += ` AND user_id = $2`;
           params.push(userId);
+        } else {
+          return false;
         }
         sql += ` RETURNING id;`;
         const res = await tx.query<any>(sql, params);
         return (res.rowCount || 0) > 0;
       });
-      this.store.clientes = this.store.clientes.filter((c) => c.id !== id);
+      if (deleted) {
+        this.store.clientes = this.store.clientes.filter((c) => c.id !== id);
+      }
       return deleted;
     }
 
     const initialLen = this.store.clientes.length;
     this.store.clientes = this.store.clientes.filter(
-      (c) => !(c.id === id && (!userId || !c.userId || c.userId === userId)),
+      (c) => !(c.id === id && (!userId || c.userId === userId)),
     );
     return this.store.clientes.length < initialLen;
   }

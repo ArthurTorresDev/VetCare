@@ -65,7 +65,7 @@ class DatabaseConnection {
     if (isSupabaseHost) {
       sslConfig = this.getSupabaseSslOptions();
     } else if (env.isProduction) {
-      sslConfig = { rejectUnauthorized: false };
+      sslConfig = { rejectUnauthorized: true };
     }
 
     const pool = new Pool({
@@ -496,6 +496,63 @@ class DatabaseConnection {
       FROM users u
       WHERE LOWER(a.email) = LOWER(u.email)
         AND a.user_id IS NULL;
+
+      -- Migração segura de registros legados: vincula apenas quando existe um único OWNER
+      -- inequívoco. Registros ambíguos permanecem sem proprietário e não são expostos pela API.
+      WITH single_owner AS (
+        SELECT user_id
+        FROM clinic_memberships
+        WHERE role = 'OWNER' AND status = 'ACTIVE'
+        GROUP BY user_id
+        HAVING COUNT(*) = 1
+      )
+      UPDATE cliente r SET user_id = s.user_id
+      FROM single_owner s
+      WHERE r.user_id IS NULL;
+
+      WITH single_owner AS (
+        SELECT user_id
+        FROM clinic_memberships
+        WHERE role = 'OWNER' AND status = 'ACTIVE'
+        GROUP BY user_id
+        HAVING COUNT(*) = 1
+      )
+      UPDATE pet r SET user_id = s.user_id
+      FROM single_owner s
+      WHERE r.user_id IS NULL;
+
+      WITH single_owner AS (
+        SELECT user_id
+        FROM clinic_memberships
+        WHERE role = 'OWNER' AND status = 'ACTIVE'
+        GROUP BY user_id
+        HAVING COUNT(*) = 1
+      )
+      UPDATE veterinario r SET user_id = s.user_id
+      FROM single_owner s
+      WHERE r.user_id IS NULL;
+
+      WITH single_owner AS (
+        SELECT user_id
+        FROM clinic_memberships
+        WHERE role = 'OWNER' AND status = 'ACTIVE'
+        GROUP BY user_id
+        HAVING COUNT(*) = 1
+      )
+      UPDATE atendimento r SET user_id = s.user_id
+      FROM single_owner s
+      WHERE r.user_id IS NULL;
+
+      WITH single_owner AS (
+        SELECT user_id
+        FROM clinic_memberships
+        WHERE role = 'OWNER' AND status = 'ACTIVE'
+        GROUP BY user_id
+        HAVING COUNT(*) = 1
+      )
+      UPDATE appointments r SET user_id = s.user_id
+      FROM single_owner s
+      WHERE r.user_id IS NULL;
 
       -- Índices de alta performance para isolamento por tenant/usuário
       CREATE INDEX IF NOT EXISTS idx_cliente_user_id ON cliente(user_id);

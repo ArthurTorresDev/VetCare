@@ -69,12 +69,12 @@ export class AppointmentRepository {
   }
 
   getClients(userId?: string) {
-    if (userId) return this.store.clientes.filter((c) => !c.userId || c.userId === userId);
+    if (userId) return this.store.clientes.filter((c) => c.userId === userId);
     return this.store.clientes;
   }
 
   getPets(userId?: string) {
-    if (userId) return this.store.pets.filter((p) => !p.userId || p.userId === userId);
+    if (userId) return this.store.pets.filter((p) => p.userId === userId);
     return this.store.pets;
   }
 
@@ -264,7 +264,9 @@ export class AppointmentRepository {
       const params: any[] = [];
       if (isUuid(userId)) {
         params.push(userId);
-        sql += ` WHERE user_id = $1 OR user_id IS NULL`;
+        sql += ` WHERE user_id = $1`;
+      } else {
+        return [];
       }
       sql += ` ORDER BY start_time ASC`;
       const res = await db.query<any>(sql, params);
@@ -273,7 +275,7 @@ export class AppointmentRepository {
 
     if (userId) {
       return this.store.appointments.filter(
-        (a) => !a.userId || a.userId === userId || a.createdByUser === userId,
+        (a) => a.userId === userId,
       );
     }
     return this.store.appointments;
@@ -291,7 +293,9 @@ export class AppointmentRepository {
       const params: any[] = [id];
       if (isUuid(userId)) {
         params.push(userId);
-        sql += ` AND (user_id = $2 OR user_id IS NULL)`;
+        sql += ` AND user_id = $2`;
+      } else {
+        return undefined;
       }
       sql += ` LIMIT 1`;
       const res = await db.query<any>(sql, params);
@@ -299,7 +303,7 @@ export class AppointmentRepository {
     }
 
     return this.store.appointments.find(
-      (a) => a.id === id && (!userId || !a.userId || a.userId === userId || a.createdByUser === userId),
+      (a) => a.id === id && (!userId || a.userId === userId),
     );
   }
 
@@ -322,7 +326,9 @@ export class AppointmentRepository {
       const params: any[] = [id];
       if (isUuid(userId)) {
         params.push(userId);
-        sql += ` AND (a.user_id = $2 OR a.user_id IS NULL)`;
+        sql += ` AND a.user_id = $2`;
+      } else {
+        return undefined;
       }
       sql += ` LIMIT 1`;
       const res = await db.query<any>(sql, params);
@@ -351,7 +357,9 @@ export class AppointmentRepository {
       const params: any[] = [];
       if (isUuid(userId)) {
         params.push(userId);
-        sql += ` WHERE a.user_id = $1 OR a.user_id IS NULL`;
+        sql += ` WHERE a.user_id = $1`;
+      } else {
+        return [];
       }
       sql += ` ORDER BY a.start_time ASC`;
       const res = await db.query<any>(sql, params);
@@ -398,7 +406,7 @@ export class AppointmentRepository {
       const existing = this.store.appointments.filter(
         (appointment) =>
           appointment.status !== 'CANCELADO' &&
-          (!userId || !appointment.userId || appointment.userId === userId || appointment.createdByUser === userId),
+          (!userId || appointment.userId === userId),
       );
       for (const item of prepared) {
         const collision = existing.find((appointment) =>
@@ -528,7 +536,7 @@ export class AppointmentRepository {
         const ownerParams: unknown[] = [id];
         if (isUuid(userId)) {
           ownerParams.push(userId);
-          ownerFilter = ' AND (user_id = $2 OR user_id IS NULL)';
+          ownerFilter = ' AND user_id = $2';
         }
         const beforeResult = await transaction.query<{
           id: string; status: string; veterinarianName: string; serviceId: string; startTime: string; endTime: string;
@@ -600,7 +608,9 @@ export class AppointmentRepository {
           updates.triageAnswers !== undefined ? JSON.stringify(updates.triageAnswers) : null];
         if (isUuid(userId)) {
           params.push(userId);
-          sql += ` AND (user_id = $${params.length} OR user_id IS NULL)`;
+          sql += ` AND user_id = $${params.length}`;
+        } else {
+          return undefined;
         }
         const updated = await transaction.query<{ id: string; updatedAt: string }>(`${sql} RETURNING id, updated_at AS "updatedAt"`, params);
         if (!updated.rows[0]) return undefined;
@@ -655,7 +665,7 @@ export class AppointmentRepository {
     }
 
     const index = this.store.appointments.findIndex(
-      (a) => a.id === id && (!userId || !a.userId || a.userId === userId || a.createdByUser === userId),
+      (a) => a.id === id && (!userId || a.userId === userId),
     );
     if (index === -1) return undefined;
 
@@ -684,7 +694,7 @@ export class AppointmentRepository {
         const params: unknown[] = [id];
         if (isUuid(userId)) {
           params.push(userId);
-          ownerFilter = ' AND (user_id = $2 OR user_id IS NULL)';
+          ownerFilter = ' AND user_id = $2';
         }
         const selected = await transaction.query<{
           userId?: string; clientId: string; petId: string; serviceId: string; startTime: string; status: string;
@@ -714,7 +724,7 @@ export class AppointmentRepository {
     }
 
     const index = this.store.appointments.findIndex(
-      (a) => a.id === id && (!userId || !a.userId || a.userId === userId || a.createdByUser === userId),
+      (a) => a.id === id && (!userId || a.userId === userId),
     );
     if (index === -1) return false;
     this.store.appointments.splice(index, 1);

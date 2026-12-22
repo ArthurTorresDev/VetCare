@@ -35,7 +35,7 @@ Configure no `.env` local e nas variáveis de ambiente de produção (Render), *
 Definida em `backend/src/services/mercadopago.service.ts` (fonte única editável):
 - **Free:** R$ 0,00/mês
 - **Básico:** R$ 29,90/mês
-- **Plus:** R$ 69,90/mês
+- **Plus:** R$ 59,90/mês
 - **Premium:** R$ 129,90/mês
 
 ## 5. Garantias de segurança implementadas

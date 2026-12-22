@@ -51,7 +51,7 @@ const FAQ_CATEGORIES = [
     items: [
       {
         q: 'Quais são os planos disponíveis hoje?',
-        a: 'Free (R$ 0/mês), Básico (R$ 29,90/mês), Plus (R$ 69,90/mês) e Premium (R$ 129,90/mês). Você pode comparar limites e recursos completos na página /planos.',
+        a: 'Free (R$ 0/mês), Básico (R$ 29,90/mês), Plus (R$ 59,90/mês) e Premium (R$ 129,90/mês). Você pode comparar limites e recursos completos na página /planos.',
       },
       {
         q: 'Preciso cadastrar cartão para testar o plano Free?',

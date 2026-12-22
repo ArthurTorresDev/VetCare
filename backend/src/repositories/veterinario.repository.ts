@@ -16,14 +16,16 @@ export class VeterinarioRepository {
       const params: unknown[] = [];
       if (userId) {
         params.push(userId);
-        sql += ' WHERE user_id = $1 OR user_id IS NULL';
+        sql += ' WHERE user_id = $1';
+      } else {
+        return [];
       }
       sql += ' ORDER BY nome ASC';
       const res = await db.query<any>(sql, params);
       return res.rows;
     }
     if (userId) {
-      return this.store.veterinarios.filter((v) => !v.userId || v.userId === userId);
+      return this.store.veterinarios.filter((v) => v.userId === userId);
     }
     return [...this.store.veterinarios];
   }
@@ -34,37 +36,41 @@ export class VeterinarioRepository {
       const params: unknown[] = [id];
       if (userId) {
         params.push(userId);
-        sql += ' AND (user_id = $2 OR user_id IS NULL)';
+        sql += ' AND user_id = $2';
+      } else {
+        return null;
       }
       sql += ' LIMIT 1';
       const res = await db.query<any>(sql, params);
       return res.rows[0] || null;
     }
-    return this.store.veterinarios.find((v) => v.id === id && (!userId || !v.userId || v.userId === userId)) || null;
+    return this.store.veterinarios.find((v) => v.id === id && (!userId || v.userId === userId)) || null;
   }
 
-  async findByCrmv(crmv: string): Promise<Veterinario | null> {
+  async findByCrmv(crmv: string, userId?: string): Promise<Veterinario | null> {
     const norm = crmv.trim().toUpperCase();
     if (db.isAvailable()) {
+      if (!userId) return null;
       const res = await db.query<any>(
-        'SELECT id, nome, crmv, telefone, email, criado_em AS "criadoEm" FROM veterinario WHERE UPPER(crmv) = $1 LIMIT 1',
-        [norm],
+        'SELECT id, nome, crmv, telefone, email, criado_em AS "criadoEm" FROM veterinario WHERE UPPER(crmv) = $1 AND user_id = $2 LIMIT 1',
+        [norm, userId],
       );
       return res.rows[0] || null;
     }
-    return this.store.veterinarios.find((v) => v.crmv.toUpperCase() === norm) || null;
+    return this.store.veterinarios.find((v) => (!userId || v.userId === userId) && v.crmv.toUpperCase() === norm) || null;
   }
 
-  async findByEmail(email: string): Promise<Veterinario | null> {
+  async findByEmail(email: string, userId?: string): Promise<Veterinario | null> {
     const normalizedEmail = email.trim().toLowerCase();
     if (db.isAvailable()) {
+      if (!userId) return null;
       const res = await db.query<any>(
-        'SELECT id, nome, crmv, telefone, email, criado_em AS "criadoEm" FROM veterinario WHERE LOWER(email) = $1 LIMIT 1',
-        [normalizedEmail],
+        'SELECT id, nome, crmv, telefone, email, criado_em AS "criadoEm" FROM veterinario WHERE LOWER(email) = $1 AND user_id = $2 LIMIT 1',
+        [normalizedEmail, userId],
       );
       return res.rows[0] || null;
     }
-    return this.store.veterinarios.find((v) => v.email.toLowerCase() === normalizedEmail) || null;
+    return this.store.veterinarios.find((v) => (!userId || v.userId === userId) && v.email.toLowerCase() === normalizedEmail) || null;
   }
 
   async create(data: Omit<Veterinario, 'id' | 'criadoEm'>, userId?: string): Promise<Veterinario> {
@@ -125,7 +131,9 @@ export class VeterinarioRepository {
       ];
       if (userId) {
         params.push(userId);
-        sql += ` AND (user_id = $${params.length} OR user_id IS NULL)`;
+        sql += ` AND user_id = $${params.length}`;
+      } else {
+        return null;
       }
       sql += ' RETURNING id, user_id AS "userId", nome, crmv, telefone, email, criado_em AS "criadoEm"';
 
@@ -134,7 +142,7 @@ export class VeterinarioRepository {
     }
 
     const index = this.store.veterinarios.findIndex(
-      (v) => v.id === id && (!userId || !v.userId || v.userId === userId),
+      (v) => v.id === id && (!userId || v.userId === userId),
     );
     if (index === -1) return null;
 
@@ -156,7 +164,9 @@ export class VeterinarioRepository {
       const params: unknown[] = [id];
       if (userId) {
         params.push(userId);
-        sql += ' AND (user_id = $2 OR user_id IS NULL)';
+        sql += ' AND user_id = $2';
+      } else {
+        return false;
       }
       sql += ' RETURNING id';
       const res = await db.query(sql, params);
@@ -164,7 +174,7 @@ export class VeterinarioRepository {
     }
 
     const idx = this.store.veterinarios.findIndex(
-      (v) => v.id === id && (!userId || !v.userId || v.userId === userId),
+      (v) => v.id === id && (!userId || v.userId === userId),
     );
     if (idx === -1) return false;
     this.store.veterinarios.splice(idx, 1);

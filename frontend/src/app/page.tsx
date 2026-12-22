@@ -116,7 +116,7 @@ const PLANS = [
   },
   {
     name: 'Plus',
-    price: 'R$ 69,90',
+    price: 'R$ 59,90',
     period: '/mês',
     tagline: 'Gestão completa para clínicas estruturadas',
     featured: true,

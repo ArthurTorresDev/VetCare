@@ -1,6 +1,7 @@
 ﻿import { Request, Response } from 'express';
 import { AtendenteRepository } from '../repositories/atendente.repository.js';
 import { AuditRepository } from '../repositories/audit.repository.js';
+import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 
 export class AtendenteController {
   private repo: AtendenteRepository;
@@ -11,9 +12,10 @@ export class AtendenteController {
     this.audit = audit;
   }
 
-  list = async (_req: Request, res: Response) => {
+  list = async (req: Request, res: Response) => {
     try {
-      const atendentes = await this.repo.findAll();
+      const userId = (req as AuthenticatedRequest).user?.id;
+      const atendentes = await this.repo.findAll(userId);
       res.json(atendentes);
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Erro ao listar atendentes' });
@@ -23,7 +25,8 @@ export class AtendenteController {
   getById = async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
-      const atendente = await this.repo.findById(id);
+      const userId = (req as AuthenticatedRequest).user?.id;
+      const atendente = await this.repo.findById(id, userId);
       if (!atendente) {
         return res.status(404).json({ error: 'Atendente não encontrado' });
       }
@@ -36,16 +39,17 @@ export class AtendenteController {
   create = async (req: Request, res: Response) => {
     try {
       const { nome, email, telefone } = req.body;
+      const userId = (req as AuthenticatedRequest).user?.id;
       if (!nome || !email) {
         return res.status(400).json({ error: 'Nome e e-mail são obrigatórios' });
       }
 
-      const existing = await this.repo.findByEmail(email);
+      const existing = await this.repo.findByEmail(email, userId);
       if (existing) {
         return res.status(409).json({ error: 'Já existe um atendente com este e-mail' });
       }
 
-      const created = await this.repo.create({ nome, email, telefone });
+      const created = await this.repo.create({ nome, email, telefone }, userId);
       this.audit.log({
         action: 'CREATE',
         targetId: created.id,
@@ -63,7 +67,8 @@ export class AtendenteController {
   update = async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
-      const updated = await this.repo.update(id, req.body);
+      const userId = (req as AuthenticatedRequest).user?.id;
+      const updated = await this.repo.update(id, req.body, userId);
       if (!updated) {
         return res.status(404).json({ error: 'Atendente não encontrado' });
       }
@@ -76,7 +81,8 @@ export class AtendenteController {
   delete = async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
-      const success = await this.repo.delete(id);
+      const userId = (req as AuthenticatedRequest).user?.id;
+      const success = await this.repo.delete(id, userId);
       if (!success) {
         return res.status(404).json({ error: 'Atendente não encontrado' });
       }

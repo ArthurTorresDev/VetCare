@@ -85,7 +85,7 @@ const PLANS = [
   {
     id: 'PLUS',
     name: 'Plus',
-    price: 'R$ 69,90',
+    price: 'R$ 59,90',
     period: '/mês',
     badge: 'Mais completo',
     featured: true,

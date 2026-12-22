@@ -184,4 +184,25 @@ describe('CRUD das Entidades vetcare.sql (Veterinários, Atendentes e Atendiment
       expect(deleted).toBe(true);
     });
   });
+
+  it('deve impedir vazamento entre tenants no modo em memória', async () => {
+    const clinicA = await vetRepo.create({
+      nome: 'Veterinário A',
+      crmv: 'SP-A100',
+      email: 'vet-a@clinica-a.test',
+    }, 'clinic-a');
+    await vetRepo.create({
+      nome: 'Veterinário B',
+      crmv: 'SP-B200',
+      email: 'vet-b@clinica-b.test',
+    }, 'clinic-b');
+
+    expect(await vetRepo.findAll('clinic-a')).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: clinicA.id })]),
+    );
+    expect(await vetRepo.findAll('clinic-a')).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ nome: 'Veterinário B' })]),
+    );
+    expect(await vetRepo.findById(clinicA.id, 'clinic-b')).toBeNull();
+  });
 });
