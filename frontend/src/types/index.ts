@@ -9,6 +9,7 @@ export type TabType =
   | 'CLIENTES'
   | 'SERVICOS'
   | 'VETERINARIOS'
+  | 'CONSULTORIOS'
   | 'CONSULTAS_REALIZADAS'
   | 'CANCELADAS'
   | 'RELATORIOS'

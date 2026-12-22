@@ -1,4 +1,4 @@
-﻿import { useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { Pet } from '@vetcare/shared';
 import { ClientWithPets } from '../types/index';
 
@@ -6,7 +6,7 @@ export function usePetForm(onSuccess: (pet: Pet, isEdit: boolean) => void) {
   const [selectedTutor, setSelectedTutor] = useState<ClientWithPets | null>(null);
   const [editingPet, setEditingPet] = useState<Pet | null>(null);
   const [name, setName] = useState('');
-  const [species, setSpecies] = useState<'Cão' | 'Gato' | 'Ave' | 'Outro'>('Cão');
+  const [species, setSpecies] = useState<string>('Cão');
   const [breed, setBreed] = useState('');
   const [sex, setSex] = useState<'Macho' | 'Fêmea'>('Macho');
   const [birthDate, setBirthDate] = useState('');
@@ -32,11 +32,7 @@ export function usePetForm(onSuccess: (pet: Pet, isEdit: boolean) => void) {
     setEditingPet(pet);
     setSelectedTutor(tutor);
     setName(pet.name || '');
-    const normalizedSpecies =
-      pet.species === 'Cão' || pet.species === 'Gato' || pet.species === 'Ave' || pet.species === 'Outro'
-        ? pet.species
-        : 'Outro';
-    setSpecies(normalizedSpecies);
+    setSpecies(pet.species?.trim() || 'Outro');
     setBreed(pet.breed || '');
     setSex(pet.sex === 'Fêmea' ? 'Fêmea' : 'Macho');
     setBirthDate(pet.birthDate ? pet.birthDate.split('T')[0] : '');
@@ -56,7 +52,7 @@ export function usePetForm(onSuccess: (pet: Pet, isEdit: boolean) => void) {
         clientId: string,
         data: {
           name: string;
-          species: 'Cão' | 'Gato' | 'Ave' | 'Outro';
+          species: string;
           breed?: string;
           sex?: 'Macho' | 'Fêmea';
           birthDate?: string;
@@ -75,9 +71,9 @@ export function usePetForm(onSuccess: (pet: Pet, isEdit: boolean) => void) {
       setError(null);
       try {
         const payload = {
-          name,
-          species,
-          breed,
+          name: name.trim(),
+          species: species.trim() || 'Outro',
+          breed: breed.trim() || undefined,
           sex,
           birthDate: birthDate || undefined,
           weightKg: weightKg ? parseFloat(weightKg) : undefined,

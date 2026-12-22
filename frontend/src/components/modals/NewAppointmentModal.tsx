@@ -1,7 +1,14 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { ClinicService, DateCheckResult, formatCurrencyBRL, getPetIcon, Veterinario } from '@vetcare/shared';
+import {
+  ClinicRoomResource,
+  ClinicService,
+  DateCheckResult,
+  formatCurrencyBRL,
+  getPetIcon,
+  Veterinario,
+} from '@vetcare/shared';
 import { ClientWithPets } from '../../types/index';
 import { useModalPresence } from '../../hooks/useModalPresence';
 import DatePicker from 'react-datepicker';
@@ -29,6 +36,9 @@ interface NewAppointmentModalProps {
   serviceId: string;
   onServiceChange: (val: string) => void;
   services: ClinicService[];
+  clinicResources?: ClinicRoomResource[];
+  resourceId: string;
+  setResourceId: (val: string) => void;
   veterinarios: Veterinario[];
   vetName: string;
   setVetName: (val: string) => void;
@@ -77,6 +87,9 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
   serviceId,
   onServiceChange,
   services,
+  clinicResources = [],
+  resourceId,
+  setResourceId,
   veterinarios,
   vetName,
   setVetName,
@@ -522,7 +535,7 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
                 </option>
                 {services.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name} ({s.durationMinutes > 0 ? `${s.durationMinutes} min` : 'Sem duração fixa'}) — {formatCurrencyBRL(s.price)}
+                    {s.name} — {formatCurrencyBRL(s.price)}
                   </option>
                 ))}
               </select>
@@ -532,9 +545,6 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
               <div className="bg-white p-2.5 rounded-lg border border-slate-200 text-xs text-slate-600 flex items-center justify-between">
                 <span>
                   <strong>Categoria:</strong> {selectedService.category}
-                </span>
-                <span>
-                  <strong>Recurso:</strong> {selectedService.requiredResource || 'Consultório'}
                 </span>
                 <span className="font-bold text-emerald-700">
                   {formatCurrencyBRL(selectedService.price)}
@@ -660,6 +670,35 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
                     {vet}
                   </option>
                 ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="appointment-resource" className="block text-[11px] font-semibold text-slate-600 mb-1">
+                Consultório / Sala (opcional):
+              </label>
+              <select
+                id="appointment-resource"
+                value={resourceId}
+                onChange={(e) => setResourceId(e.target.value)}
+                className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
+              >
+                <option value="">Nenhuma sala vinculada</option>
+                {clinicResources.map((res) => {
+                  const statusLabel =
+                    res.status === 'DISPONIVEL'
+                      ? ''
+                      : res.status === 'EM_MANUTENCAO'
+                        ? ' • Em manutenção'
+                        : ' • Indisponível';
+                  return (
+                    <option key={res.id} value={res.id}>
+                      {res.name}
+                      {res.officeName ? ` (${res.officeName})` : ''}
+                      {statusLabel}
+                    </option>
+                  );
+                })}
               </select>
             </div>
 

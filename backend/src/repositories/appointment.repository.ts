@@ -48,6 +48,7 @@ function mapDbRowToAppointment(row: any): Appointment {
     clientId: String(row.client_id),
     petId: String(row.pet_id),
     serviceId: String(row.service_id),
+    resourceId: row.resource_id ? String(row.resource_id) : undefined,
     veterinarianName: row.veterinarian_name || 'Veterinário(a) Clínico',
     startTime: new Date(row.start_time).toISOString(),
     endTime: new Date(row.end_time).toISOString(),
@@ -104,6 +105,9 @@ export class AppointmentRepository {
           ? Number(row.service_price)
           : fallbackService?.price || 0,
       serviceColor: row.service_color || fallbackService?.colorHex || '#0284c7',
+      resourceName: row.resource_name || undefined,
+      resourceType: row.resource_type || undefined,
+      resourceOfficeName: row.resource_office_name || undefined,
     };
   }
 
@@ -256,7 +260,7 @@ export class AppointmentRepository {
   async findAll(userId?: string): Promise<Appointment[]> {
     if (db.isAvailable()) {
       let sql = `
-        SELECT id, user_id, client_id, pet_id, service_id, veterinarian_name,
+        SELECT id, user_id, client_id, pet_id, service_id, resource_id, veterinarian_name,
                start_time, end_time, status, notes, triage_answers, google_sync_status,
                created_by_user, created_at, updated_at
         FROM appointments
@@ -284,7 +288,7 @@ export class AppointmentRepository {
   async findById(id: string, userId?: string): Promise<Appointment | undefined> {
     if (db.isAvailable()) {
       let sql = `
-        SELECT id, user_id, client_id, pet_id, service_id, veterinarian_name,
+        SELECT id, user_id, client_id, pet_id, service_id, resource_id, veterinarian_name,
                start_time, end_time, status, notes, triage_answers, google_sync_status,
                created_by_user, created_at, updated_at
         FROM appointments
@@ -310,17 +314,19 @@ export class AppointmentRepository {
   async findDetailedById(id: string, userId?: string): Promise<AppointmentDetailedView | undefined> {
     if (db.isAvailable()) {
       let sql = `
-        SELECT a.id, a.user_id, a.client_id, a.pet_id, a.service_id, a.veterinarian_name,
+        SELECT a.id, a.user_id, a.client_id, a.pet_id, a.service_id, a.resource_id, a.veterinarian_name,
                a.start_time, a.end_time, a.status, a.notes, a.triage_answers, a.google_sync_status,
                a.created_by_user, a.created_at, a.updated_at,
                c.nome AS client_name, c.telefone AS client_phone, c.email AS client_email,
                p.nome AS pet_name, p.especie AS pet_species, p.raca AS pet_breed,
                s.name AS service_name, s.category AS service_category,
-               s.price AS service_price, s.color_hex AS service_color
+               s.price AS service_price, s.color_hex AS service_color,
+               r.name AS resource_name, r.type AS resource_type, r.office_name AS resource_office_name
         FROM appointments a
         LEFT JOIN cliente c ON c.id::text = a.client_id
         LEFT JOIN pet p ON p.id::text = a.pet_id
         LEFT JOIN clinic_services s ON s.id = a.service_id
+        LEFT JOIN clinic_resources r ON r.id::text = a.resource_id
         WHERE a.id = $1
       `;
       const params: any[] = [id];
@@ -342,17 +348,19 @@ export class AppointmentRepository {
   async findAllDetailed(userId?: string): Promise<AppointmentDetailedView[]> {
     if (db.isAvailable()) {
       let sql = `
-        SELECT a.id, a.user_id, a.client_id, a.pet_id, a.service_id, a.veterinarian_name,
+        SELECT a.id, a.user_id, a.client_id, a.pet_id, a.service_id, a.resource_id, a.veterinarian_name,
                a.start_time, a.end_time, a.status, a.notes, a.triage_answers, a.google_sync_status,
                a.created_by_user, a.created_at, a.updated_at,
                c.nome AS client_name, c.telefone AS client_phone, c.email AS client_email,
                p.nome AS pet_name, p.especie AS pet_species, p.raca AS pet_breed,
                s.name AS service_name, s.category AS service_category,
-               s.price AS service_price, s.color_hex AS service_color
+               s.price AS service_price, s.color_hex AS service_color,
+               r.name AS resource_name, r.type AS resource_type, r.office_name AS resource_office_name
         FROM appointments a
         LEFT JOIN cliente c ON c.id::text = a.client_id
         LEFT JOIN pet p ON p.id::text = a.pet_id
         LEFT JOIN clinic_services s ON s.id = a.service_id
+        LEFT JOIN clinic_resources r ON r.id::text = a.resource_id
       `;
       const params: any[] = [];
       if (isUuid(userId)) {
@@ -467,12 +475,12 @@ export class AppointmentRepository {
         }
         await transaction.query(
           `INSERT INTO appointments (
-             id, user_id, client_id, pet_id, service_id, veterinarian_name,
+             id, user_id, client_id, pet_id, service_id, resource_id, veterinarian_name,
              start_time, end_time, status, notes, triage_answers, google_sync_status,
              created_by_user, created_at, updated_at
-           ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13, $14, $15)`,
+           ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13, $14, $15, $16)`,
           [appointment.id, appointment.userId || null, appointment.clientId, appointment.petId,
-            appointment.serviceId, appointment.veterinarianName, appointment.startTime, appointment.endTime,
+            appointment.serviceId, appointment.resourceId || null, appointment.veterinarianName, appointment.startTime, appointment.endTime,
             appointment.status, appointment.notes || null,
             appointment.triageAnswers ? JSON.stringify(appointment.triageAnswers) : null,
             appointment.googleSyncStatus, appointment.createdByUser || null,
@@ -600,12 +608,16 @@ export class AppointmentRepository {
           service_id = COALESCE($4, service_id), veterinarian_name = COALESCE($5, veterinarian_name),
           start_time = COALESCE($6, start_time), end_time = COALESCE($7, end_time),
           status = COALESCE($8, status), notes = COALESCE($9, notes),
-          triage_answers = COALESCE($10::jsonb, triage_answers), updated_at = NOW()
+          triage_answers = COALESCE($10::jsonb, triage_answers),
+          resource_id = CASE WHEN $11::boolean THEN $12 ELSE resource_id END,
+          updated_at = NOW()
           WHERE id = $1`;
+        const hasResourceId = Object.prototype.hasOwnProperty.call(updates, 'resourceId');
         const params: unknown[] = [id, updates.clientId ?? null, updates.petId ?? null,
           updates.serviceId ?? null, updates.veterinarianName ?? null, updates.startTime ?? null,
           updates.endTime ?? null, updates.status ?? null, updates.notes !== undefined ? updates.notes : null,
-          updates.triageAnswers !== undefined ? JSON.stringify(updates.triageAnswers) : null];
+          updates.triageAnswers !== undefined ? JSON.stringify(updates.triageAnswers) : null,
+          hasResourceId, hasResourceId ? (updates.resourceId || null) : null];
         if (isUuid(userId)) {
           params.push(userId);
           sql += ` AND user_id = $${params.length}`;
@@ -735,6 +747,9 @@ export class AppointmentRepository {
     const client = this.getClients(userId).find((c) => c.id === appt.clientId);
     const pet = this.getPets(userId).find((p) => p.id === appt.petId);
     const service = this.getServices(userId).find((s) => s.id === appt.serviceId);
+    const resource = appt.resourceId
+      ? this.store.clinicResources.find((r) => r.id === appt.resourceId && (!userId || r.userId === userId))
+      : undefined;
 
     return {
       ...appt,
@@ -748,6 +763,9 @@ export class AppointmentRepository {
       serviceCategory: service?.category || 'CONSULTA',
       servicePrice: service?.price || 0,
       serviceColor: service?.colorHex || '#0284c7',
+      resourceName: resource?.name,
+      resourceType: resource?.type,
+      resourceOfficeName: resource?.officeName,
     };
   }
 }

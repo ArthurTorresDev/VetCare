@@ -12,7 +12,7 @@ export class VeterinarioRepository {
 
   async findAll(userId?: string): Promise<Veterinario[]> {
     if (db.isAvailable()) {
-      let sql = 'SELECT id, user_id AS "userId", nome, crmv, telefone, email, criado_em AS "criadoEm" FROM veterinario';
+      let sql = 'SELECT id, user_id AS "userId", nome, crmv, especialidade, telefone, email, criado_em AS "criadoEm" FROM veterinario';
       const params: unknown[] = [];
       if (userId) {
         params.push(userId);
@@ -32,7 +32,7 @@ export class VeterinarioRepository {
 
   async findById(id: string, userId?: string): Promise<Veterinario | null> {
     if (db.isAvailable()) {
-      let sql = 'SELECT id, user_id AS "userId", nome, crmv, telefone, email, criado_em AS "criadoEm" FROM veterinario WHERE id = $1';
+      let sql = 'SELECT id, user_id AS "userId", nome, crmv, especialidade, telefone, email, criado_em AS "criadoEm" FROM veterinario WHERE id = $1';
       const params: unknown[] = [id];
       if (userId) {
         params.push(userId);
@@ -52,7 +52,7 @@ export class VeterinarioRepository {
     if (db.isAvailable()) {
       if (!userId) return null;
       const res = await db.query<any>(
-        'SELECT id, nome, crmv, telefone, email, criado_em AS "criadoEm" FROM veterinario WHERE UPPER(crmv) = $1 AND user_id = $2 LIMIT 1',
+        'SELECT id, nome, crmv, especialidade, telefone, email, criado_em AS "criadoEm" FROM veterinario WHERE UPPER(crmv) = $1 AND user_id = $2 LIMIT 1',
         [norm, userId],
       );
       return res.rows[0] || null;
@@ -65,7 +65,7 @@ export class VeterinarioRepository {
     if (db.isAvailable()) {
       if (!userId) return null;
       const res = await db.query<any>(
-        'SELECT id, nome, crmv, telefone, email, criado_em AS "criadoEm" FROM veterinario WHERE LOWER(email) = $1 AND user_id = $2 LIMIT 1',
+        'SELECT id, nome, crmv, especialidade, telefone, email, criado_em AS "criadoEm" FROM veterinario WHERE LOWER(email) = $1 AND user_id = $2 LIMIT 1',
         [normalizedEmail, userId],
       );
       return res.rows[0] || null;
@@ -79,14 +79,15 @@ export class VeterinarioRepository {
 
     if (db.isAvailable()) {
       const res = await db.query<any>(
-        `INSERT INTO veterinario (id, user_id, nome, crmv, telefone, email, criado_em)
-         VALUES ($1, $2, $3, $4, $5, $6, NOW())
-         RETURNING id, user_id AS "userId", nome, crmv, telefone, email, criado_em AS "criadoEm"`,
+        `INSERT INTO veterinario (id, user_id, nome, crmv, especialidade, telefone, email, criado_em)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+         RETURNING id, user_id AS "userId", nome, crmv, especialidade, telefone, email, criado_em AS "criadoEm"`,
         [
           id,
           userId || null,
           data.nome.trim(),
           data.crmv.trim().toUpperCase(),
+          data.especialidade?.trim() || null,
           data.telefone || null,
           data.email.trim().toLowerCase(),
         ],
@@ -99,6 +100,7 @@ export class VeterinarioRepository {
       userId,
       nome: data.nome.trim(),
       crmv: data.crmv.trim().toUpperCase(),
+      especialidade: data.especialidade?.trim() || undefined,
       telefone: data.telefone,
       email: data.email.trim().toLowerCase(),
       criadoEm: now,
@@ -119,13 +121,17 @@ export class VeterinarioRepository {
       let sql = `UPDATE veterinario
          SET nome = COALESCE($2, nome),
              crmv = COALESCE($3, crmv),
-             telefone = COALESCE($4, telefone),
-             email = COALESCE($5, email)
+             especialidade = CASE WHEN $4::boolean THEN $5 ELSE especialidade END,
+             telefone = COALESCE($6, telefone),
+             email = COALESCE($7, email)
          WHERE id = $1`;
+      const hasEspecialidade = Object.prototype.hasOwnProperty.call(data, 'especialidade');
       const params: unknown[] = [
         id,
         data.nome ? data.nome.trim() : null,
         data.crmv ? data.crmv.trim().toUpperCase() : null,
+        hasEspecialidade,
+        hasEspecialidade ? data.especialidade?.trim() || null : null,
         data.telefone ?? null,
         data.email ? data.email.trim().toLowerCase() : null,
       ];
@@ -135,7 +141,7 @@ export class VeterinarioRepository {
       } else {
         return null;
       }
-      sql += ' RETURNING id, user_id AS "userId", nome, crmv, telefone, email, criado_em AS "criadoEm"';
+      sql += ' RETURNING id, user_id AS "userId", nome, crmv, especialidade, telefone, email, criado_em AS "criadoEm"';
 
       const res = await db.query<any>(sql, params);
       return res.rows[0] || null;
@@ -151,6 +157,10 @@ export class VeterinarioRepository {
       ...current,
       nome: data.nome ? data.nome.trim() : current.nome,
       crmv: data.crmv ? data.crmv.trim().toUpperCase() : current.crmv,
+      especialidade:
+        data.especialidade !== undefined
+          ? data.especialidade?.trim() || undefined
+          : current.especialidade,
       telefone: data.telefone !== undefined ? data.telefone : current.telefone,
       email: data.email ? data.email.trim().toLowerCase() : current.email,
     };

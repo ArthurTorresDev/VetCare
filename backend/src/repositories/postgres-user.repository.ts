@@ -34,7 +34,7 @@ export class PostgresUserRepository implements IUserRepository {
   public async findById(id: string): Promise<User | null> {
     const db = this.ensureConnected();
     const query = `
-      SELECT u.id, u.name, u.email, u.password_hash AS "passwordHash",
+      SELECT u.id, a.id AS "atendenteId", u.name, u.email, u.password_hash AS "passwordHash",
              u.role, u.phone, u.is_active AS "isActive", u.email_verified AS "emailVerified",
              u.created_at AS "createdAt", u.updated_at AS "updatedAt",
              u.last_login_at AS "lastLoginAt",
@@ -51,7 +51,7 @@ export class PostgresUserRepository implements IUserRepository {
   public async findByEmail(email: string): Promise<User | null> {
     const db = this.ensureConnected();
     const query = `
-      SELECT u.id, u.name, u.email, u.password_hash AS "passwordHash",
+      SELECT u.id, a.id AS "atendenteId", u.name, u.email, u.password_hash AS "passwordHash",
              u.role, u.phone, u.is_active AS "isActive", u.email_verified AS "emailVerified",
              u.created_at AS "createdAt", u.updated_at AS "updatedAt",
              u.last_login_at AS "lastLoginAt",

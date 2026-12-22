@@ -17,9 +17,29 @@ export interface Veterinario {
   userId?: string;
   nome: string;
   crmv: string;
+  especialidade?: string;
   telefone?: string;
   email: string;
   criadoEm?: string;
+}
+
+export type ClinicResourceType = 'SALA' | 'EQUIPAMENTO' | 'ESTRUTURA';
+
+export type ClinicResourceStatus = 'DISPONIVEL' | 'INDISPONIVEL' | 'EM_MANUTENCAO';
+
+export interface ClinicRoomResource {
+  id: string;
+  userId?: string;
+  name: string;
+  type: ClinicResourceType;
+  officeName?: string;
+  description?: string;
+  capacity?: number;
+  availableQuantity: number;
+  status: ClinicResourceStatus;
+  notes?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Atendente {
@@ -120,6 +140,7 @@ export interface Appointment {
   clientId: string;
   petId: string;
   serviceId: string;
+  resourceId?: string;
   veterinarianName: string;
   startTime: string;
   endTime: string;
@@ -141,6 +162,7 @@ export interface CreateAppointmentDTO {
   petIds?: string[];
   patients?: { petId: string; serviceId: string }[];
   serviceId: string;
+  resourceId?: string;
   veterinarianName?: string;
   startTime: string;
   durationMinutes?: number;
@@ -176,6 +198,7 @@ export interface UpdateAppointmentDTO {
   clientId?: string;
   petId?: string;
   serviceId?: string;
+  resourceId?: string;
   veterinarianName?: string;
   startTime?: string;
   durationMinutes?: number;
@@ -196,6 +219,9 @@ export interface AppointmentDetailedView extends Appointment {
   serviceCategory: ServiceCategory;
   servicePrice: number;
   serviceColor: string;
+  resourceName?: string;
+  resourceType?: ClinicResourceType;
+  resourceOfficeName?: string;
 }
 
 export interface AuditLogEntry {
@@ -227,6 +253,7 @@ export type UserRole = 'ADMIN' | 'VET' | 'RECEPTIONIST' | 'CLIENT';
 
 export interface User {
   id: string;
+  atendenteId?: string;
   name: string;
   email: string;
   passwordHash: string;

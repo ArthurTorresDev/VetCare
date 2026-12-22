@@ -7,8 +7,10 @@ export function getPetIcon(species?: string): string {
   if (s.includes('gato') || s.includes('felino')) return 'ph-cat';
   if (s.includes('cão') || s.includes('cao') || s.includes('cachorro') || s.includes('canino'))
     return 'ph-dog';
-  if (s.includes('ave') || s.includes('pássaro') || s.includes('passaro') || s.includes('papagaio'))
+  if (s.includes('ave') || s.includes('pássaro') || s.includes('passaro') || s.includes('papagaio') || s.includes('calopsita'))
     return 'ph-bird';
+  if (s.includes('peixe')) return 'ph-fish';
+  if (s.includes('cavalo') || s.includes('equino')) return 'ph-horse';
   return 'ph-paw-print';
 }
 

@@ -26,7 +26,7 @@ import {
 } from '../../lib/seo';
 
 export const metadata: Metadata = {
-  title: 'Organize a rotina da sua clínica | Plataforma VetCare',
+  title: 'Organize a rotina da sua clínica',
   description:
     'Reduza a confusão na agenda e reúna tutores, pets, equipe e atendimentos em um só lugar com a plataforma de gestão veterinária VetCare.',
   alternates: { canonical: publicSiteUrl('/plataforma') },

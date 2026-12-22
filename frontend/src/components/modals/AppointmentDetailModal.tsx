@@ -182,6 +182,14 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
               )}`,
             ],
             ['Veterinário(a)', activeAppointment.veterinarianName],
+            ...(activeAppointment.resourceName
+              ? [
+                  [
+                    'Consultório / Sala',
+                    `${activeAppointment.resourceName}${activeAppointment.resourceOfficeName ? ` (${activeAppointment.resourceOfficeName})` : ''}`,
+                  ],
+                ]
+              : []),
             ['Valor Previsto', formatCurrencyBRL(activeAppointment.servicePrice)],
             [
               'Criado por',

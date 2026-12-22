@@ -11,6 +11,7 @@ interface ClientCardProps {
   onScheduleForClient: (client: ClientWithPets) => void;
   onEditClient?: (client: ClientWithPets) => void;
   onEditPet?: (client: ClientWithPets, pet: Pet) => void;
+  onDeletePet?: (client: ClientWithPets, pet: Pet) => void;
   onDeleteClient?: (id: string, name: string) => void;
 }
 
@@ -20,6 +21,7 @@ export const ClientCard: React.FC<ClientCardProps> = ({
   onScheduleForClient,
   onEditClient,
   onEditPet,
+  onDeletePet,
   onDeleteClient,
 }) => {
   const normalizedPhone = normalizeBrazilianPhone(client.phone);
@@ -160,6 +162,17 @@ export const ClientCard: React.FC<ClientCardProps> = ({
                         aria-label={`Editar pet ${p.name}`}
                       >
                         <i className="ph ph-pencil-simple text-xs"></i>
+                      </button>
+                    )}
+                    {onDeletePet && (
+                      <button
+                        type="button"
+                        onClick={() => onDeletePet(client, p)}
+                        className="w-6 h-6 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
+                        title={`Excluir pet ${p.name}`}
+                        aria-label={`Excluir pet ${p.name}`}
+                      >
+                        <i className="ph ph-trash text-xs"></i>
                       </button>
                     )}
                   </div>

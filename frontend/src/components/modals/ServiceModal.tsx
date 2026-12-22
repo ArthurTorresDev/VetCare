@@ -23,8 +23,6 @@ export const ServiceModal: React.FC<ServiceModalProps> = ({
   const [price, setPrice] = useState(150);
   const [description, setDescription] = useState('');
   const [requiredProfessional, setRequiredProfessional] = useState('');
-  const [requiredResource, setRequiredResource] = useState('');
-  const [resourceBufferMinutes, setResourceBufferMinutes] = useState(15);
   const [instructions, setInstructions] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,8 +41,6 @@ export const ServiceModal: React.FC<ServiceModalProps> = ({
       setPrice(editingService.price ?? 0);
       setDescription(editingService.description || '');
       setRequiredProfessional(editingService.requiredProfessional || '');
-      setRequiredResource(editingService.requiredResource || '');
-      setResourceBufferMinutes(editingService.resourceBufferMinutes ?? 15);
       setInstructions(editingService.instructions || '');
     } else {
       setName('');
@@ -53,8 +49,6 @@ export const ServiceModal: React.FC<ServiceModalProps> = ({
       setPrice(150);
       setDescription('');
       setRequiredProfessional('');
-      setRequiredResource('');
-      setResourceBufferMinutes(15);
       setInstructions('');
     }
   }, [isOpen, editingService]);
@@ -78,8 +72,6 @@ export const ServiceModal: React.FC<ServiceModalProps> = ({
           price: Number(price),
           description,
           requiredProfessional,
-          requiredResource,
-          resourceBufferMinutes: Number(resourceBufferMinutes),
           instructions,
           isActive: editingService ? editingService.isActive : true,
         },
@@ -193,37 +185,6 @@ export const ServiceModal: React.FC<ServiceModalProps> = ({
               placeholder="Ex: Clínico Geral, Cirurgião, Anestesista..."
               className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
             />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="service-resource" className="text-xs font-semibold text-slate-700">
-                Recurso / Sala Necessária:
-              </label>
-              <input
-                id="service-resource"
-                type="text"
-                value={requiredResource}
-                onChange={(e) => setRequiredResource(e.target.value)}
-                placeholder="Ex: Consultório 1, Centro Cirúrgico..."
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
-              />
-            </div>
-            <div>
-              <label htmlFor="service-buffer" className="text-xs font-semibold text-slate-700">
-                Buffer de Higienização (min):
-              </label>
-              <input
-                id="service-buffer"
-                type="number"
-                min={0}
-                max={240}
-                step={5}
-                value={resourceBufferMinutes}
-                onChange={(e) => setResourceBufferMinutes(Number(e.target.value))}
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
-              />
-            </div>
           </div>
 
           <div>

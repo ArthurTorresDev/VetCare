@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import {
+  ClinicRoomResource,
   ClinicService,
   filterClientsByPrefix,
   AppointmentDetailedView,
@@ -17,6 +18,7 @@ export function useScheduleForm(
   onSuccess: (saved: AppointmentDetailedView, isEdit: boolean) => void,
   veterinarios: Veterinario[] = [],
   loggedInUserName = '',
+  clinicResources: ClinicRoomResource[] = [],
 ) {
   const [isOpen, setIsOpen] = useState(false);
   const [editingAppointment, setEditingAppointment] = useState<AppointmentDetailedView | null>(
@@ -28,6 +30,7 @@ export function useScheduleForm(
   const [petId, setPetId] = useState('');
   const [selectedPetIds, setSelectedPetIds] = useState<string[]>([]);
   const [serviceId, setServiceId] = useState('');
+  const [resourceId, setResourceId] = useState('');
   const [vetName, setVetName] = useState('Veterinário(a) Clínico');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [previousValidDate, setPreviousValidDate] = useState(
@@ -155,11 +158,12 @@ export function useScheduleForm(
       setTime(timePreset || tomorrowTime);
       setVetName('');
       setServiceId('');
+      setResourceId(clinicResources.length === 1 ? clinicResources[0].id : '');
       setDuration(0);
 
       setIsOpen(true);
     },
-    [],
+    [clinicResources],
   );
 
   const openForEdit = useCallback(
@@ -175,6 +179,7 @@ export function useScheduleForm(
       setPetId(appt.petId);
       setSelectedPetIds([appt.petId]);
       setServiceId(appt.serviceId);
+      setResourceId(appt.resourceId || '');
       setVetName(appt.veterinarianName || 'Veterinário(a) Clínico');
 
       const start = new Date(appt.startTime);
@@ -314,6 +319,7 @@ export function useScheduleForm(
           clientId: selectedClient.id,
           petId,
           serviceId,
+          resourceId: resourceId || undefined,
           veterinarianName: vetName,
           startTime: startIso,
           durationMinutes: Number(duration),
@@ -327,6 +333,7 @@ export function useScheduleForm(
           petId,
           petIds: selectedPetIds,
           serviceId,
+          resourceId: resourceId || undefined,
           veterinarianName: vetName,
           startTime: startIso,
           durationMinutes: Number(duration),
@@ -350,6 +357,7 @@ export function useScheduleForm(
     petId,
     selectedPetIds,
     serviceId,
+    resourceId,
     vetName,
     date,
     time,
@@ -449,6 +457,8 @@ export function useScheduleForm(
     setPetId,
     serviceId,
     handleServiceChange,
+    resourceId,
+    setResourceId,
     vetName,
     setVetName,
     date,

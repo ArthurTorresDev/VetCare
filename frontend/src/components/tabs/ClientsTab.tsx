@@ -19,6 +19,7 @@ interface ClientsTabProps {
   onScheduleForClient: (client: ClientWithPets) => void;
   onEditClient?: (client: ClientWithPets) => void;
   onEditPet?: (client: ClientWithPets, pet: Pet) => void;
+  onDeletePet?: (client: ClientWithPets, pet: Pet) => void;
   onDeleteClient?: (id: string, name: string) => void;
 }
 
@@ -30,6 +31,7 @@ export const ClientsTab: React.FC<ClientsTabProps> = ({
   onScheduleForClient,
   onEditClient,
   onEditPet,
+  onDeletePet,
   onDeleteClient,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -303,6 +305,7 @@ export const ClientsTab: React.FC<ClientsTabProps> = ({
                 onScheduleForClient={onScheduleForClient}
                 onEditClient={onEditClient}
                 onEditPet={onEditPet}
+                onDeletePet={onDeletePet}
                 onDeleteClient={onDeleteClient}
               />
             ))}

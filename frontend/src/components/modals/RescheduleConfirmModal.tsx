@@ -38,6 +38,21 @@ export const RescheduleConfirmModal: React.FC<RescheduleConfirmModalProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [dateCheck, setDateCheck] = useState<DateCheckResult | null>(null);
   const [conflictingAppt, setConflictingAppt] = useState<any | null>(null);
+  const [editedDate, setEditedDate] = useState('');
+  const [editedTime, setEditedTime] = useState('');
+
+  useEffect(() => {
+    if (!pending) {
+      setEditedDate('');
+      setEditedTime('');
+      return;
+    }
+    setEditedDate(pending.targetDateIso);
+    setEditedTime(pending.targetHour);
+  }, [pending]);
+
+  const effectiveDate = editedDate || pending?.targetDateIso || '';
+  const effectiveTime = editedTime || pending?.targetHour || '';
 
   const durationMinutes = useMemo(() => {
     if (!pending) return 30;
@@ -48,12 +63,12 @@ export const RescheduleConfirmModal: React.FC<RescheduleConfirmModalProps> = ({
   }, [pending]);
 
   const newStartIso = useMemo(() => {
-    if (!pending) return '';
-    return localDateTimeToISOString(pending.targetDateIso, pending.targetHour);
-  }, [pending]);
+    if (!pending || !effectiveDate || !effectiveTime) return '';
+    return localDateTimeToISOString(effectiveDate, effectiveTime);
+  }, [pending, effectiveDate, effectiveTime]);
 
   useEffect(() => {
-    if (!pending) {
+    if (!pending || !newStartIso) {
       setErrorMessage(null);
       setDateCheck(null);
       setConflictingAppt(null);
@@ -67,7 +82,7 @@ export const RescheduleConfirmModal: React.FC<RescheduleConfirmModalProps> = ({
     (async () => {
       try {
         const [availability, conflict] = await Promise.all([
-          checkDateAvailability(pending.targetDateIso, pending.targetHour),
+          checkDateAvailability(effectiveDate, effectiveTime),
           appointmentService.checkScheduleConflict(
             newStartIso,
             durationMinutes,
@@ -87,7 +102,7 @@ export const RescheduleConfirmModal: React.FC<RescheduleConfirmModalProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [pending, newStartIso, durationMinutes]);
+  }, [pending, effectiveDate, effectiveTime, newStartIso, durationMinutes]);
 
   useEffect(() => {
     if (!pending) return;
@@ -102,7 +117,7 @@ export const RescheduleConfirmModal: React.FC<RescheduleConfirmModalProps> = ({
 
   if (!pending) return null;
 
-  const { appointment, targetHour } = pending;
+  const { appointment } = pending;
   const petIcon = getPetIcon(appointment.petSpecies);
 
   const handleConfirmClick = async () => {
@@ -196,16 +211,24 @@ export const RescheduleConfirmModal: React.FC<RescheduleConfirmModalProps> = ({
             <i className="ph-bold ph-arrow-right text-sm"></i>
           </div>
 
-          <div className="rounded-xl border-2 border-emerald-500/60 bg-emerald-50/50 p-3 text-center">
-            <span className="block text-[10px] font-bold uppercase tracking-wider text-emerald-700 mb-1">
+          <div className="rounded-xl border-2 border-emerald-500/60 bg-emerald-50/50 p-2.5 text-center space-y-1.5">
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-emerald-700">
               Novo Horário
             </span>
-            <span className="block text-xs font-bold text-emerald-900">
-              {formatDateBR(newStartIso)}
-            </span>
-            <span className="block text-sm font-extrabold text-emerald-700 mt-0.5">
-              {targetHour}
-            </span>
+            <input
+              type="date"
+              value={effectiveDate}
+              onChange={(e) => setEditedDate(e.target.value)}
+              aria-label="Nova data da remarcação"
+              className="w-full rounded-lg border border-emerald-200 bg-white px-2 py-1 text-center text-xs font-bold text-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+            <input
+              type="time"
+              value={effectiveTime}
+              onChange={(e) => setEditedTime(e.target.value)}
+              aria-label="Novo horário da remarcação"
+              className="w-full rounded-lg border border-emerald-200 bg-white px-2 py-1 text-center text-sm font-extrabold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
           </div>
         </div>
 

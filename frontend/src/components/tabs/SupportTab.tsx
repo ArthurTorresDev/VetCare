@@ -79,11 +79,10 @@ export const SupportTab: React.FC<SupportTabProps> = ({
   }, [isPremium]);
 
   const whatsappText = encodeURIComponent(
-    `Olá equipe VetCare!${isPremium ? ' [ATENDIMENTO PRIORITÁRIO PREMIUM]' : ''}\nClínica: ${
-      subscription?.clinicName || 'VetCare'
+    `Olá equipe VetCare!${isPremium ? ' [ATENDIMENTO PRIORITÁRIO PREMIUM]' : ''}\nClínica: ${subscription?.clinicName || 'VetCare'
     }\nPlano: ${plan}\nPreciso de suporte com:`,
   );
-  const whatsappUrl = `https://wa.me/5511999999999?text=${whatsappText}`;
+  const whatsappUrl = `https://wa.me/5532998150223?text=${whatsappText}`;
 
   const handleFeedbackSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -193,11 +192,10 @@ export const SupportTab: React.FC<SupportTabProps> = ({
                 return (
                   <div
                     key={item.key}
-                    className={`p-3.5 rounded-xl border transition-colors ${
-                      enabled
-                        ? 'bg-emerald-50/50 border-emerald-200'
-                        : 'bg-slate-50/70 border-slate-200'
-                    }`}
+                    className={`p-3.5 rounded-xl border transition-colors ${enabled
+                      ? 'bg-emerald-50/50 border-emerald-200'
+                      : 'bg-slate-50/70 border-slate-200'
+                      }`}
                   >
                     <div className="flex items-start justify-between gap-2 mb-1.5">
                       <h4 className="text-xs font-bold text-slate-800">{item.title}</h4>
@@ -205,11 +203,10 @@ export const SupportTab: React.FC<SupportTabProps> = ({
                         type="button"
                         disabled={togglingFlag === item.key}
                         onClick={() => handleToggleFlag(item.key, enabled)}
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold cursor-pointer transition-colors ${
-                          enabled
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
-                        }`}
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold cursor-pointer transition-colors ${enabled
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
+                          }`}
                       >
                         {enabled ? 'Ativo' : 'Ativar'}
                       </button>

@@ -35,6 +35,14 @@ function validateVeterinario(data: Record<string, unknown>, partial = false): st
     if (digits.length !== 10 && digits.length !== 11)
       return 'Informe um telefone válido com DDD (10 ou 11 dígitos).';
   }
+  if (
+    has('especialidade') &&
+    data.especialidade !== undefined &&
+    data.especialidade !== null &&
+    String(data.especialidade).trim().length > 100
+  ) {
+    return 'A especialidade deve ter no máximo 100 caracteres.';
+  }
   return null;
 }
 
@@ -86,6 +94,10 @@ export class VeterinarioController {
       const created = await this.repo.create({
         nome: String(data.nome).trim(),
         crmv,
+        especialidade:
+          typeof data.especialidade === 'string' && data.especialidade.trim()
+            ? data.especialidade.trim()
+            : undefined,
         telefone: data.telefone ? String(data.telefone).trim() : undefined,
         email,
       }, user?.id);
@@ -134,6 +146,14 @@ export class VeterinarioController {
         ...(typeof data.nome === 'string' ? { nome: data.nome.trim() } : {}),
         ...(typeof data.crmv === 'string' ? { crmv: data.crmv.trim().toUpperCase() } : {}),
         ...(typeof data.email === 'string' ? { email: data.email.trim().toLowerCase() } : {}),
+        ...(Object.prototype.hasOwnProperty.call(data, 'especialidade')
+          ? {
+              especialidade:
+                typeof data.especialidade === 'string' && data.especialidade.trim()
+                  ? data.especialidade.trim()
+                  : undefined,
+            }
+          : {}),
         ...(Object.prototype.hasOwnProperty.call(data, 'telefone')
           ? { telefone: data.telefone ? String(data.telefone).trim() : '' }
           : {}),

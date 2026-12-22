@@ -1,16 +1,18 @@
-﻿import { fetchAppointments } from './appointment.service';
+import { fetchAppointments } from './appointment.service';
 import { fetchClients } from './client.service';
 import { fetchServices } from './service.service';
 import { fetchAuditLogs } from './audit.service';
 import { fetchNotifications } from './notification.service';
 import { fetchHolidays } from './holiday.service';
 import { fetchVeterinarios } from './clinical-ops.service';
+import { fetchClinicResources } from './clinic-resource.service';
 
 export interface CoreAppData {
   appointments: Awaited<ReturnType<typeof fetchAppointments>>;
   clientes: Awaited<ReturnType<typeof fetchClients>>;
   services: Awaited<ReturnType<typeof fetchServices>>;
   veterinarios: Awaited<ReturnType<typeof fetchVeterinarios>>;
+  clinicResources: Awaited<ReturnType<typeof fetchClinicResources>>;
 }
 
 export type CoreAppDataUpdate = {
@@ -23,6 +25,7 @@ export async function loadCoreAppData(onUpdate?: (update: CoreAppDataUpdate) => 
     clientes: [],
     services: [],
     veterinarios: [],
+    clinicResources: [],
   };
 
   const load = async <K extends keyof CoreAppData>(
@@ -45,6 +48,7 @@ export async function loadCoreAppData(onUpdate?: (update: CoreAppDataUpdate) => 
     load('clientes', fetchClients),
     load('services', fetchServices),
     load('veterinarios', fetchVeterinarios),
+    load('clinicResources', fetchClinicResources),
   ]);
 
   return {

@@ -193,6 +193,7 @@ class DatabaseConnection {
         user_id UUID REFERENCES users(id) ON DELETE CASCADE,
         nome VARCHAR(150) NOT NULL,
         crmv VARCHAR(30) UNIQUE NOT NULL,
+        especialidade VARCHAR(100),
         telefone VARCHAR(20),
         email VARCHAR(150) UNIQUE NOT NULL,
         criado_em TIMESTAMP WITH TIME ZONE DEFAULT NOW()
@@ -256,6 +257,21 @@ class DatabaseConnection {
         resource_buffer_minutes INTEGER NOT NULL DEFAULT 15 CHECK (resource_buffer_minutes >= 0 AND resource_buffer_minutes <= 240),
         instructions TEXT,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS clinic_resources (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+        name VARCHAR(150) NOT NULL,
+        type VARCHAR(30) NOT NULL DEFAULT 'SALA',
+        office_name VARCHAR(150),
+        description TEXT,
+        capacity INTEGER,
+        available_quantity INTEGER NOT NULL DEFAULT 1,
+        status VARCHAR(30) NOT NULL DEFAULT 'DISPONIVEL',
+        notes TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
 
       CREATE TABLE IF NOT EXISTS feriado_nacional (
@@ -458,11 +474,13 @@ class DatabaseConnection {
       ALTER TABLE pet ADD COLUMN IF NOT EXISTS observacoes TEXT;
 
       ALTER TABLE veterinario ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id) ON DELETE CASCADE;
+      ALTER TABLE veterinario ADD COLUMN IF NOT EXISTS especialidade VARCHAR(100);
       ALTER TABLE atendente ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id) ON DELETE CASCADE;
       ALTER TABLE atendimento ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id) ON DELETE CASCADE;
       ALTER TABLE atendimento ADD COLUMN IF NOT EXISTS appointment_id VARCHAR(64);
 
       ALTER TABLE appointments ALTER COLUMN user_id DROP NOT NULL;
+      ALTER TABLE appointments ADD COLUMN IF NOT EXISTS resource_id VARCHAR(64);
       ALTER TABLE appointments ADD COLUMN IF NOT EXISTS google_sync_status VARCHAR(30) DEFAULT 'SYNCED';
       ALTER TABLE appointments ADD COLUMN IF NOT EXISTS triage_answers JSONB;
       ALTER TABLE clinic_services ALTER COLUMN user_id DROP NOT NULL;

@@ -1,7 +1,15 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ClientWithPets } from '../../types/index';
+import {
+  PET_SPECIES_SUGGESTIONS,
+  getBreedSuggestionsForSpecies,
+} from '../../data/petSpeciesCatalog';
+
+const CUSTOM_SPECIES_OPTION = '__CUSTOM_SPECIES__';
+const CUSTOM_BREED_OPTION = '__CUSTOM_BREED__';
+const STANDARD_SPECIES = PET_SPECIES_SUGGESTIONS.filter((item) => item !== 'Outro');
 
 interface NewPetModalProps {
   selectedTutor: ClientWithPets | null;
@@ -9,8 +17,8 @@ interface NewPetModalProps {
   onClose: () => void;
   name: string;
   setName: (val: string) => void;
-  species: 'Cão' | 'Gato' | 'Ave' | 'Outro';
-  setSpecies: (val: 'Cão' | 'Gato' | 'Ave' | 'Outro') => void;
+  species: string;
+  setSpecies: (val: string) => void;
   breed: string;
   setBreed: (val: string) => void;
   sex: 'Macho' | 'Fêmea';
@@ -48,6 +56,54 @@ export const NewPetModal: React.FC<NewPetModalProps> = ({
   error,
   onSubmit,
 }) => {
+  const [isCustomSpecies, setIsCustomSpecies] = useState(false);
+  const [isCustomBreed, setIsCustomBreed] = useState(false);
+
+  const isKnownSpecies = useMemo(
+    () =>
+      STANDARD_SPECIES.some(
+        (item) => item.toLowerCase() === species.trim().toLowerCase(),
+      ),
+    [species],
+  );
+
+  const speciesSelectValue =
+    isCustomSpecies || (species.trim() !== '' && !isKnownSpecies)
+      ? CUSTOM_SPECIES_OPTION
+      : STANDARD_SPECIES.find(
+          (item) => item.toLowerCase() === species.trim().toLowerCase(),
+        ) || 'Cão';
+
+  const breedSuggestions = useMemo(
+    () => getBreedSuggestionsForSpecies(species),
+    [species],
+  );
+
+  const matchedBreed = useMemo(
+    () =>
+      breedSuggestions.find(
+        (item) => item.toLowerCase() === breed.trim().toLowerCase(),
+      ),
+    [breedSuggestions, breed],
+  );
+
+  const breedSelectValue =
+    isCustomBreed || (breed.trim() !== '' && !matchedBreed)
+      ? CUSTOM_BREED_OPTION
+      : matchedBreed || '';
+
+  useEffect(() => {
+    if (!selectedTutor) {
+      setIsCustomSpecies(false);
+      setIsCustomBreed(false);
+      return;
+    }
+    setIsCustomSpecies(species.trim() !== '' && !isKnownSpecies);
+    setIsCustomBreed(breed.trim() !== '' && !matchedBreed);
+    // Sincroniza modo manual apenas ao abrir/trocar o pet do modal
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedTutor?.id, isEditing]);
+
   if (!selectedTutor) return null;
 
   return (
@@ -98,16 +154,29 @@ export const NewPetModal: React.FC<NewPetModalProps> = ({
             <div>
               <label className="text-xs font-semibold text-slate-700">Espécie:</label>
               <select
-                value={species}
-                onChange={(e) =>
-                  setSpecies(e.target.value as 'Cão' | 'Gato' | 'Ave' | 'Outro')
-                }
+                value={speciesSelectValue}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === CUSTOM_SPECIES_OPTION) {
+                    setIsCustomSpecies(true);
+                    setSpecies('');
+                    setIsCustomBreed(false);
+                    setBreed('');
+                  } else {
+                    setIsCustomSpecies(false);
+                    setSpecies(val);
+                    setIsCustomBreed(false);
+                    setBreed('');
+                  }
+                }}
                 className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
               >
-                <option value="Cão">Cão</option>
-                <option value="Gato">Gato</option>
-                <option value="Ave">Ave</option>
-                <option value="Outro">Outro</option>
+                {STANDARD_SPECIES.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+                <option value={CUSTOM_SPECIES_OPTION}>Outra (digitar manualmente)...</option>
               </select>
             </div>
 
@@ -124,15 +193,57 @@ export const NewPetModal: React.FC<NewPetModalProps> = ({
             </div>
           </div>
 
+          {speciesSelectValue === CUSTOM_SPECIES_OPTION && (
+            <div>
+              <label className="text-xs font-semibold text-slate-700">Qual espécie?</label>
+              <input
+                type="text"
+                required
+                maxLength={50}
+                value={species}
+                onChange={(e) => setSpecies(e.target.value)}
+                placeholder="Ex: Ouriço, Mini Vaca, Arara..."
+                autoFocus
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
+              />
+            </div>
+          )}
+
           <div>
             <label className="text-xs font-semibold text-slate-700">Raça:</label>
-            <input
-              type="text"
-              value={breed}
-              onChange={(e) => setBreed(e.target.value)}
-              placeholder="Ex: Golden Retriever, Siamês, SRD..."
+            <select
+              value={breedSelectValue}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val === CUSTOM_BREED_OPTION) {
+                  setIsCustomBreed(true);
+                  setBreed('');
+                } else {
+                  setIsCustomBreed(false);
+                  setBreed(val);
+                }
+              }}
               className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
-            />
+            >
+              <option value="">Selecione uma raça...</option>
+              {breedSuggestions.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+              <option value={CUSTOM_BREED_OPTION}>Outra (digitar manualmente)...</option>
+            </select>
+            {breedSelectValue === CUSTOM_BREED_OPTION && (
+              <input
+                type="text"
+                maxLength={80}
+                value={breed}
+                onChange={(e) => setBreed(e.target.value)}
+                placeholder="Digite a raça manualmente..."
+                autoFocus
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-2"
+              />
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3">

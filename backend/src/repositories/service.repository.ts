@@ -230,7 +230,7 @@ export class ServiceRepository {
       ];
       if (userId) {
         params.push(userId);
-        sql += ` AND user_id = $${params.length}`;
+        sql += ` AND (user_id = $${params.length} OR user_id IS NULL)`;
       } else {
         return undefined;
       }
@@ -245,7 +245,7 @@ export class ServiceRepository {
     }
 
     const index = this.store.services.findIndex(
-      (s) => s.id === id && (!userId || s.userId === userId),
+      (s) => s.id === id && (!userId || !s.userId || s.userId === userId),
     );
     if (index === -1) return undefined;
 

@@ -9,6 +9,7 @@ import {
   Veterinario,
   Atendente,
   Atendimento,
+  ClinicRoomResource,
 } from '@vetcare/shared';
 import {
   initialClients,
@@ -30,6 +31,7 @@ export class InMemoryStore {
   public veterinarios: Veterinario[] = [];
   public atendentes: Atendente[] = [];
   public atendimentos: Atendimento[] = [];
+  public clinicResources: ClinicRoomResource[] = [];
 
   private constructor() {
     this.reset();
@@ -53,5 +55,6 @@ export class InMemoryStore {
     this.veterinarios = [];
     this.atendentes = [];
     this.atendimentos = [];
+    this.clinicResources = [];
   }
 }

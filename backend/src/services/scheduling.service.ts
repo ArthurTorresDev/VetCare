@@ -209,6 +209,7 @@ export class SchedulingService {
       const itemEndMs = cursor + duration * 60_000;
       const appointment: Appointment = {
         id: crypto.randomUUID(), userId, clientId: client.id, petId: pet.id, serviceId: service.id,
+        resourceId: dto.resourceId || undefined,
         veterinarianName, startTime: itemStart, endTime: new Date(itemEndMs).toISOString(),
         status: isEmergencyService ? 'EM_ATENDIMENTO' : 'AGENDADO', notes: dto.notes, triageAnswers: dto.triageAnswers,
         googleSyncStatus: 'SYNCED', createdByUser: actor,

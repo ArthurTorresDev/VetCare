@@ -29,9 +29,13 @@ export const VeterinariosTab: React.FC<VeterinariosTabProps> = ({
       .filter(
         (veterinario) =>
           !query ||
-          [veterinario.nome, veterinario.crmv, veterinario.email, veterinario.telefone ?? ''].some(
-            (value) => value.toLocaleLowerCase('pt-BR').includes(query),
-          ),
+          [
+            veterinario.nome,
+            veterinario.crmv,
+            veterinario.especialidade ?? '',
+            veterinario.email,
+            veterinario.telefone ?? '',
+          ].some((value) => value.toLocaleLowerCase('pt-BR').includes(query)),
       )
       .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   }, [veterinarios, search]);
@@ -172,6 +176,11 @@ export const VeterinariosTab: React.FC<VeterinariosTabProps> = ({
                           <i className="ph ph-identification-card" aria-hidden="true" />
                           {veterinario.crmv}
                         </span>
+                        {veterinario.especialidade && (
+                          <p className="mt-1 truncate text-[11px] font-medium text-slate-500">
+                            {veterinario.especialidade}
+                          </p>
+                        )}
                       </div>
                     </div>
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-slate-400">

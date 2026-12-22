@@ -1,4 +1,4 @@
-﻿import { useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { Client, Pet } from '@vetcare/shared';
 import { ClientWithPets } from '../types/index';
 import * as clientService from '../services/client.service';
@@ -51,7 +51,7 @@ export function useClients(initialClients: ClientWithPets[] = []) {
       clientId: string,
       petData: {
         name: string;
-        species: 'Cão' | 'Gato' | 'Ave' | 'Outro';
+        species: string;
         breed?: string;
         sex?: 'Macho' | 'Fêmea';
         birthDate?: string;

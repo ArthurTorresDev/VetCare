@@ -111,18 +111,6 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                     </span>
                   </div>
                 )}
-                {s.requiredResource && (
-                  <>
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Recurso / Sala:</span>
-                      <span className="font-medium text-slate-700">{s.requiredResource}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Buffer de Higienização:</span>
-                      <span className="font-medium text-slate-700">{s.resourceBufferMinutes ?? 15} min</span>
-                    </div>
-                  </>
-                )}
               </div>
 
               {s.instructions && (

@@ -6,7 +6,7 @@ export async function createPetForClient(
   clientId: string,
   data: {
     name: string;
-    species: 'Cão' | 'Gato' | 'Ave' | 'Outro';
+    species: string;
     breed?: string;
     sex?: 'Macho' | 'Fêmea';
     birthDate?: string;

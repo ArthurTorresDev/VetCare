@@ -1,11 +1,14 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Veterinario } from '@vetcare/shared';
 import { formatPhoneBR, onlyDigits } from '../../utils/masks';
 import { useModalPresence } from '../../hooks/useModalPresence';
+import { VET_SPECIALTY_SUGGESTIONS } from '../../data/petSpeciesCatalog';
 
 type VeterinarioFormData = Omit<Veterinario, 'id' | 'criadoEm'>;
+
+const CUSTOM_SPECIALTY_OPTION = '__CUSTOM_SPECIALTY__';
 
 function formatCrmv(value: string): string {
   const compact = value
@@ -34,16 +37,39 @@ export const VeterinarioModal: React.FC<VeterinarioModalProps> = ({
 }) => {
   const [nome, setNome] = useState('');
   const [crmv, setCrmv] = useState('');
+  const [especialidade, setEspecialidade] = useState('');
+  const [isCustomSpecialty, setIsCustomSpecialty] = useState(false);
   const [telefone, setTelefone] = useState('');
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const matchedSpecialty = useMemo(
+    () =>
+      VET_SPECIALTY_SUGGESTIONS.find(
+        (item) => item.toLowerCase() === especialidade.trim().toLowerCase(),
+      ),
+    [especialidade],
+  );
+
+  const specialtySelectValue =
+    isCustomSpecialty || (especialidade.trim() !== '' && !matchedSpecialty)
+      ? CUSTOM_SPECIALTY_OPTION
+      : matchedSpecialty || '';
 
   useEffect(() => {
     if (!isOpen) return;
     setError(null);
     setNome(editingVeterinario?.nome ?? '');
     setCrmv(editingVeterinario?.crmv ? formatCrmv(editingVeterinario.crmv) : '');
+    const initialSpecialty = editingVeterinario?.especialidade?.trim() ?? '';
+    setEspecialidade(initialSpecialty);
+    setIsCustomSpecialty(
+      initialSpecialty !== '' &&
+        !VET_SPECIALTY_SUGGESTIONS.some(
+          (item) => item.toLowerCase() === initialSpecialty.toLowerCase(),
+        ),
+    );
     setTelefone(editingVeterinario?.telefone ? formatPhoneBR(editingVeterinario.telefone) : '');
     setEmail(editingVeterinario?.email ?? '');
   }, [isOpen, editingVeterinario]);
@@ -72,6 +98,7 @@ export const VeterinarioModal: React.FC<VeterinarioModalProps> = ({
         {
           nome: nome.trim(),
           crmv: crmv.trim().toUpperCase(),
+          especialidade: especialidade.trim() || undefined,
           telefone: telefone.trim(),
           email: email.trim().toLowerCase(),
         },
@@ -176,6 +203,45 @@ export const VeterinarioModal: React.FC<VeterinarioModalProps> = ({
                 className={fieldClass}
               />
             </div>
+          </div>
+          <div>
+            <label htmlFor="vet-specialty" className="text-xs font-semibold text-slate-700">
+              Especialidade
+            </label>
+            <select
+              id="vet-specialty"
+              value={specialtySelectValue}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (value === CUSTOM_SPECIALTY_OPTION) {
+                  setIsCustomSpecialty(true);
+                  setEspecialidade('');
+                } else {
+                  setIsCustomSpecialty(false);
+                  setEspecialidade(value);
+                }
+              }}
+              className={fieldClass}
+            >
+              <option value="">Selecione uma especialidade...</option>
+              {VET_SPECIALTY_SUGGESTIONS.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+              <option value={CUSTOM_SPECIALTY_OPTION}>Outra (digitar manualmente)...</option>
+            </select>
+            {specialtySelectValue === CUSTOM_SPECIALTY_OPTION && (
+              <input
+                type="text"
+                maxLength={100}
+                value={especialidade}
+                onChange={(event) => setEspecialidade(event.target.value)}
+                placeholder="Digite a especialidade manualmente..."
+                autoFocus
+                className={`${fieldClass} mt-2`}
+              />
+            )}
           </div>
           <div>
             <label htmlFor="vet-email" className="text-xs font-semibold text-slate-700">
