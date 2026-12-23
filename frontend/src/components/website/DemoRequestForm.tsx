@@ -2,7 +2,8 @@
 
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle, PaperPlaneTilt, WarningCircle } from '@phosphor-icons/react';
+import { CheckCircle, CircleNotch, PaperPlaneTilt, WarningCircle } from '@phosphor-icons/react';
+import { API_URL } from '../../config/constants';
 import { formatPhoneBR, isValidPhoneBR } from '../../utils/masks';
 
 interface DemoFormState {
@@ -26,9 +27,11 @@ const INITIAL_STATE: DemoFormState = {
 export function DemoRequestForm() {
   const [form, setForm] = useState<DemoFormState>(INITIAL_STATE);
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const errorId = 'demo-form-error';
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
 
@@ -47,9 +50,36 @@ export function DemoRequestForm() {
       return;
     }
 
-    // Ponto de integração futura com backend/CRM (ex: POST /api/public/leads).
-    // Mantemos o envio transparente até que o endpoint de captação seja configurado.
-    setSubmitted(true);
+    setSubmitting(true);
+    try {
+      const response = await fetch(`${API_URL}/public/leads`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          clinicName: form.clinicName.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim() || undefined,
+          teamSize: form.teamSize,
+          message: form.message.trim() || undefined,
+        }),
+      });
+
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const detailMessage = Array.isArray(payload?.details) && payload.details.length > 0
+          ? payload.details.join(' ')
+          : payload?.error || 'Não foi possível enviar sua solicitação. Tente novamente.';
+        setError(detailMessage);
+        return;
+      }
+
+      setSubmitted(true);
+    } catch {
+      setError('Não foi possível conectar ao servidor no momento. Tente novamente em instantes.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (submitted) {
@@ -59,19 +89,14 @@ export function DemoRequestForm() {
         className="rounded-2xl border border-brand-border bg-brand-subtle p-6 sm:p-8"
       >
         <div className="flex items-start gap-3">
-          <CheckCircle size={26} weight="duotone" className="mt-0.5 shrink-0 text-brand-text" />
+          <CheckCircle size={26} weight="duotone" className="mt-0.5 shrink-0 text-brand-text" aria-hidden="true" />
           <div>
             <h3 className="font-display text-lg font-bold text-content-strong">
-              Solicitação registrada localmente
+              Solicitação enviada com sucesso
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-content-secondary">
-              Obrigado, <strong>{form.name}</strong>! Os dados da clínica{' '}
-              <strong>{form.clinicName}</strong> foram validados com sucesso.
-            </p>
-            <p className="mt-2 text-xs leading-relaxed text-content-muted">
-              Nota técnica: o envio automático para CRM/e-mail ainda depende da configuração do
-              endpoint de captação no backend. Você já pode testar a plataforma criando uma conta
-              em <strong className="text-content-primary">/login</strong>.
+              Obrigado, <strong>{form.name}</strong>! Recebemos os dados da clínica{' '}
+              <strong>{form.clinicName}</strong> e retornaremos pelo e-mail ou WhatsApp informado.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               <button
@@ -80,13 +105,13 @@ export function DemoRequestForm() {
                   setSubmitted(false);
                   setForm(INITIAL_STATE);
                 }}
-                className="rounded-xl border border-line bg-surface px-4 py-2 text-sm font-semibold text-content-primary hover:bg-surface-raised"
+                className="rounded-xl border border-line bg-surface px-4 py-2 text-sm font-semibold text-content-primary hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
               >
                 Enviar outra solicitação
               </button>
               <Link
                 href="/login"
-                className="rounded-xl bg-brand-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover"
+                className="rounded-xl bg-brand-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
               >
                 Acessar a plataforma
               </Link>
@@ -101,6 +126,7 @@ export function DemoRequestForm() {
     <form
       onSubmit={handleSubmit}
       noValidate
+      aria-describedby={error ? errorId : undefined}
       className="rounded-2xl border border-line bg-surface p-6 shadow-card-hover sm:p-8"
     >
       <div className="grid gap-4 sm:grid-cols-2">
@@ -113,11 +139,13 @@ export function DemoRequestForm() {
             name="name"
             type="text"
             required
+            disabled={submitting}
             autoComplete="name"
+            aria-invalid={Boolean(error && !form.name.trim())}
             placeholder="Ex.: Dra. Ana Beatriz"
             value={form.name}
             onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-            className="w-full rounded-xl border border-line bg-surface-muted px-3.5 py-2.5 text-sm text-content-primary placeholder:text-content-muted focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/25"
+            className="w-full rounded-xl border border-line bg-surface-muted px-3.5 py-2.5 text-sm text-content-primary placeholder:text-content-muted focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:opacity-60"
           />
         </div>
 
@@ -130,11 +158,13 @@ export function DemoRequestForm() {
             name="clinicName"
             type="text"
             required
+            disabled={submitting}
             autoComplete="organization"
+            aria-invalid={Boolean(error && !form.clinicName.trim())}
             placeholder="Ex.: Clínica Pet Vida"
             value={form.clinicName}
             onChange={(e) => setForm((prev) => ({ ...prev, clinicName: e.target.value }))}
-            className="w-full rounded-xl border border-line bg-surface-muted px-3.5 py-2.5 text-sm text-content-primary placeholder:text-content-muted focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/25"
+            className="w-full rounded-xl border border-line bg-surface-muted px-3.5 py-2.5 text-sm text-content-primary placeholder:text-content-muted focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:opacity-60"
           />
         </div>
 
@@ -147,11 +177,13 @@ export function DemoRequestForm() {
             name="email"
             type="email"
             required
+            disabled={submitting}
             autoComplete="email"
+            aria-invalid={Boolean(error && (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())))}
             placeholder="contato@suaclinica.com.br"
             value={form.email}
             onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
-            className="w-full rounded-xl border border-line bg-surface-muted px-3.5 py-2.5 text-sm text-content-primary placeholder:text-content-muted focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/25"
+            className="w-full rounded-xl border border-line bg-surface-muted px-3.5 py-2.5 text-sm text-content-primary placeholder:text-content-muted focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:opacity-60"
           />
         </div>
 
@@ -163,11 +195,13 @@ export function DemoRequestForm() {
             id="demo-phone"
             name="phone"
             type="tel"
+            disabled={submitting}
             autoComplete="tel"
+            aria-invalid={Boolean(error && form.phone.trim() && !isValidPhoneBR(form.phone))}
             placeholder="(11) 98765-4321"
             value={form.phone}
             onChange={(e) => setForm((prev) => ({ ...prev, phone: formatPhoneBR(e.target.value) }))}
-            className="w-full rounded-xl border border-line bg-surface-muted px-3.5 py-2.5 text-sm text-content-primary placeholder:text-content-muted focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/25"
+            className="w-full rounded-xl border border-line bg-surface-muted px-3.5 py-2.5 text-sm text-content-primary placeholder:text-content-muted focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:opacity-60"
           />
         </div>
       </div>
@@ -179,9 +213,10 @@ export function DemoRequestForm() {
         <select
           id="demo-team"
           name="teamSize"
+          disabled={submitting}
           value={form.teamSize}
           onChange={(e) => setForm((prev) => ({ ...prev, teamSize: e.target.value }))}
-          className="w-full rounded-xl border border-line bg-surface-muted px-3.5 py-2.5 text-sm text-content-primary focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/25"
+          className="w-full rounded-xl border border-line bg-surface-muted px-3.5 py-2.5 text-sm text-content-primary focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:opacity-60"
         >
           <option value="1-5">1 a 5 profissionais</option>
           <option value="6-15">6 a 15 profissionais</option>
@@ -197,33 +232,49 @@ export function DemoRequestForm() {
           id="demo-message"
           name="message"
           rows={3}
+          disabled={submitting}
           placeholder="Conte brevemente sobre a rotina da sua clínica (agenda, equipe, relatórios...)"
           value={form.message}
           onChange={(e) => setForm((prev) => ({ ...prev, message: e.target.value }))}
-          className="w-full resize-none rounded-xl border border-line bg-surface-muted px-3.5 py-2.5 text-sm text-content-primary placeholder:text-content-muted focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/25"
+          className="w-full resize-none rounded-xl border border-line bg-surface-muted px-3.5 py-2.5 text-sm text-content-primary placeholder:text-content-muted focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:opacity-60"
         />
       </div>
 
       {error && (
         <div
+          id={errorId}
           role="alert"
           className="mt-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-feedback-danger-bg px-3.5 py-2.5 text-xs font-medium text-feedback-danger"
         >
-          <WarningCircle size={16} weight="bold" className="shrink-0" />
+          <WarningCircle size={16} weight="bold" className="shrink-0" aria-hidden="true" />
           {error}
         </div>
       )}
 
       <button
         type="submit"
-        className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-primary px-5 text-sm font-semibold text-white shadow-brand transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+        disabled={submitting}
+        className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-primary px-5 text-sm font-semibold text-white shadow-brand transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-60"
       >
-        Solicitar demonstração gratuita
-        <PaperPlaneTilt size={16} weight="bold" aria-hidden="true" />
+        {submitting ? (
+          <>
+            <CircleNotch size={16} weight="bold" className="animate-spin" aria-hidden="true" />
+            Enviando solicitação...
+          </>
+        ) : (
+          <>
+            Solicitar demonstração gratuita
+            <PaperPlaneTilt size={16} weight="bold" aria-hidden="true" />
+          </>
+        )}
       </button>
 
-      <p className="mt-3 text-center text-[11px] text-content-muted">
-        Seus dados serão utilizados apenas para contato sobre a plataforma VetCare.
+      <p className="mt-3 text-center text-xs text-content-muted">
+        Seus dados serão utilizados apenas para contato sobre a plataforma VetCare. Consulte nossa{' '}
+        <Link href="/privacidade" className="font-semibold text-brand-text underline underline-offset-2 hover:text-brand-hover">
+          Política de Privacidade
+        </Link>
+        .
       </p>
     </form>
   );

@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 text-center text-slate-800">
+    <main id="main-content" className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 text-center text-slate-800">
       <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">VetCare</p>
         <h1 className="mt-2 text-2xl font-bold text-slate-900">Página não encontrada</h1>

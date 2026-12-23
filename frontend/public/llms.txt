@@ -1,0 +1,31 @@
+# VetCare
+
+> VetCare é uma plataforma SaaS brasileira de gestão para clínicas veterinárias, consultórios e equipes de atendimento animal.
+
+Este arquivo resume a estrutura pública do site para sistemas de busca e assistentes baseados em IA. Não substitui o `sitemap.xml` nem o `robots.txt`.
+
+## Páginas públicas principais
+
+- `/` — Início: visão geral da plataforma de gestão veterinária VetCare.
+- `/plataforma` — Fluxo operacional, organização de rotina clínica e benefícios.
+- `/funcionalidades` — Agenda em Cards e Grade, cadastro de tutores e pets, catálogo de serviços clínicos, equipe de veterinários (CRMV), auditoria e relatórios XML/CSV/XLSX.
+- `/planos` — Comparativo dos planos Free, Básico, Plus e Premium.
+- `/duvidas` — Perguntas frequentes sobre operação, segurança, planos e suporte.
+- `/blog` — Guias práticos e conteúdos sobre gestão para clínicas veterinárias.
+
+## Documentos legais e privacidade
+
+- `/privacidade` — Política de Privacidade (LGPD, Lei nº 13.709/2018): coleta, uso, bases legais e direitos dos titulares.
+- `/termos` — Termos de Uso e Serviço: condições gerais de uso da plataforma e responsabilidades das partes.
+- `/cookies` — Política de Cookies: armazenamento local essencial e consentimento opcional para análise de audiência.
+
+## Diretório de clínicas públicas
+
+As clínicas que optarem por manter página pública são disponibilizadas no formato:
+`/{estado}/{cidade}/{slug-da-clinica}` (listadas dinamicamente em `/sitemap.xml`).
+
+## Áreas privadas (não indexáveis)
+
+- `/app` — Painel autenticado da clínica.
+- `/login` — Autenticação e recuperação de senha.
+- `/api/` — Endpoints REST da API.

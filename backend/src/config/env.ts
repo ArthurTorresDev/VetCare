@@ -10,8 +10,10 @@ if (envFile) {
 const nodeEnv = process.env.NODE_ENV || 'development';
 const isProduction = nodeEnv === 'production';
 
-if (isProduction && !process.env.JWT_SECRET) {
-  throw new Error('JWT_SECRET não definida. Configure uma chave secreta forte nas variáveis de ambiente de produção.');
+if (isProduction && (!process.env.JWT_SECRET || process.env.JWT_SECRET.trim().length < 32)) {
+  throw new Error(
+    'JWT_SECRET não definida ou muito curta. Configure uma chave secreta forte (mínimo de 32 caracteres) nas variáveis de ambiente de produção.',
+  );
 }
 
 /**

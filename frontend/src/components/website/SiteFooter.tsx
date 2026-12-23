@@ -36,6 +36,9 @@ export function SiteFooter() {
               <li><Link href="/duvidas" className="hover:text-brand-text">Perguntas frequentes</Link></li>
               <li><Link href="/duvidas#seguranca" className="hover:text-brand-text">Segurança e dados</Link></li>
               <li><Link href="/#contato" className="hover:text-brand-text">Solicitar demonstração</Link></li>
+              <li><Link href="/privacidade" className="hover:text-brand-text">Privacidade (LGPD)</Link></li>
+              <li><Link href="/termos" className="hover:text-brand-text">Termos de Uso</Link></li>
+              <li><Link href="/cookies" className="hover:text-brand-text">Política de Cookies</Link></li>
             </ul>
           </div>
 

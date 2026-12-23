@@ -98,3 +98,4 @@ export class RateLimiter {
 export const authRateLimiter = new RateLimiter();
 export const appointmentRateLimiter = new RateLimiter(60_000, 60, 'appointments');
 export const webhookRateLimiter = new RateLimiter(60_000, 20, 'webhooks');
+export const leadRateLimiter = new RateLimiter(15 * 60_000, 5, 'public_leads');

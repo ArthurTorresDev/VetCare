@@ -4,7 +4,15 @@ import prettier from 'eslint-config-prettier';
 export default [
   js.configs.recommended,
   {
-    ignores: ['**/node_modules/**', '**/dist/**', '**/.next/**', '**/coverage/**'],
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/.next/**',
+      '**/coverage/**',
+      '.github/**',
+      '.turbo/**',
+      '**/*.tsbuildinfo',
+    ],
   },
   {
     languageOptions: {

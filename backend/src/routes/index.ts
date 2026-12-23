@@ -19,6 +19,7 @@ import subscriptionRoutes from './subscription.routes.js';
 import billingRoutes from './billing.routes.js';
 import publicClinicRoutes from './public-clinic.routes.js';
 import webhookRoutes from './webhook.routes.js';
+import leadRoutes from './lead.routes.js';
 
 const apiRouter = Router();
 
@@ -32,6 +33,7 @@ apiRouter.use(clinicRoutes);
 apiRouter.use(subscriptionRoutes);
 apiRouter.use(billingRoutes);
 apiRouter.use(publicClinicRoutes);
+apiRouter.use(leadRoutes);
 apiRouter.use(webhookRoutes);
 
 // Rotas Públicas de Saúde e Feriados (antes dos middlewares globais de autenticação)

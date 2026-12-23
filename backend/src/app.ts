@@ -1,6 +1,7 @@
 import express from 'express';
 import zlib from 'node:zlib';
 import { corsMiddleware } from './middleware/cors.middleware.js';
+import { securityHeadersMiddleware } from './middleware/security-headers.middleware.js';
 import { errorHandler } from './middleware/error.middleware.js';
 import apiRouter from './routes/index.js';
 
@@ -30,7 +31,7 @@ app.use((req, res, next) => {
         return;
       }
       res.setHeader('Content-Encoding', 'gzip');
-      res.setHeader('Vary', 'Accept-Encoding');
+      res.append('Vary', 'Accept-Encoding');
       res.send(compressed);
     });
     return res;
@@ -38,7 +39,8 @@ app.use((req, res, next) => {
   next();
 });
 
-// Middlewares
+// Middlewares de segurança e CORS
+app.use(securityHeadersMiddleware);
 app.use(corsMiddleware);
 
 // Limite ampliado apenas na rota de upload de foto de perfil (base64 pode chegar a ~3 MB para uma imagem de 2 MB)
