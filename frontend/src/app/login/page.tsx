@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/index';
@@ -15,6 +15,15 @@ export default function LoginPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isRegisterMode, setIsRegisterMode] = useState(false);
   const [verificationMode, setVerificationMode] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const mode = (params.get('mode') || params.get('tab') || '').toLowerCase();
+    if (mode === 'cadastro' || mode === 'register' || mode === 'signup') {
+      setIsRegisterMode(true);
+    }
+  }, []);
   const [verificationCode, setVerificationCode] = useState('');
   const [notice, setNotice] = useState('');
   const [isError, setIsError] = useState(false);

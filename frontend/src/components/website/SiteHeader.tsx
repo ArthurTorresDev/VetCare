@@ -103,11 +103,11 @@ export function SiteHeader() {
             </RippleAction>
 
             <RippleAction
-              href="/#contato"
+              href="/login?mode=cadastro"
               useNextLink
               className="hidden md:inline-flex h-11 items-center gap-2 rounded-xl bg-brand-primary px-5 text-sm font-semibold text-white shadow-brand hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
-              Solicitar demo
+              Criar conta
               <ArrowRight size={15} weight="bold" className="vc-arrow-icon" aria-hidden="true" />
             </RippleAction>
 
@@ -152,12 +152,12 @@ export function SiteHeader() {
                 Entrar no painel
               </RippleAction>
               <RippleAction
-                  href="/#contato"
-                  useNextLink
+                href="/login?mode=cadastro"
+                useNextLink
                 onClick={() => setMenuOpen(false)}
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-primary px-4 text-sm font-semibold text-white hover:bg-brand-hover"
               >
-                Solicitar demonstração
+                Criar conta grátis
                 <ArrowRight size={15} weight="bold" className="vc-arrow-icon" aria-hidden="true" />
               </RippleAction>
             </div>

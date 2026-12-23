@@ -317,18 +317,12 @@ export default function PlatformPage() {
               </div>
               <div className="flex flex-wrap gap-3">
                 <RippleAction
-                  href="/login"
+                  href="/login?mode=cadastro"
                   useNextLink
                   className="inline-flex h-12 items-center gap-2 rounded-xl bg-white px-6 text-sm font-semibold text-[#0C643C] hover:bg-emerald-50"
                 >
                   Criar conta grátis
                   <ArrowRight size={15} weight="bold" className="vc-arrow-icon" />
-                </RippleAction>
-                <RippleAction
-                  href="/#contato"
-                  className="inline-flex h-12 items-center rounded-xl border border-white/30 bg-white/10 px-6 text-sm font-semibold text-white hover:bg-white/20"
-                >
-                  Solicitar demonstração
                 </RippleAction>
               </div>
             </div>

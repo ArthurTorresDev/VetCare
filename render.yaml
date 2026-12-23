@@ -28,3 +28,25 @@ services:
         value: pet-fotos
       - key: CORS_ALLOWED_ORIGINS
         sync: false
+      - key: ENABLE_API_DOCS
+        value: "false"
+      - key: WEBHOOK_ENCRYPTION_KEY
+        sync: false
+      - key: EMAIL_DELIVERY_URL
+        sync: false
+      - key: EMAIL_DELIVERY_TOKEN
+        sync: false
+      - key: MERCADOPAGO_ACCESS_TOKEN
+        sync: false
+      - key: MERCADOPAGO_WEBHOOK_SECRET
+        sync: false
+      - key: MERCADOPAGO_NOTIFICATION_URL
+        sync: false
+      - key: MERCADOPAGO_SANDBOX
+        value: "false"
+      - key: BILLING_SUCCESS_URL
+        sync: false
+      - key: BILLING_PENDING_URL
+        sync: false
+      - key: BILLING_FAILURE_URL
+        sync: false

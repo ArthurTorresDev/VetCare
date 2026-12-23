@@ -92,8 +92,10 @@ npm run build
 
 Consulte a documentação técnica para conhecer a arquitetura, os diagramas e as decisões de engenharia do projeto:
 
-[📖 Documentação de Arquitetura](./docs/ARCHITECTURE.md)
-
+- [📘 Documentação Técnica Completa](./docs/DOCUMENTACAO_COMPLETA.md)
+- [📖 Documentação de Arquitetura](./docs/ARCHITECTURE.md)
 - [Etapa 2 — triagem e agendamento clínico](./docs/PHASE-2-CLINICAL-SCHEDULING.md)
 - [Etapa 3 — páginas públicas e SEO](./docs/PHASE-3-PUBLIC-SEO.md)
 - [Etapa 4 — automações, interoperabilidade e segurança](./docs/PHASE-4-ASYNC-SECURITY.md)
+- [Guia de Deploy (Render + Vercel + Supabase)](./docs/DEPLOY.md)
+- [Integração Mercado Pago](./docs/MERCADO_PAGO_BILLING.md)

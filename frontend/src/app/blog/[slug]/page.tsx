@@ -162,10 +162,10 @@ export default async function BlogArticlePage({
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
-                href="/#contato"
+                href="/login?mode=cadastro"
                 className="inline-flex h-14 items-center gap-2 rounded-xl bg-white px-6 text-base font-bold text-[#0C643C] hover:bg-emerald-50"
               >
-                Solicitar demonstração
+                Criar conta grátis
                 <ArrowRight size={15} weight="bold" />
               </Link>
               <Link

@@ -23,7 +23,6 @@ import {
 } from '@phosphor-icons/react/dist/ssr';
 import { SiteHeader } from '../components/website/SiteHeader';
 import { ProductMockup } from '../components/website/ProductMockup';
-import { DemoRequestForm } from '../components/website/DemoRequestForm';
 import { SiteFooter } from '../components/website/SiteFooter';
 import { DepthStage, Reveal, RippleAction } from '../components/website/MotionPrimitives';
 import { BLOG_POSTS } from '../lib/blog-posts';
@@ -121,8 +120,8 @@ const PLANS = [
     tagline: 'Gestão completa para clínicas estruturadas',
     featured: true,
     badge: 'Recomendado',
-    cta: 'Solicitar demonstração',
-    href: '/#contato',
+    cta: 'Criar conta',
+    href: '/login?mode=cadastro',
     features: [
       'Até 500 tutores e 800 agendamentos/mês',
       'Até 8 veterinários e 10 pets por tutor',
@@ -137,8 +136,8 @@ const PLANS = [
     tagline: 'Escala ilimitada e prioridade no suporte',
     featured: false,
     badge: 'Exclusivo',
-    cta: 'Falar com especialista',
-    href: '/#contato',
+    cta: 'Criar conta',
+    href: '/login?mode=cadastro',
     features: [
       'Tutores e agendamentos ilimitados',
       'Até 50 veterinários e 20 pets por tutor',
@@ -313,10 +312,11 @@ export default function InstitutionalHomePage() {
               {/* Ações principais com área de toque ampla */}
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <RippleAction
-                  href="#contato"
+                  href="/login?mode=cadastro"
+                  useNextLink
                   className="inline-flex h-14 min-w-[240px] items-center justify-center gap-2 rounded-xl bg-brand-primary px-7 text-base font-bold text-white shadow-brand hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
                 >
-                  Solicitar demonstração
+                  Criar conta grátis
                   <ArrowRight size={16} weight="bold" className="vc-arrow-icon" aria-hidden="true" />
                 </RippleAction>
                 <RippleAction
@@ -466,10 +466,11 @@ export default function InstitutionalHomePage() {
                     </p>
                     <div className="mt-7">
                       <RippleAction
-                        href="#contato"
+                        href="/login?mode=cadastro"
+                        useNextLink
                         className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand-primary px-6 text-sm font-semibold text-white shadow-brand hover:bg-brand-hover"
                       >
-                        Agendar demonstração
+                        Criar conta grátis
                         <ArrowRight size={15} weight="bold" className="vc-arrow-icon" aria-hidden="true" />
                       </RippleAction>
                     </div>
@@ -808,50 +809,42 @@ export default function InstitutionalHomePage() {
           </div>
         </section>
 
-        {/* 8. PICO E FIM — Conversão final (Nova contact__v2) */}
-        <section id="contato" className="py-[var(--vc-web-section-y)] bg-surface">
-          <div className="vc-web-container grid items-start gap-10 lg:grid-cols-12">
-            <Reveal className="lg:col-span-5">
-              <span className="inline-flex rounded-full bg-brand-subtle px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-brand-text">
-                Solicitar demonstração
-              </span>
-              <h2 className="mt-3 font-display text-[var(--vc-text-3xl)] font-bold tracking-tight text-content-strong">
-                Pronto para simplificar a gestão da sua clínica?
-              </h2>
-              <p className="mt-4 text-base leading-relaxed text-content-secondary">
-                Preencha o formulário ao lado para organizarmos sua apresentação ou acesse
-                diretamente o painel da VetCare.
-              </p>
+        {/* 8. Conversão final — Criar conta grátis */}
+        <section id="comecar" className="py-[var(--vc-web-section-y)] bg-surface">
+          <div className="vc-web-container">
+            <Reveal className="rounded-3xl bg-gradient-to-br from-[#0F7A49] to-[#0B5031] p-8 text-white shadow-card-hover sm:p-12">
+              <div className="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
+                <div className="max-w-2xl">
+                  <span className="inline-flex rounded-full bg-white/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-50">
+                    Comece agora
+                  </span>
+                  <h2 className="mt-4 font-display text-[var(--vc-text-3xl)] font-bold tracking-tight text-white">
+                    Pronto para simplificar a gestão da sua clínica?
+                  </h2>
+                  <p className="mt-3 text-base leading-relaxed text-emerald-50/90">
+                    Crie sua conta gratuita em poucos instantes e organize agenda, tutores, pets e
+                    equipe em um só lugar. Sem compromisso inicial.
+                  </p>
+                </div>
 
-              <div className="mt-7 space-y-3 rounded-2xl border border-line bg-surface-canvas p-5 text-sm text-content-secondary">
-                <div className="flex items-center gap-2.5">
-                  <CheckCircle size={18} weight="duotone" className="shrink-0 text-brand-text" />
-                  Sem compromisso inicial
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <CheckCircle size={18} weight="duotone" className="shrink-0 text-brand-text" />
-                  Acesso web responsivo (desktop e mobile)
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <CheckCircle size={18} weight="duotone" className="shrink-0 text-brand-text" />
-                  Design claro e escuro integrado
+                <div className="flex flex-wrap items-center gap-3">
+                  <RippleAction
+                    href="/login?mode=cadastro"
+                    useNextLink
+                    className="inline-flex h-14 items-center gap-2 rounded-xl bg-white px-7 text-base font-bold text-[#0C643C] shadow-sm transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B5031]"
+                  >
+                    Criar conta grátis
+                    <ArrowRight size={16} weight="bold" className="vc-arrow-icon" aria-hidden="true" />
+                  </RippleAction>
+                  <RippleAction
+                    href="/login"
+                    useNextLink
+                    className="inline-flex h-14 items-center rounded-xl border border-white/30 bg-white/10 px-6 text-base font-semibold text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    Já tenho conta
+                  </RippleAction>
                 </div>
               </div>
-
-              <div className="mt-6">
-                <RippleAction
-                  href="/login"
-                  useNextLink
-                  className="inline-flex h-11 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-brand-text hover:underline"
-                >
-                  Já tenho conta — entrar no painel
-                  <ArrowRight size={15} weight="bold" className="vc-arrow-icon" aria-hidden="true" />
-                </RippleAction>
-              </div>
-            </Reveal>
-
-            <Reveal delay={110} className="lg:col-span-7">
-              <DemoRequestForm />
             </Reveal>
           </div>
         </section>

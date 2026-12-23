@@ -896,11 +896,12 @@ export default function FaqPage() {
             <div className="mt-7 flex flex-wrap gap-3">
 
               <RippleAction
-                href="/#contato"
+                href="/login?mode=cadastro"
+                useNextLink
                 className="inline-flex h-14 items-center gap-2 rounded-xl bg-white px-6 text-base font-bold text-[#0C643C] transition-colors hover:bg-emerald-50"
               >
 
-                Solicitar demonstração
+                Criar conta grátis
 
                 <ArrowRight
                   size={17}

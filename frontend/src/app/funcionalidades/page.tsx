@@ -125,10 +125,10 @@ export default function FeaturesPage() {
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link
-                  href="/#contato"
+                  href="/login?mode=cadastro"
                   className="vc-tactile inline-flex min-h-14 items-center gap-2 rounded-xl bg-brand-primary px-7 py-3 text-base font-bold text-white shadow-brand transition hover:-translate-y-0.5 hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
                 >
-                  Solicitar demonstração
+                  Criar conta grátis
                   <ArrowRight size={18} weight="bold" aria-hidden="true" />
                 </Link>
                 <Link
