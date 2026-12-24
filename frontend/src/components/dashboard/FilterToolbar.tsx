@@ -38,9 +38,9 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   const hasActiveFilters = statusFilter !== 'TODOS' || serviceFilter !== 'TODOS';
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200/80 p-4 mb-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="mb-5 flex flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-4 shadow-card md:flex-row md:items-center">
       {/* Status Chips */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
+      <div className="scrollbar-none flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
         {STATUS_OPTIONS.map((opt) => {
           const isSelected = statusFilter === opt.key;
           const count = opt.key === 'TODOS' ? totalCount : statusCounts[opt.key] || 0;
@@ -48,17 +48,20 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
           return (
             <button
               key={opt.key}
+              type="button"
               onClick={() => onStatusChange(opt.key)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${isSelected
-                ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30'
-                : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-800 border border-slate-200/60'
-                }`}
+              className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition-all ${
+                isSelected
+                  ? 'bg-brand-primary text-white shadow-brand'
+                  : 'border border-line bg-surface-muted text-content-secondary hover:border-brand-border hover:bg-brand-subtle hover:text-brand-text'
+              }`}
             >
-              <i className={`ph ${opt.icon} text-sm`}></i>
+              <i className={`ph ${opt.icon} text-sm`} aria-hidden="true"></i>
               <span>{opt.label}</span>
               <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${isSelected ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-slate-700'
-                  }`}
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                  isSelected ? 'bg-white/20 text-white' : 'bg-surface-raised text-content-primary'
+                }`}
               >
                 {count}
               </span>
@@ -68,15 +71,15 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
       </div>
 
       {/* Filtro por Serviço e Limpar */}
-      <div className="flex items-center gap-3 shrink-0">
+      <div className="flex shrink-0 items-center gap-3">
         <div className="flex items-center gap-2">
-          <label className="text-xs text-slate-500 font-medium whitespace-nowrap">
+          <label className="whitespace-nowrap text-xs font-semibold text-content-muted">
             Serviço:
           </label>
           <select
             value={serviceFilter}
             onChange={(e) => onServiceChange(e.target.value)}
-            className="bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium cursor-pointer"
+            className="cursor-pointer rounded-xl border border-line bg-surface-muted px-3 py-2 text-xs font-semibold text-content-primary transition-colors hover:border-line-strong focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/25"
           >
             <option value="TODOS">Todos os Serviços</option>
             {(services || []).map((s) => (
@@ -89,10 +92,11 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
 
         {hasActiveFilters && (
           <button
+            type="button"
             onClick={onResetFilters}
-            className="text-xs text-rose-600 hover:text-rose-700 font-semibold px-2 py-1 rounded-md hover:bg-rose-50 transition-colors cursor-pointer flex items-center gap-1"
+            className="flex cursor-pointer items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-50 hover:text-rose-700"
           >
-            <i className="ph ph-arrow-counter-clockwise"></i> Limpar filtros ({filteredCount} de{' '}
+            <i className="ph ph-arrow-counter-clockwise" aria-hidden="true"></i> Limpar ({filteredCount} de{' '}
             {totalCount})
           </button>
         )}

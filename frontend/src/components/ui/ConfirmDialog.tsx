@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Warning, Question } from '@phosphor-icons/react';
 import { useModalPresence } from '../../hooks/useModalPresence';
 
@@ -30,6 +30,16 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onCancel,
 }) => {
   const { shouldRender, backdropAnimationClass, panelAnimationClass } = useModalPresence(isOpen);
+
+  useEffect(() => {
+    if (!isOpen || isLoading) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onCancel();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, isLoading, onCancel]);
+
   if (!shouldRender) return null;
 
   return (
@@ -37,34 +47,39 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
-      className={`fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 ${backdropAnimationClass}`}
+      className={`fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm ${backdropAnimationClass}`}
     >
-      <div className={`bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 ${panelAnimationClass}`}>
-        <div className="flex items-center gap-3 mb-3">
+      <div
+        className={`w-full max-w-sm rounded-3xl border border-line bg-surface p-6 shadow-modal ${panelAnimationClass}`}
+      >
+        <div className="mb-3 flex items-center gap-3.5">
           <div
-            className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
-              isDestructive ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
+              isDestructive ? 'bg-rose-50 text-rose-600' : 'bg-brand-subtle text-brand-text'
             }`}
           >
             {isDestructive ? (
-              <Warning size={22} weight="duotone" />
+              <Warning size={22} weight="duotone" aria-hidden="true" />
             ) : (
-              <Question size={22} weight="duotone" />
+              <Question size={22} weight="duotone" aria-hidden="true" />
             )}
           </div>
-          <h3 id="confirm-dialog-title" className="text-base font-bold text-slate-800">
+          <h3
+            id="confirm-dialog-title"
+            className="font-display text-base font-extrabold text-content-strong"
+          >
             {title}
           </h3>
         </div>
 
-        <p className="text-xs text-slate-500 mb-6 leading-relaxed">{message}</p>
+        <p className="mb-6 text-xs leading-relaxed text-content-secondary sm:text-sm">{message}</p>
 
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-end gap-2.5">
           <button
             type="button"
             onClick={onCancel}
             disabled={isLoading}
-            className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 text-xs font-semibold hover:bg-slate-50 cursor-pointer transition-colors disabled:opacity-50"
+            className="cursor-pointer rounded-xl border border-line bg-surface px-4 py-2.5 text-xs font-bold text-content-secondary transition-colors hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -72,13 +87,13 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             type="button"
             onClick={onConfirm}
             disabled={isLoading}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold text-white cursor-pointer transition-colors inline-flex items-center gap-1.5 disabled:opacity-75 ${
+            className={`vc-tactile inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-75 ${
               isDestructive
-                ? 'bg-rose-600 hover:bg-rose-700 shadow-sm shadow-rose-600/20'
-                : 'bg-emerald-600 hover:bg-emerald-700 shadow-sm shadow-emerald-600/20'
+                ? 'bg-rose-600 hover:bg-rose-700 focus-visible:ring-rose-500'
+                : 'bg-brand-primary shadow-brand hover:bg-brand-hover focus-visible:ring-brand'
             }`}
           >
-            {isLoading && <i className="ph ph-spinner animate-spin text-sm"></i>}
+            {isLoading && <i className="ph ph-spinner animate-spin text-sm" aria-hidden="true"></i>}
             {isLoading ? loadingLabel : confirmLabel}
           </button>
         </div>

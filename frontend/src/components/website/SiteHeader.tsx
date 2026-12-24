@@ -13,7 +13,7 @@ const NAV_LINKS = [
   { href: '/plataforma', label: 'Plataforma' },
   { href: '/funcionalidades', label: 'Funcionalidades' },
   { href: '/planos', label: 'Planos' },
-  { href: '/blog', label: 'Blog' },
+  { href: '/blog', label: 'Blogs' },
   { href: '/duvidas', label: 'Dúvidas' },
 ] as const;
 
@@ -55,11 +55,10 @@ export function SiteHeader() {
     <>
       <ScrollProgressBar />
       <header
-        className={`sticky top-0 z-header transition-all duration-200 ${
-          scrolled
+        className={`sticky top-0 z-header transition-all duration-200 ${scrolled
             ? 'bg-surface/92 backdrop-blur-md border-b border-line shadow-card'
             : 'bg-surface-canvas/85 backdrop-blur-sm border-b border-transparent'
-        }`}
+          }`}
       >
         <div className="vc-web-container flex h-[var(--vc-web-header-height)] items-center justify-between gap-4">
           <Link

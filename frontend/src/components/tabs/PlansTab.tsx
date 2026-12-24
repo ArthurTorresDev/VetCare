@@ -8,7 +8,11 @@ interface PlansTabProps {
   loading: boolean;
   onChangePlan: (plan: ClinicPlan) => Promise<SubscriptionSnapshot>;
   onSaveReminders: (settings: Partial<ReminderSettings>) => Promise<ReminderSettings>;
-  onNotify: (toast: { type: 'success' | 'error' | 'warning' | 'info'; title: string; message: string }) => void;
+  onNotify: (toast: {
+    type: 'success' | 'error' | 'warning' | 'info';
+    title: string;
+    message: string;
+  }) => void;
 }
 
 function UsageBar({
@@ -26,40 +30,37 @@ function UsageBar({
   const pct = !isUnlimited && limit > 0 ? Math.min(100, Math.round((current / limit) * 100)) : 0;
   const isExceeded = !isUnlimited && current > limit;
   const isAtLimit = !isUnlimited && current === limit;
-  const barColor = isExceeded || isAtLimit
-    ? 'bg-rose-500'
-    : pct >= 80
-      ? 'bg-amber-500'
-      : 'bg-emerald-500';
+  const barColor =
+    isExceeded || isAtLimit ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-brand-primary';
 
   return (
-    <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80">
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-          <i className={`ph ${icon} text-slate-500 text-sm`}></i>
+    <div className="rounded-2xl border border-line bg-surface-muted p-4">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2 text-xs font-bold text-content-primary">
+          <i className={`ph ${icon} text-base text-brand-text`} aria-hidden="true"></i>
           {label}
         </span>
         <span
-          className={`text-xs font-bold ${
-            isExceeded || isAtLimit ? 'text-rose-600' : 'text-slate-700'
+          className={`font-display text-xs font-extrabold tabular-nums ${
+            isExceeded || isAtLimit ? 'text-rose-600' : 'text-content-strong'
           }`}
         >
           {isUnlimited ? `${current} / Ilimitado` : `${current} / ${limit}`}
         </span>
       </div>
-      <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-surface-raised">
         <div
-          className={`h-full rounded-full transition-all duration-300 ${isUnlimited ? 'bg-emerald-500' : barColor}`}
+          className={`h-full rounded-full transition-all duration-300 ${isUnlimited ? 'bg-brand-primary' : barColor}`}
           style={{ width: isUnlimited ? '100%' : `${pct}%` }}
         />
       </div>
       {isAtLimit && (
-        <p className="text-[11px] text-rose-600 font-medium mt-1.5">
+        <p className="mt-1.5 text-[11px] font-semibold text-rose-600">
           Capacidade máxima atingida neste recurso.
         </p>
       )}
       {isExceeded && (
-        <p className="text-[11px] text-amber-700 font-medium mt-1.5">
+        <p className="mt-1.5 text-[11px] font-semibold text-amber-700">
           Acima do limite atual (dados preservados).
         </p>
       )}
@@ -81,7 +82,8 @@ export const PlansTab: React.FC<PlansTabProps> = ({
 
   if (loading && !subscription) {
     return (
-      <div className="p-8 text-center text-sm text-slate-400">
+      <div className="flex min-h-52 flex-col items-center justify-center gap-3 rounded-2xl border border-line bg-surface p-8 text-center text-sm text-content-muted shadow-card">
+        <i className="ph ph-spinner animate-spin text-3xl text-brand" aria-hidden="true" />
         Carregando informações do plano e capacidade...
       </div>
     );
@@ -89,7 +91,7 @@ export const PlansTab: React.FC<PlansTabProps> = ({
 
   if (!subscription) {
     return (
-      <div className="p-6 bg-white rounded-xl border border-slate-200 text-sm text-slate-500">
+      <div className="rounded-2xl border border-line bg-surface p-6 text-sm text-content-secondary shadow-card">
         Não foi possível carregar os dados da assinatura no momento.
       </div>
     );
@@ -98,6 +100,8 @@ export const PlansTab: React.FC<PlansTabProps> = ({
   const currentIdx = PLAN_ORDER.indexOf(subscription.plan);
   const canReminders = subscription.features.includes('CLINIC_REMINDERS');
   const canAdvancedReminders = subscription.features.includes('ADVANCED_REMINDERS');
+  const currentPlanName =
+    subscription.catalog.find((c) => c.plan === subscription.plan)?.name || subscription.plan;
 
   const handlePlanSwitch = async (targetPlan: ClinicPlan) => {
     if (targetPlan === subscription.plan || changingPlan) return;
@@ -151,40 +155,52 @@ export const PlansTab: React.FC<PlansTabProps> = ({
   };
 
   return (
-    <div className="space-y-6 max-w-6xl">
+    <div className="max-w-6xl space-y-5">
       {/* Resumo do Plano Atual + Barras de Uso */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Assinatura Atual
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                Plano {subscription.catalog.find((c) => c.plan === subscription.plan)?.name || subscription.plan}
-              </span>
-              {subscription.plan === 'PREMIUM' && (
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200 inline-flex items-center gap-1">
-                  <i className="ph ph-crown"></i> Clínica Premium
+      <section className="rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-7">
+        <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3.5">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-subtle text-brand-text">
+              <i className="ph ph-crown text-2xl" aria-hidden="true"></i>
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-content-muted">
+                  Assinatura Atual
                 </span>
-              )}
+                <span className="rounded-full border border-brand-border bg-brand-subtle px-2.5 py-0.5 text-xs font-bold text-brand-text">
+                  Plano {currentPlanName}
+                </span>
+                {subscription.plan === 'PREMIUM' && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
+                    <i className="ph ph-crown" aria-hidden="true"></i>
+                    Clínica Premium
+                  </span>
+                )}
+              </div>
+              <h2 className="mt-1 font-display text-xl font-extrabold tracking-tight text-content-strong">
+                {subscription.clinicName}
+              </h2>
+              <p className="text-xs text-content-secondary sm:text-sm">
+                Acompanhe a utilização mensal e a capacidade da sua clínica em tempo real.
+              </p>
             </div>
-            <h2 className="text-lg font-bold text-slate-800 mt-1">{subscription.clinicName}</h2>
-            <p className="text-xs text-slate-500">
-              Acompanhe a utilização mensal e a capacidade da sua clínica em tempo real.
-            </p>
           </div>
-          <div className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2">
-            Limite por tutor: <strong className="text-slate-800">{subscription.limits.petsPerTutor} pets</strong>
+
+          <div className="rounded-2xl border border-line bg-surface-muted px-4 py-2.5 text-xs text-content-secondary">
+            Limite por tutor:{' '}
+            <strong className="font-display text-content-strong">
+              {subscription.limits.petsPerTutor} pets
+            </strong>
             {subscription.usage.maxPetsPerTutor > 0 && (
-              <span className="block text-[11px] text-slate-400">
+              <span className="mt-0.5 block text-[11px] text-content-muted">
                 Maior cadastro atual: {subscription.usage.maxPetsPerTutor} pet(s)
               </span>
             )}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
           <UsageBar
             label="Tutores cadastrados"
             current={subscription.usage.tutors}
@@ -206,9 +222,9 @@ export const PlansTab: React.FC<PlansTabProps> = ({
         </div>
 
         {subscription.downgradeLimitations.length > 0 && (
-          <div className="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
-            <h3 className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-              <i className="ph ph-warning-circle text-base"></i>
+          <div className="mt-4 space-y-1.5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+            <h3 className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
+              <i className="ph ph-warning-circle text-base" aria-hidden="true"></i>
               Limites ativos após redução de plano (dados históricos preservados)
             </h3>
             {subscription.downgradeLimitations.map((lim) => (
@@ -218,47 +234,51 @@ export const PlansTab: React.FC<PlansTabProps> = ({
             ))}
           </div>
         )}
-      </div>
+      </section>
 
       {/* Comparativo dos 4 Planos */}
-      <div>
-        <div className="mb-3">
-          <h3 className="text-base font-bold text-slate-800">Comparativo de Planos</h3>
-          <p className="text-xs text-slate-500">
-            Evolua conforme o crescimento da sua clínica. Alterações preservam 100% do seu histórico.
+      <section>
+        <div className="mb-4">
+          <h3 className="font-display text-lg font-extrabold tracking-tight text-content-strong">
+            Comparativo de Planos
+          </h3>
+          <p className="mt-0.5 text-xs text-content-secondary sm:text-sm">
+            Evolua conforme o crescimento da sua clínica. Alterações preservam 100% do histórico.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           {subscription.catalog.map((item) => {
             const isCurrent = item.plan === subscription.plan;
             const targetIdx = PLAN_ORDER.indexOf(item.plan);
             const isUpgrade = targetIdx > currentIdx;
 
             return (
-              <div
+              <article
                 key={item.plan}
-                className={`rounded-2xl border p-5 flex flex-col justify-between transition-all ${
+                className={`vc-tactile flex flex-col justify-between rounded-2xl border p-5 transition-all hover:-translate-y-0.5 hover:shadow-card-hover ${
                   isCurrent
-                    ? 'bg-emerald-50/40 border-emerald-400 shadow-md ring-1 ring-emerald-400/40'
+                    ? 'border-brand-primary bg-brand-subtle/40 shadow-card ring-1 ring-brand/30'
                     : item.plan === 'PREMIUM'
-                      ? 'bg-gradient-to-b from-amber-50/50 to-white border-amber-200 shadow-sm'
-                      : 'bg-white border-slate-200 shadow-sm'
+                      ? 'border-amber-200 bg-surface shadow-card'
+                      : 'border-line bg-surface shadow-card hover:border-brand-border'
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <h4 className="text-base font-bold text-slate-800">{item.name}</h4>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <h4 className="font-display text-lg font-extrabold text-content-strong">
+                      {item.name}
+                    </h4>
                     {isCurrent ? (
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-600 text-white">
+                      <span className="rounded-full bg-brand-primary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
                         Atual
                       </span>
                     ) : item.badge ? (
                       <span
-                        className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
                           item.plan === 'PREMIUM'
                             ? 'bg-amber-100 text-amber-800'
-                            : 'bg-indigo-50 text-indigo-700'
+                            : 'bg-brand-subtle text-brand-text'
                         }`}
                       >
                         {item.badge}
@@ -266,33 +286,49 @@ export const PlansTab: React.FC<PlansTabProps> = ({
                     ) : null}
                   </div>
 
-                  <p className="text-xs text-slate-500 leading-relaxed min-h-[36px]">
+                  <p className="min-h-[38px] text-xs leading-relaxed text-content-secondary">
                     {item.tagline}
                   </p>
 
-                  <div className="mt-4 pt-3 border-t border-slate-200/70 grid grid-cols-2 gap-1.5 text-[11px] text-slate-600">
+                  <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line pt-3 text-[11px] text-content-secondary">
                     <span>
-                      <strong className="text-slate-800">
-                        {item.limits.tutors === null || !Number.isFinite(item.limits.tutors) ? 'Ilimitados' : item.limits.tutors}
-                      </strong> tutores
+                      <strong className="font-display text-content-strong">
+                        {item.limits.tutors === null || !Number.isFinite(item.limits.tutors)
+                          ? 'Ilimitados'
+                          : item.limits.tutors}
+                      </strong>{' '}
+                      tutores
                     </span>
                     <span>
-                      <strong className="text-slate-800">{item.limits.petsPerTutor}</strong> pets/tutor
+                      <strong className="font-display text-content-strong">
+                        {item.limits.petsPerTutor}
+                      </strong>{' '}
+                      pets/tutor
                     </span>
                     <span>
-                      <strong className="text-slate-800">
-                        {item.limits.monthlyAppointments === null || !Number.isFinite(item.limits.monthlyAppointments) ? 'Ilimitados' : item.limits.monthlyAppointments}
-                      </strong> ag./mês
+                      <strong className="font-display text-content-strong">
+                        {item.limits.monthlyAppointments === null ||
+                        !Number.isFinite(item.limits.monthlyAppointments)
+                          ? 'Ilimitados'
+                          : item.limits.monthlyAppointments}
+                      </strong>{' '}
+                      ag./mês
                     </span>
                     <span>
-                      <strong className="text-slate-800">{item.limits.veterinarians}</strong> vets
+                      <strong className="font-display text-content-strong">
+                        {item.limits.veterinarians}
+                      </strong>{' '}
+                      vets
                     </span>
                   </div>
 
                   <ul className="mt-4 space-y-2">
                     {item.highlights.map((h) => (
-                      <li key={h} className="text-xs text-slate-600 flex items-start gap-2">
-                        <i className="ph ph-check-circle text-emerald-500 text-sm shrink-0 mt-0.5"></i>
+                      <li key={h} className="flex items-start gap-2 text-xs text-content-secondary">
+                        <i
+                          className="ph ph-check-circle mt-0.5 shrink-0 text-sm text-brand"
+                          aria-hidden="true"
+                        ></i>
                         <span>{h}</span>
                       </li>
                     ))}
@@ -303,12 +339,12 @@ export const PlansTab: React.FC<PlansTabProps> = ({
                   type="button"
                   disabled={isCurrent || changingPlan !== null}
                   onClick={() => handlePlanSwitch(item.plan)}
-                  className={`mt-5 w-full py-2.5 px-3 rounded-xl text-xs font-semibold transition-colors ${
+                  className={`mt-5 w-full rounded-xl px-4 py-2.5 text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                     isCurrent
-                      ? 'bg-emerald-100 text-emerald-800 cursor-default'
+                      ? 'cursor-default border border-brand-border bg-brand-subtle text-brand-text'
                       : isUpgrade
-                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-sm'
-                        : 'bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer'
+                        ? 'cursor-pointer bg-brand-primary text-white shadow-brand hover:bg-brand-hover'
+                        : 'cursor-pointer border border-line bg-surface-raised text-content-primary hover:bg-surface'
                   }`}
                 >
                   {changingPlan === item.plan
@@ -319,47 +355,57 @@ export const PlansTab: React.FC<PlansTabProps> = ({
                         ? `Migrar para ${item.name}`
                         : `Alterar para ${item.name}`}
                 </button>
-              </div>
+              </article>
             );
           })}
         </div>
-      </div>
+      </section>
 
-      {/* Lembretes para a equipe da clínica (Básico+ / Plus+) */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div>
-            <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
-              <i className="ph ph-bell-ringing text-emerald-600 text-lg"></i>
-              Lembretes Internos para a Equipe
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {canReminders
-                ? 'Configure alertas de consultas próximas para os usuários da clínica.'
-                : 'Disponível a partir do plano Básico, com personalização avançada no Plus.'}
-            </p>
+      {/* Lembretes para a equipe da clínica */}
+      <section className="rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-7">
+        <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-subtle text-brand-text">
+              <i className="ph ph-bell-ringing text-xl" aria-hidden="true"></i>
+            </span>
+            <div>
+              <h3 className="font-display text-base font-extrabold text-content-strong">
+                Lembretes Internos para a Equipe
+              </h3>
+              <p className="mt-0.5 text-xs text-content-secondary">
+                {canReminders
+                  ? 'Configure alertas de consultas próximas para os usuários da clínica.'
+                  : 'Disponível a partir do plano Básico, com personalização avançada no Plus.'}
+              </p>
+            </div>
           </div>
           {!canReminders && (
-            <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+            <span className="w-fit rounded-full border border-line bg-surface-raised px-3 py-1 text-[11px] font-bold text-content-secondary">
               Plano Básico+
             </span>
           )}
         </div>
 
-        <div className={`grid grid-cols-1 sm:grid-cols-3 gap-3 ${!canReminders ? 'opacity-55 pointer-events-none' : ''}`}>
-          <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
-            <span className="text-xs font-semibold text-slate-700">Ativar lembretes no painel</span>
+        <div
+          className={`grid grid-cols-1 gap-3 sm:grid-cols-3 ${!canReminders ? 'pointer-events-none opacity-55' : ''}`}
+        >
+          <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-line bg-surface-muted p-4 transition-colors hover:border-brand-border">
+            <span className="text-xs font-bold text-content-primary">
+              Ativar lembretes no painel
+            </span>
             <input
               type="checkbox"
               disabled={!canReminders || savingReminders}
               checked={subscription.reminderSettings.enabled}
               onChange={(e) => handleToggleReminder({ enabled: e.target.checked })}
-              className="accent-emerald-600 w-4 h-4"
+              className="h-4 w-4 accent-[#0f7a49]"
             />
           </label>
 
-          <div className={`p-3 rounded-xl bg-slate-50 border border-slate-200 ${!canAdvancedReminders ? 'opacity-65' : ''}`}>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+          <div
+            className={`rounded-2xl border border-line bg-surface-muted p-4 ${!canAdvancedReminders ? 'opacity-65' : ''}`}
+          >
+            <label className="mb-1.5 block text-[11px] font-bold text-content-secondary">
               Antecedência {!canAdvancedReminders && '(Plus+)'}
             </label>
             <select
@@ -368,7 +414,7 @@ export const PlansTab: React.FC<PlansTabProps> = ({
               onChange={(e) =>
                 handleToggleReminder({ leadHours: Number(e.target.value) as 12 | 24 | 48 })
               }
-              className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700"
+              className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs font-semibold text-content-primary focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
             >
               <option value={12}>12 horas antes</option>
               <option value={24}>24 horas antes</option>
@@ -376,8 +422,10 @@ export const PlansTab: React.FC<PlansTabProps> = ({
             </select>
           </div>
 
-          <label className={`flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer ${!canAdvancedReminders ? 'opacity-65' : ''}`}>
-            <span className="text-xs font-semibold text-slate-700">
+          <label
+            className={`flex cursor-pointer items-center justify-between rounded-2xl border border-line bg-surface-muted p-4 transition-colors hover:border-brand-border ${!canAdvancedReminders ? 'opacity-65' : ''}`}
+          >
+            <span className="text-xs font-bold text-content-primary">
               Resumo por e-mail {!canAdvancedReminders && '(Plus+)'}
             </span>
             <input
@@ -385,11 +433,11 @@ export const PlansTab: React.FC<PlansTabProps> = ({
               disabled={!canAdvancedReminders || savingReminders}
               checked={subscription.reminderSettings.notifyEmail}
               onChange={(e) => handleToggleReminder({ notifyEmail: e.target.checked })}
-              className="accent-emerald-600 w-4 h-4"
+              className="h-4 w-4 accent-[#0f7a49]"
             />
           </label>
         </div>
-      </div>
+      </section>
     </div>
   );
 };

@@ -30,7 +30,7 @@ const STATUS_BADGE_CONFIG: Readonly<
   CONFIRMADO: {
     label: 'Confirmado',
     icon: 'ph-bold ph-check',
-    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    badgeClass: 'bg-brand-subtle text-brand-text border-brand-border',
   },
   EM_ATENDIMENTO: {
     label: 'Em Atendimento',
@@ -41,7 +41,7 @@ const STATUS_BADGE_CONFIG: Readonly<
   CONCLUIDO: {
     label: 'Atendido',
     icon: 'ph-fill ph-check-circle',
-    badgeClass: 'bg-emerald-600 text-white border-emerald-600 shadow-xs',
+    badgeClass: 'bg-brand-primary text-white border-brand-primary shadow-xs',
   },
   CANCELADO: {
     label: 'Cancelado',
@@ -89,61 +89,61 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
           onClick(appointment);
         }
       }}
-      className={`rounded-xl border border-l-4 ${
+      className={`vc-tactile flex cursor-pointer flex-col justify-between rounded-2xl border border-l-4 p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
         isCancelled
-          ? 'border-slate-200 border-l-slate-300 bg-slate-50/75 opacity-75'
+          ? 'border-line border-l-slate-300 bg-surface-muted opacity-75'
           : isCompleted
-            ? `border-emerald-200/80 ${style.borderLeft} bg-emerald-50/20`
-            : `border-slate-100 ${style.borderLeft} bg-white`
-      } p-3 flex flex-col justify-between shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500`}
+            ? `border-brand-border ${style.borderLeft} bg-brand-subtle/30`
+            : `border-line ${style.borderLeft} bg-surface hover:border-brand-border`
+      }`}
     >
       <div>
-        <div className="flex justify-between items-start gap-2 mb-2.5">
+        <div className="mb-3 flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-bold ${statusInfo.badgeClass}`}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${statusInfo.badgeClass}`}
             >
               {statusInfo.pulse ? (
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500"></span>
               ) : (
-                <i className={`ph ${statusInfo.icon} text-xs`}></i>
+                <i className={`ph ${statusInfo.icon} text-xs`} aria-hidden="true"></i>
               )}
               {statusInfo.label}
             </span>
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full ${style.badgeBg} ${style.badgeText} text-[10px] font-medium`}
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${style.badgeBg} ${style.badgeText}`}
             >
-              <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`}></span>
+              <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`}></span>
               {categoryLabel}
             </span>
           </div>
-          <div className="text-right shrink-0">
-            <p className="text-xs font-bold text-slate-700 tabular-nums">
+          <div className="shrink-0 text-right">
+            <p className="font-display text-xs font-extrabold tabular-nums text-content-strong">
               {formatTimeBR(appointment.startTime)}
             </p>
-            <p className="text-[10px] text-slate-400 font-medium">
+            <p className="text-[10px] font-medium text-content-muted">
               {formatDateBR(appointment.startTime)}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 mb-2">
+        <div className="mb-2.5 flex items-center gap-3">
           <div
-            className={`w-8 h-8 rounded-full ${
-              isCancelled ? 'bg-slate-200 text-slate-500' : `${style.iconBg} ${style.iconText}`
-            } flex items-center justify-center shrink-0`}
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+              isCancelled ? 'bg-surface-raised text-content-muted' : `${style.iconBg} ${style.iconText}`
+            }`}
           >
-            <i className={`ph-fill ${petIcon} text-base`}></i>
+            <i className={`ph-fill ${petIcon} text-base`} aria-hidden="true"></i>
           </div>
           <div className="min-w-0">
             <h3
-              className={`font-bold text-sm leading-tight truncate ${
-                isCancelled ? 'text-slate-500 line-through' : 'text-slate-800'
+              className={`truncate font-display text-sm font-bold leading-tight ${
+                isCancelled ? 'text-content-muted line-through' : 'text-content-strong'
               }`}
             >
               {appointment.petName}
             </h3>
-            <p className="text-[11px] text-slate-500 mt-0.5 truncate">
+            <p className="mt-0.5 truncate text-xs text-content-secondary">
               {appointment.petSpecies} &bull; {appointment.petBreed}
             </p>
           </div>
@@ -151,29 +151,33 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
 
         {appointment.serviceCategory === 'CIRURGIA' ? (
           <div
-            className={`${style.bannerBg} text-[11px] px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 mb-2 font-medium truncate`}
+            className={`${style.bannerBg} mb-2.5 flex items-center gap-1.5 truncate rounded-xl px-2.5 py-1.5 text-xs font-semibold`}
           >
-            <i className="ph ph-scissors text-xs shrink-0"></i> <span className="truncate">{appointment.serviceName}</span>
+            <i className="ph ph-scissors shrink-0 text-xs" aria-hidden="true"></i>
+            <span className="truncate">{appointment.serviceName}</span>
           </div>
         ) : (
-          <p className="text-[11px] text-slate-500 italic mb-2 truncate">{appointment.serviceName}</p>
+          <p className="mb-2.5 truncate text-xs text-content-secondary">
+            {appointment.serviceName}
+          </p>
         )}
 
         {appointment.googleEventId && (
-          <div className="flex items-center gap-1 text-[10px] text-emerald-600 font-medium mb-2">
-            <i className="ph ph-calendar-check text-xs"></i>
+          <div className="mb-2 flex items-center gap-1 text-[11px] font-semibold text-brand-text">
+            <i className="ph ph-calendar-check text-xs" aria-hidden="true"></i>
             <span>Google Agenda Sincronizado</span>
           </div>
         )}
       </div>
 
-      <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-slate-500 text-xs font-medium truncate max-w-[170px]">
-          <i className="ph ph-user-circle text-base shrink-0"></i> {appointment.clientName}
+      <div className="flex items-center justify-between gap-2 border-t border-line pt-2.5">
+        <div className="flex max-w-[170px] items-center gap-1.5 truncate text-xs font-medium text-content-secondary">
+          <i className="ph ph-user-circle shrink-0 text-base text-content-muted" aria-hidden="true"></i>
+          <span className="truncate">{appointment.clientName}</span>
         </div>
         <span
-          className={`text-sm font-bold ${
-            isCancelled ? 'text-slate-400 line-through' : 'text-slate-700'
+          className={`font-display text-sm font-extrabold tabular-nums ${
+            isCancelled ? 'text-content-muted line-through' : 'text-content-strong'
           }`}
         >
           {formatCurrencyBRL(appointment.servicePrice)}

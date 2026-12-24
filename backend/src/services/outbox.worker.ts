@@ -15,25 +15,78 @@ interface ClaimedOutboxEvent {
   createdAt: string;
 }
 
+const TRANSIENT_ERROR_CODES = new Set([
+  'ENOTFOUND',
+  'ECONNRESET',
+  'ECONNREFUSED',
+  'ETIMEDOUT',
+  'EAI_AGAIN',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  '57P01',
+  '57P02',
+  '57P03',
+  '08000',
+  '08003',
+  '08006',
+]);
+
+function isTransientDbError(error: unknown): boolean {
+  const code = (error as { code?: string })?.code;
+  if (code && TRANSIENT_ERROR_CODES.has(code)) return true;
+  const message = error instanceof Error ? error.message : String(error);
+  return /ECONNRESET|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|Connection terminated/i.test(message);
+}
+
+const BASE_POLL_MS = env.isProduction ? 5_000 : 10_000;
+const BURST_POLL_MS = 500;
+const MAX_BACKOFF_MS = 60_000;
+const ERROR_LOG_THROTTLE_MS = 60_000;
+
 export class OutboxWorker {
   private timer: NodeJS.Timeout | null = null;
+  private active = false;
   private running = false;
   private lastPruneAt = 0;
+  private consecutiveFailures = 0;
+  private lastErrorLogAt = 0;
+  private pausedForMissingTable = false;
 
   public start(): void {
-    if (this.timer) return;
-    this.timer = setInterval(() => { void this.drain(); }, 1_000);
-    this.timer.unref();
-    void this.drain();
+    if (this.active) return;
+    this.active = true;
+    this.pausedForMissingTable = false;
+    this.scheduleNext(0);
   }
 
   public stop(): void {
-    if (this.timer) clearInterval(this.timer);
-    this.timer = null;
+    this.active = false;
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
   }
 
-  public async drain(): Promise<void> {
-    if (this.running || !db.isAvailable()) return;
+  private scheduleNext(delayMs: number): void {
+    if (!this.active || this.pausedForMissingTable) return;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      void this.drain().then((processedCount) => {
+        if (!this.active || this.pausedForMissingTable) return;
+        if (this.consecutiveFailures > 0) {
+          const backoffMs = Math.min(MAX_BACKOFF_MS, 5_000 * 2 ** (this.consecutiveFailures - 1));
+          this.scheduleNext(backoffMs);
+          return;
+        }
+        this.scheduleNext(processedCount > 0 ? BURST_POLL_MS : BASE_POLL_MS);
+      });
+    }, delayMs);
+    this.timer.unref();
+  }
+
+  public async drain(): Promise<number> {
+    if (this.running || !db.isAvailable()) return 0;
     this.running = true;
     try {
       if (Date.now() - this.lastPruneAt > 60 * 60_000) {
@@ -58,16 +111,44 @@ export class OutboxWorker {
                    e.attempts, e.created_at AS "createdAt"`,
         [Boolean(env.emailDeliveryUrl && env.emailDeliveryToken)],
       ));
+
+      if (this.consecutiveFailures > 0) {
+        console.info('[OutboxWorker] Conexão com o PostgreSQL restabelecida.');
+        this.consecutiveFailures = 0;
+        this.lastErrorLogAt = 0;
+      }
+
       for (const event of claimed.rows) await this.process(event);
+      return claimed.rows.length;
     } catch (error) {
       if ((error as { code?: string })?.code === '42P01') {
         console.warn(
-          '[OutboxWorker] Tabelas de outbox/rate-limit não encontradas (PostgreSQL 42P01). Aplique as migrações em backend/migrations/ (001 a 004) e reinicie a API. Worker pausado nesta instância.',
+          '[OutboxWorker] Tabelas de outbox/rate-limit não encontradas (PostgreSQL 42P01). Aplique as migrações e reinicie a API. Worker pausado nesta instância.',
         );
+        this.pausedForMissingTable = true;
         this.stop();
-        return;
+        return 0;
       }
-      console.error('[OutboxWorker] Falha ao buscar eventos pendentes.', error);
+
+      this.consecutiveFailures += 1;
+      const now = Date.now();
+      const shouldLog = this.consecutiveFailures === 1 || now - this.lastErrorLogAt >= ERROR_LOG_THROTTLE_MS;
+
+      if (shouldLog) {
+        this.lastErrorLogAt = now;
+        const nextRetrySec = Math.round(
+          Math.min(MAX_BACKOFF_MS, 5_000 * 2 ** (this.consecutiveFailures - 1)) / 1000,
+        );
+        if (isTransientDbError(error)) {
+          const code = (error as { code?: string })?.code ?? 'NETWORK';
+          console.warn(
+            `[OutboxWorker] Banco temporariamente indisponível (${code}). Tentativa #${this.consecutiveFailures}; nova tentativa em ${nextRetrySec}s.`,
+          );
+        } else {
+          console.error('[OutboxWorker] Falha ao buscar eventos pendentes.', error);
+        }
+      }
+      return 0;
     } finally {
       this.running = false;
     }
@@ -100,83 +181,64 @@ export class OutboxWorker {
   }
 
   private async deliverEmail(event: ClaimedOutboxEvent): Promise<void> {
-    const payload = event.payload as {
-      appointmentId?: string; type?: string; kind?: string; to?: string;
-      recipientEmail?: string; recipientName: string; subject: string; body: string;
-    };
-    const recipient = payload.to || payload.recipientEmail;
-    if (!recipient) throw new Error('Evento de e-mail sem destinatário.');
-    let status: 'SENT' | 'QUEUED' = 'QUEUED';
-    if (env.emailDeliveryUrl && env.emailDeliveryToken) {
-      const providerUrl = new URL(env.emailDeliveryUrl);
-      if (env.isProduction && providerUrl.protocol !== 'https:') throw new Error('O provedor de e-mail deve usar HTTPS.');
-      const response = await fetch(providerUrl, {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8_000),
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${env.emailDeliveryToken}`,
-          'Idempotency-Key': event.idempotencyKey,
-        },
-        body: JSON.stringify({
-          to: recipient, recipientName: payload.recipientName, subject: payload.subject,
-          text: payload.body, idempotencyKey: event.idempotencyKey,
-        }),
-      });
-      if (!response.ok) throw new Error(`Provedor de e-mail respondeu HTTP ${response.status}.`);
-      status = 'SENT';
-    } else if (payload.kind === 'contact_verification') {
-      throw new Error('Provedor de e-mail ausente; não é possível entregar o código de confirmação.');
+    if (!env.emailDeliveryUrl || !env.emailDeliveryToken) {
+      throw new Error('Serviço externo de e-mail não configurado.');
     }
-
-    if (!payload.appointmentId) return;
-    await db.query(
-      `INSERT INTO email_notifications (
-         id, appointment_id, type, recipient_email, recipient_name, subject, body, status, sent_at, idempotency_key
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CASE WHEN $8 = 'SENT' THEN NOW() ELSE NULL END, $9)
-       ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING`,
-      [crypto.randomUUID(), payload.appointmentId, payload.type || 'ALTERACAO', recipient,
-        payload.recipientName, payload.subject, payload.body, status, event.idempotencyKey],
-    );
+    const response = await fetch(env.emailDeliveryUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${env.emailDeliveryToken}`,
+        'Idempotency-Key': event.idempotencyKey,
+      },
+      body: JSON.stringify({ ...event.payload, idempotencyKey: event.idempotencyKey }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) throw new Error(`Falha ao enviar e-mail (HTTP ${response.status}).`);
   }
 
   private async deliverWebhooks(event: ClaimedOutboxEvent): Promise<void> {
     if (!event.userId) return;
-    const subscriptions = await db.query<StoredWebhookSubscription>(
+    const result = await db.query<StoredWebhookSubscription>(
       `SELECT id, user_id AS "userId", url, secret_encrypted AS "secretEncrypted",
-              event_types AS "eventTypes", is_active AS "isActive", created_at AS "createdAt"
+              events, active, created_at AS "createdAt"
        FROM webhook_subscriptions
-       WHERE user_id = $1 AND is_active = TRUE AND event_types ? $2`,
+       WHERE user_id = $1 AND active = TRUE AND $2 = ANY(events)`,
       [event.userId, event.eventType as WebhookEventType],
     );
-    for (const subscription of subscriptions.rows) await this.deliverWebhook(event, subscription);
-  }
-
-  private async deliverWebhook(event: ClaimedOutboxEvent, subscription: StoredWebhookSubscription): Promise<void> {
-    await assertSafeWebhookUrl(subscription.url);
-    const deliveryKey = `${event.id}:${subscription.id}`;
-    const body = JSON.stringify({
-      id: event.id,
-      type: event.eventType,
-      occurredAt: event.createdAt,
-      data: event.payload,
-    });
-    const secret = decryptWebhookSecret(subscription.secretEncrypted);
-    const signature = crypto.createHmac('sha256', secret).update(body).digest('hex');
-    const response = await fetch(subscription.url, {
-      method: 'POST',
-      redirect: 'manual',
-      signal: AbortSignal.timeout(5_000),
-      headers: {
-        'Content-Type': 'application/json',
-        'User-Agent': 'VetCare-Webhooks/1.0',
-        'X-VetCare-Event': event.eventType,
-        'X-VetCare-Delivery': deliveryKey,
-        'X-VetCare-Idempotency-Key': event.idempotencyKey,
-        'X-VetCare-Signature': `v1=${signature}`,
-      },
-      body,
-    });
-    if (!response.ok) throw new Error(`Webhook respondeu HTTP ${response.status}.`);
+    const failures: string[] = [];
+    for (const subscription of result.rows) {
+      try {
+        await assertSafeWebhookUrl(subscription.url);
+        const secret = decryptWebhookSecret(subscription.secretEncrypted);
+        const body = JSON.stringify({
+          id: event.id,
+          type: event.eventType,
+          occurredAt: event.createdAt,
+          data: event.payload,
+        });
+        const signature = crypto.createHmac('sha256', secret).update(body).digest('hex');
+        const response = await fetch(subscription.url, {
+          method: 'POST',
+          redirect: 'manual',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-VetCare-Event': event.eventType,
+            'X-VetCare-Delivery': `${event.id}:${subscription.id}`,
+            'X-VetCare-Idempotency-Key': event.idempotencyKey,
+            'X-VetCare-Signature': `v1=${signature}`,
+          },
+          body,
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (!response.ok || response.status >= 300) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+      } catch (error) {
+        failures.push(`${subscription.id}: ${error instanceof Error ? error.message : 'erro'}`);
+      }
+    }
+    if (failures.length > 0) throw new Error(`Falha em webhook(s): ${failures.join('; ')}`);
   }
 }
 

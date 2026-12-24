@@ -74,6 +74,15 @@ export const VeterinarioModal: React.FC<VeterinarioModalProps> = ({
     setEmail(editingVeterinario?.email ?? '');
   }, [isOpen, editingVeterinario]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !submitting) onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, submitting, onClose]);
+
   const { shouldRender, backdropAnimationClass, panelAnimationClass } = useModalPresence(isOpen);
 
   if (!shouldRender) return null;
@@ -115,49 +124,59 @@ export const VeterinarioModal: React.FC<VeterinarioModalProps> = ({
   };
 
   const fieldClass =
-    'mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20';
+    'mt-1 w-full rounded-xl border border-line bg-surface-muted px-3.5 py-2.5 text-sm text-content-primary placeholder:text-content-muted transition-colors hover:border-line-strong focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/25';
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="veterinario-modal-title"
-      className={`fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm ${backdropAnimationClass}`}
+      className={`fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm ${backdropAnimationClass}`}
     >
-      <div className={`my-auto max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-100 bg-white p-5 sm:p-6 shadow-2xl ${panelAnimationClass}`}>
+      <div
+        className={`my-auto max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-line bg-surface p-6 shadow-modal sm:p-7 ${panelAnimationClass}`}
+      >
         <div className="mb-5 flex items-start justify-between gap-4">
-          <div>
-            <h2 id="veterinario-modal-title" className="text-lg font-bold text-slate-800">
-              {editingVeterinario ? 'Editar veterinário' : 'Cadastrar veterinário'}
-            </h2>
-            <p className="mt-1 text-xs text-slate-500">
-              Preencha os dados profissionais e de contato.
-            </p>
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-subtle text-brand-text border border-brand-border/60">
+              <i className="ph-fill ph-user-circle-plus text-xl" aria-hidden="true" />
+            </div>
+            <div>
+              <h2
+                id="veterinario-modal-title"
+                className="font-display text-lg font-extrabold tracking-tight text-content-strong"
+              >
+                {editingVeterinario ? 'Editar veterinário' : 'Cadastrar veterinário'}
+              </h2>
+              <p className="mt-0.5 text-xs text-content-secondary">
+                Preencha os dados profissionais e de contato.
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
             aria-label="Fechar formulário"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition-colors hover:bg-slate-200 disabled:opacity-50"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface-muted text-content-muted transition-colors hover:bg-surface-raised hover:text-content-primary disabled:opacity-50"
           >
-            <i className="ph ph-x" aria-hidden="true" />
+            <i className="ph ph-x text-base" aria-hidden="true" />
           </button>
         </div>
 
         {error && (
           <div
             role="alert"
-            className="mb-4 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700"
+            className="mb-4 flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs text-rose-700"
           >
-            <i className="ph ph-warning-circle mt-0.5 text-base" aria-hidden="true" />
+            <i className="ph-fill ph-warning-circle mt-0.5 shrink-0 text-base text-rose-500" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="vet-name" className="text-xs font-semibold text-slate-700">
+            <label htmlFor="vet-name" className="text-xs font-semibold text-content-secondary">
               Nome completo <span className="text-rose-500">*</span>
             </label>
             <input
@@ -172,9 +191,9 @@ export const VeterinarioModal: React.FC<VeterinarioModalProps> = ({
               className={fieldClass}
             />
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div>
-              <label htmlFor="vet-crmv" className="text-xs font-semibold text-slate-700">
+              <label htmlFor="vet-crmv" className="text-xs font-semibold text-content-secondary">
                 CRMV <span className="text-rose-500">*</span>
               </label>
               <input
@@ -185,11 +204,11 @@ export const VeterinarioModal: React.FC<VeterinarioModalProps> = ({
                 value={crmv}
                 onChange={(event) => setCrmv(formatCrmv(event.target.value))}
                 placeholder="CRMV-SP-12345"
-                className={fieldClass}
+                className={`${fieldClass} tabular-nums`}
               />
             </div>
             <div>
-              <label htmlFor="vet-phone" className="text-xs font-semibold text-slate-700">
+              <label htmlFor="vet-phone" className="text-xs font-semibold text-content-secondary">
                 Telefone
               </label>
               <input
@@ -200,12 +219,12 @@ export const VeterinarioModal: React.FC<VeterinarioModalProps> = ({
                 value={telefone}
                 onChange={(event) => setTelefone(formatPhoneBR(event.target.value))}
                 placeholder="(11) 99999-9999"
-                className={fieldClass}
+                className={`${fieldClass} tabular-nums`}
               />
             </div>
           </div>
           <div>
-            <label htmlFor="vet-specialty" className="text-xs font-semibold text-slate-700">
+            <label htmlFor="vet-specialty" className="text-xs font-semibold text-content-secondary">
               Especialidade
             </label>
             <select
@@ -244,7 +263,7 @@ export const VeterinarioModal: React.FC<VeterinarioModalProps> = ({
             )}
           </div>
           <div>
-            <label htmlFor="vet-email" className="text-xs font-semibold text-slate-700">
+            <label htmlFor="vet-email" className="text-xs font-semibold text-content-secondary">
               E-mail profissional <span className="text-rose-500">*</span>
             </label>
             <input
@@ -259,21 +278,21 @@ export const VeterinarioModal: React.FC<VeterinarioModalProps> = ({
             />
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+          <div className="flex justify-end gap-2.5 border-t border-line pt-4">
             <button
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50"
+              className="cursor-pointer rounded-xl border border-line bg-surface px-4 py-2.5 text-xs font-bold text-content-secondary transition-colors hover:bg-surface-raised disabled:opacity-50"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex min-w-36 items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-emerald-500/20 transition-colors hover:bg-emerald-600 disabled:cursor-wait disabled:opacity-60"
+              className="vc-tactile inline-flex min-w-40 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-primary px-5 py-2.5 text-xs font-bold text-white shadow-brand transition-colors hover:bg-brand-hover disabled:cursor-wait disabled:opacity-60"
             >
-              {submitting && <i className="ph ph-spinner animate-spin" aria-hidden="true" />}
+              {submitting && <i className="ph ph-spinner animate-spin text-sm" aria-hidden="true" />}
               {submitting
                 ? 'Salvando...'
                 : editingVeterinario

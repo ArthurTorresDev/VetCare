@@ -3,10 +3,46 @@
 import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarCheck,
+  Check,
+  EnvelopeSimple,
+  Eye,
+  EyeSlash,
+  Lock,
+  Phone,
+  ShieldCheck,
+  Stethoscope,
+  User,
+  UsersThree,
+} from '@phosphor-icons/react';
 import { useAuth } from '../../context/index';
 import { registerUser, resendEmailVerification, verifyEmail } from '../../services/auth.service';
 import { VetCareLogo } from '../../components/ui/VetCareLogo';
 import { formatPhoneBR, isValidPhoneBR } from '../../utils/masks';
+
+const HIGHLIGHTS = [
+  {
+    icon: CalendarCheck,
+    title: 'Agenda em Cards ou Grade semanal',
+    description: 'Visualize horários por dia, semana ou mês sem choques.',
+  },
+  {
+    icon: UsersThree,
+    title: 'Tutores, Pets e Equipe (CRMV)',
+    description: 'Histórico completo e cadastros organizados em um só lugar.',
+  },
+  {
+    icon: Stethoscope,
+    title: 'Catálogo de Serviços e Relatórios',
+    description: 'Procedimentos, auditoria e exportação sob demanda.',
+  },
+] as const;
+
+const INPUT_CLASS =
+  'w-full rounded-xl border border-line bg-surface-muted py-3 pl-10 pr-4 text-sm text-content-primary shadow-xs transition-all placeholder:text-content-muted hover:border-line-strong focus:border-brand focus:bg-surface focus:outline-none focus:ring-4 focus:ring-brand/15';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -15,15 +51,6 @@ export default function LoginPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isRegisterMode, setIsRegisterMode] = useState(false);
   const [verificationMode, setVerificationMode] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const mode = (params.get('mode') || params.get('tab') || '').toLowerCase();
-    if (mode === 'cadastro' || mode === 'register' || mode === 'signup') {
-      setIsRegisterMode(true);
-    }
-  }, []);
   const [verificationCode, setVerificationCode] = useState('');
   const [notice, setNotice] = useState('');
   const [isError, setIsError] = useState(false);
@@ -35,6 +62,24 @@ export default function LoginPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const mode = (params.get('mode') || params.get('tab') || '').toLowerCase();
+    if (mode === 'cadastro' || mode === 'register' || mode === 'signup') {
+      setIsRegisterMode(true);
+    }
+  }, []);
+
+  const switchMode = (register: boolean) => {
+    setVerificationMode(false);
+    setVerificationCode('');
+    setIsRegisterMode(register);
+    setNotice('');
+    setIsError(false);
+    setConfirmPassword('');
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -117,50 +162,81 @@ export default function LoginPage() {
   };
 
   return (
-    <main
-      className="relative z-10 flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#f4f6f9] p-4 font-sans text-[#121b2f] antialiased sm:p-6 lg:p-10"
-      style={{
-        fontFamily:
-          "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-      }}
-    >
+    <main className="relative z-10 flex min-h-screen w-full items-center justify-center overflow-hidden bg-surface-canvas p-4 font-sans text-content antialiased sm:p-6 lg:p-10">
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute -left-[10%] -top-[25%] h-[60vw] w-[60vw] rounded-full bg-gradient-to-br from-[#0a5f7a]/15 via-emerald-100/30 to-transparent blur-3xl" />
-        <div className="absolute -right-[15%] top-[10%] h-[55vw] w-[55vw] rounded-full bg-gradient-to-bl from-[#0a5f7a]/10 via-[#121b2f]/5 to-transparent blur-3xl" />
-        <div className="absolute -bottom-[20%] left-[20%] h-[50vw] w-[50vw] rounded-full bg-gradient-to-tr from-emerald-50/40 via-teal-50/20 to-transparent blur-3xl" />
+        <div className="absolute -left-[12%] -top-[20%] h-[55vw] w-[55vw] rounded-full bg-brand-subtle/90 blur-3xl" />
+        <div className="absolute -bottom-[20%] -right-[10%] h-[50vw] w-[50vw] rounded-full bg-brand-100/40 blur-3xl" />
       </div>
 
-      <div
-        className="relative flex w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-white/80 bg-white/85 shadow-2xl backdrop-blur-2xl transition-all duration-300 lg:flex-row"
-        style={{
-          boxShadow: '0 20px 40px -15px rgba(0, 0, 0, 0.05), 0 0 1px 1px rgba(0, 0, 0, 0.04)',
-        }}
-      >
-        <section className="relative flex w-full flex-col justify-between border-b border-slate-200/60 bg-white/80 p-8 backdrop-blur-md sm:p-12 lg:w-1/2 lg:border-b-0 lg:border-r lg:p-12">
+      <div className="relative z-10 flex w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-card-hover transition-all duration-300 lg:flex-row">
+        <section className="relative flex w-full flex-col justify-between border-b border-line bg-surface p-7 sm:p-10 lg:w-1/2 lg:border-b-0 lg:border-r lg:p-12">
           <div>
-            <div className="flex items-center justify-between pb-8">
-              <div className="flex items-center gap-2" aria-label="Controles da janela">
-                <span className="h-3 w-3 rounded-full border border-[#e0443e]/40 bg-[#ff5f57] shadow-sm" />
-                <span className="h-3 w-3 rounded-full border border-[#d89e24]/40 bg-[#febc2e] shadow-sm" />
-                <span className="h-3 w-3 rounded-full border border-[#1aab29]/40 bg-[#28c840] shadow-sm" />
-              </div>
-              <span className="text-xs font-semibold text-slate-500">Acesso da equipe</span>
+            <div className="flex items-center justify-between gap-4 pb-8">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold text-content-muted transition-colors hover:text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              >
+                <ArrowLeft size={14} weight="bold" aria-hidden="true" />
+                Voltar ao site
+              </Link>
+              <span className="inline-flex rounded-full bg-brand-subtle px-3 py-1 text-[11px] font-bold tracking-wide text-brand-text">
+                Painel VetCare
+              </span>
             </div>
 
             <VetCareLogo size="medium" subtitle="Gestão Veterinária" />
           </div>
 
-          <div className="my-auto py-6">
+          <div className="my-auto py-7">
+            {!verificationMode && (
+              <div
+                className="mb-6 grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface-raised p-1"
+                role="tablist"
+                aria-label="Modo de acesso"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!isRegisterMode}
+                  onClick={() => switchMode(false)}
+                  className={`rounded-lg px-3 py-2 text-xs font-bold transition-all cursor-pointer ${
+                    !isRegisterMode
+                      ? 'bg-surface text-content-strong shadow-card'
+                      : 'text-content-muted hover:text-content-primary'
+                  }`}
+                >
+                  Entrar
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isRegisterMode}
+                  onClick={() => switchMode(true)}
+                  className={`rounded-lg px-3 py-2 text-xs font-bold transition-all cursor-pointer ${
+                    isRegisterMode
+                      ? 'bg-surface text-content-strong shadow-card'
+                      : 'text-content-muted hover:text-content-primary'
+                  }`}
+                >
+                  Criar conta
+                </button>
+              </div>
+            )}
+
             <header className="mb-6">
-              <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 lg:text-3xl">
-                {verificationMode ? 'Confirme seu e-mail' : isRegisterMode ? 'Criar Nova Conta' : 'Acesso ao Sistema'}
+              <h1 className="font-display text-2xl font-extrabold tracking-tight text-content-strong sm:text-3xl">
+                {verificationMode
+                  ? 'Confirme seu e-mail'
+                  : isRegisterMode
+                    ? 'Criar sua conta grátis'
+                    : 'Bem-vindo de volta'}
               </h1>
-              <p className="mt-1.5 text-sm font-normal text-slate-500">
+              <p className="mt-1.5 text-sm leading-relaxed text-content-secondary">
                 {verificationMode
                   ? 'Digite o código de seis dígitos enviado para concluir seu cadastro.'
                   : isRegisterMode
-                  ? 'Cadastre-se na equipe clínica VetCare'
-                  : 'Acesse o prontuário eletrônico e a rotina clínica'}
+                    ? 'Comece a organizar a agenda, tutores, pets e equipe da sua clínica.'
+                    : 'Entre para acessar a agenda e a rotina operacional da clínica.'}
               </p>
             </header>
 
@@ -170,19 +246,17 @@ export default function LoginPage() {
                   <div>
                     <label
                       htmlFor="register-name"
-                      className="mb-1.5 ml-1 block text-xs font-semibold text-slate-600"
+                      className="mb-1.5 block text-xs font-semibold text-content-secondary"
                     >
                       Nome completo <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
-                      <div
-                        className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400"
+                      <span
+                        className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-content-muted"
                         aria-hidden="true"
                       >
-                        <span className="material-symbols-outlined text-[19px] leading-none">
-                          person
-                        </span>
-                      </div>
+                        <User size={18} weight="duotone" />
+                      </span>
                       <input
                         id="register-name"
                         name="name"
@@ -191,7 +265,7 @@ export default function LoginPage() {
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Ex: Dra. Camila Rocha"
-                        className="w-full rounded-xl border border-slate-200/80 bg-slate-50/80 py-3 pl-10 pr-4 text-sm text-slate-800 shadow-sm transition-all placeholder:text-slate-400 hover:bg-slate-50 focus:border-[#0a5f7a] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#0a5f7a]/15"
+                        className={INPUT_CLASS}
                       />
                     </div>
                   </div>
@@ -199,19 +273,17 @@ export default function LoginPage() {
                   <div>
                     <label
                       htmlFor="register-phone"
-                      className="mb-1.5 ml-1 block text-xs font-semibold text-slate-600"
+                      className="mb-1.5 block text-xs font-semibold text-content-secondary"
                     >
                       Telefone / WhatsApp
                     </label>
                     <div className="relative">
-                      <div
-                        className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400"
+                      <span
+                        className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-content-muted"
                         aria-hidden="true"
                       >
-                        <span className="material-symbols-outlined text-[19px] leading-none">
-                          call
-                        </span>
-                      </div>
+                        <Phone size={18} weight="duotone" />
+                      </span>
                       <input
                         id="register-phone"
                         name="phone"
@@ -220,7 +292,7 @@ export default function LoginPage() {
                         value={phone}
                         onChange={(e) => setPhone(formatPhoneBR(e.target.value))}
                         placeholder="(11) 98765-4321"
-                        className="w-full rounded-xl border border-slate-200/80 bg-slate-50/80 py-3 pl-10 pr-4 text-sm text-slate-800 shadow-sm transition-all placeholder:text-slate-400 hover:bg-slate-50 focus:border-[#0a5f7a] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#0a5f7a]/15"
+                        className={INPUT_CLASS}
                       />
                     </div>
                   </div>
@@ -230,17 +302,17 @@ export default function LoginPage() {
               <div>
                 <label
                   htmlFor="login-email"
-                  className="mb-1.5 ml-1 block text-xs font-semibold text-slate-600"
+                  className="mb-1.5 block text-xs font-semibold text-content-secondary"
                 >
                   E-mail profissional <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
-                  <div
-                    className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400"
+                  <span
+                    className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-content-muted"
                     aria-hidden="true"
                   >
-                    <span className="material-symbols-outlined text-[19px] leading-none">mail</span>
-                  </div>
+                    <EnvelopeSimple size={18} weight="duotone" />
+                  </span>
                   <input
                     id="login-email"
                     name="email"
@@ -250,77 +322,75 @@ export default function LoginPage() {
                     value={email}
                     readOnly={verificationMode}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="exemplo@vetcare.com.br"
-                    className="w-full rounded-xl border border-slate-200/80 bg-slate-50/80 py-3 pl-10 pr-4 text-sm text-slate-800 shadow-sm transition-all placeholder:text-slate-400 hover:bg-slate-50 focus:border-[#0a5f7a] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#0a5f7a]/15"
+                    placeholder="contato@suaclinica.com.br"
+                    className={INPUT_CLASS}
                   />
                 </div>
               </div>
 
-              {!verificationMode && <div>
-                <div className="mb-1.5 ml-1 flex items-center justify-between">
-                  <label
-                    htmlFor="login-password"
-                    className="block text-xs font-semibold text-slate-600"
-                  >
-                    Senha de acesso <span className="text-rose-500">*</span>
-                  </label>
-                  {!isRegisterMode && (
-                    <Link
-                      href="/login/recuperar"
-                      className="text-xs font-semibold text-[#0a5f7a] transition-colors hover:text-[#00ba7c]"
+              {!verificationMode && (
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label
+                      htmlFor="login-password"
+                      className="block text-xs font-semibold text-content-secondary"
                     >
-                      Esqueceu sua senha?
-                    </Link>
-                  )}
-                </div>
-                <div className="relative">
-                  <div
-                    className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400"
-                    aria-hidden="true"
-                  >
-                    <span className="material-symbols-outlined text-[19px] leading-none">lock</span>
+                      Senha de acesso <span className="text-rose-500">*</span>
+                    </label>
+                    {!isRegisterMode && (
+                      <Link
+                        href="/login/recuperar"
+                        className="text-xs font-semibold text-brand-text transition-colors hover:underline"
+                      >
+                        Esqueceu sua senha?
+                      </Link>
+                    )}
                   </div>
-                  <input
-                    id="login-password"
-                    name="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••••••"
-                    className="w-full rounded-xl border border-slate-200/80 bg-slate-50/80 py-3 pl-10 pr-11 text-sm tracking-wider text-slate-800 shadow-sm transition-all placeholder:text-slate-400 hover:bg-slate-50 focus:border-[#0a5f7a] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#0a5f7a]/15"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((visible) => !visible)}
-                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                    className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 transition-colors hover:text-slate-600 focus:outline-none"
-                  >
-                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                      {showPassword ? 'visibility_off' : 'visibility'}
+                  <div className="relative">
+                    <span
+                      className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-content-muted"
+                      aria-hidden="true"
+                    >
+                      <Lock size={18} weight="duotone" />
                     </span>
-                  </button>
+                    <input
+                      id="login-password"
+                      name="password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete={isRegisterMode ? 'new-password' : 'current-password'}
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••••••"
+                      className={`${INPUT_CLASS} pr-11 tracking-wider`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((visible) => !visible)}
+                      aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                      className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-content-muted transition-colors hover:text-content-primary focus:outline-none cursor-pointer"
+                    >
+                      {showPassword ? <EyeSlash size={18} /> : <Eye size={18} />}
+                    </button>
+                  </div>
                 </div>
-              </div>}
+              )}
 
               {isRegisterMode && !verificationMode && (
                 <div>
                   <label
                     htmlFor="register-confirm-password"
-                    className="mb-1.5 ml-1 block text-xs font-semibold text-slate-600"
+                    className="mb-1.5 block text-xs font-semibold text-content-secondary"
                   >
                     Confirmar senha <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
-                    <div
-                      className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400"
+                    <span
+                      className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-content-muted"
                       aria-hidden="true"
                     >
-                      <span className="material-symbols-outlined text-[19px] leading-none">
-                        verified_user
-                      </span>
-                    </div>
+                      <ShieldCheck size={18} weight="duotone" />
+                    </span>
                     <input
                       id="register-confirm-password"
                       name="confirmPassword"
@@ -330,24 +400,25 @@ export default function LoginPage() {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Repita sua senha"
-                      className={`w-full rounded-xl border bg-slate-50/80 py-3 pl-10 pr-11 text-sm tracking-wider text-slate-800 shadow-sm transition-all placeholder:text-slate-400 hover:bg-slate-50 focus:bg-white focus:outline-none focus:ring-4 ${confirmPassword && confirmPassword !== password
-                        ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15'
-                        : 'border-slate-200/80 focus:border-[#0a5f7a] focus:ring-[#0a5f7a]/15'
-                        }`}
+                      className={`w-full rounded-xl border bg-surface-muted py-3 pl-10 pr-11 text-sm tracking-wider text-content-primary shadow-xs transition-all placeholder:text-content-muted hover:border-line-strong focus:bg-surface focus:outline-none focus:ring-4 ${
+                        confirmPassword && confirmPassword !== password
+                          ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15'
+                          : 'border-line focus:border-brand focus:ring-brand/15'
+                      }`}
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword((visible) => !visible)}
-                      aria-label={showConfirmPassword ? 'Ocultar confirmação de senha' : 'Mostrar confirmação de senha'}
-                      className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 transition-colors hover:text-slate-600 focus:outline-none"
+                      aria-label={
+                        showConfirmPassword ? 'Ocultar confirmação de senha' : 'Mostrar confirmação de senha'
+                      }
+                      className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-content-muted transition-colors hover:text-content-primary focus:outline-none cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                        {showConfirmPassword ? 'visibility_off' : 'visibility'}
-                      </span>
+                      {showConfirmPassword ? <EyeSlash size={18} /> : <Eye size={18} />}
                     </button>
                   </div>
                   {confirmPassword && confirmPassword !== password && (
-                    <p className="mt-1 ml-1 text-[11px] font-medium text-rose-600">
+                    <p className="mt-1 text-xs font-medium text-rose-600">
                       As senhas digitadas não coincidem.
                     </p>
                   )}
@@ -356,7 +427,10 @@ export default function LoginPage() {
 
               {verificationMode && (
                 <div>
-                  <label htmlFor="verification-code" className="mb-1.5 ml-1 block text-xs font-semibold text-slate-600">
+                  <label
+                    htmlFor="verification-code"
+                    className="mb-1.5 block text-xs font-semibold text-content-secondary"
+                  >
                     Código de confirmação enviado ao e-mail
                   </label>
                   <input
@@ -367,42 +441,41 @@ export default function LoginPage() {
                     pattern="[0-9]{6}"
                     required
                     value={verificationCode}
-                    onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center text-xl font-bold tracking-[0.5em]"
+                    onChange={(event) =>
+                      setVerificationCode(event.target.value.replace(/\D/g, '').slice(0, 6))
+                    }
+                    className="w-full rounded-xl border border-line bg-surface-muted px-4 py-3 text-center font-display text-xl font-bold tracking-[0.5em] text-content-strong focus:border-brand focus:bg-surface focus:outline-none focus:ring-4 focus:ring-brand/15"
                     placeholder="000000"
                   />
-                  <button type="button" onClick={() => void handleResendVerification()} disabled={isSubmitting}
-                    className="mt-2 text-xs font-semibold text-[#0a5f7a] hover:underline disabled:opacity-50">
-                    Enviar outro código
-                  </button>
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleResendVerification()}
+                      disabled={isSubmitting}
+                      className="text-xs font-semibold text-brand-text hover:underline disabled:opacity-50 cursor-pointer"
+                    >
+                      Enviar outro código
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => switchMode(false)}
+                      className="text-xs font-semibold text-content-muted hover:text-content-primary cursor-pointer"
+                    >
+                      Voltar para entrar
+                    </button>
+                  </div>
                 </div>
               )}
 
-              <div className="flex items-center justify-between px-1 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (verificationMode) {
-                      setVerificationMode(false);
-                      setVerificationCode('');
-                    }
-                    setIsRegisterMode(verificationMode ? false : !isRegisterMode);
-                    setNotice('');
-                    setConfirmPassword('');
-                  }}
-                  className="text-xs font-semibold text-[#0a5f7a] hover:underline"
-                >
-                  {verificationMode ? 'Voltar para entrar' : isRegisterMode ? 'Já possui conta? Fazer login' : 'Não tem conta? Cadastre-se'}
-                </button>
-              </div>
               {notice && (
                 <p
                   role="status"
                   aria-live="polite"
-                  className={`rounded-lg border p-3 text-xs ${isError
-                    ? 'border-rose-200 bg-rose-50 text-rose-800'
-                    : 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                    }`}
+                  className={`rounded-xl border p-3 text-xs font-medium ${
+                    isError
+                      ? 'border-rose-200 bg-rose-50 text-rose-800'
+                      : 'border-brand-border bg-brand-subtle text-brand-text'
+                  }`}
                 >
                   {notice}
                 </p>
@@ -412,7 +485,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0a5f7a] to-[#00ba7c] px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/30 transition-all hover:opacity-95 active:scale-[0.985] focus:outline-none focus:ring-4 focus:ring-[#0a5f7a]/25 disabled:opacity-50"
+                  className="vc-tactile flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-primary px-5 py-3 text-sm font-bold text-white shadow-brand transition hover:-translate-y-0.5 hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-50 cursor-pointer"
                 >
                   <span>
                     {isSubmitting
@@ -420,76 +493,80 @@ export default function LoginPage() {
                       : verificationMode
                         ? 'Confirmar e-mail'
                         : isRegisterMode
-                        ? 'Cadastrar Conta'
-                        : 'Entrar no Sistema'}
+                          ? 'Criar conta grátis'
+                          : 'Entrar no painel'}
                   </span>
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    arrow_forward
-                  </span>
+                  <ArrowRight size={17} weight="bold" aria-hidden="true" />
                 </button>
               </div>
             </form>
           </div>
 
-          <footer className="flex items-center justify-between border-t border-slate-200/60 pt-4 text-xs text-slate-400">
-            <span>Versão 1.0</span>
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-xs text-content-muted">
+            <span>VetCare · Gestão Veterinária</span>
+            <div className="flex items-center gap-3">
+              <Link href="/privacidade" className="hover:text-brand-text">
+                Privacidade
+              </Link>
+              <Link href="/termos" className="hover:text-brand-text">
+                Termos
+              </Link>
+            </div>
           </footer>
         </section>
 
-        <section className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0a5f7a] to-[#0c3e51] p-10 text-white xl:p-12 lg:flex">
+        <section className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-gradient-to-br from-brand-900 via-brand-800 to-brand-700 p-10 text-white lg:flex xl:p-12">
+          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand-400/20 blur-3xl" aria-hidden="true" />
+          <div className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-brand-300/15 blur-3xl" aria-hidden="true" />
+
           <div className="relative z-10 flex items-center justify-between">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 backdrop-blur-md">
-              <span
-                className="material-symbols-outlined text-[16px] text-[#6bfcb8]"
-                aria-hidden="true"
-              >
-                health_and_safety
-              </span>
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-white/90">
-                Plataforma Integrada
-              </span>
-            </div>
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-bold tracking-wide text-brand-100 backdrop-blur-md">
+              <ShieldCheck size={15} weight="duotone" aria-hidden="true" />
+              Plataforma Integrada
+            </span>
             <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-white/80">
-              Gestão Clínica
+              LGPD & Segurança
             </span>
           </div>
 
           <div className="relative z-10 my-auto max-w-md py-8">
-            <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-[#6bfcb8] shadow-inner backdrop-blur-md">
-              <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
-                verified
-              </span>
-            </div>
-            <h2 className="text-2xl font-bold leading-snug tracking-tight text-white xl:text-3xl">
-              Gestão clínica simples, veloz e sem atritos.
+            <h2 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-white">
+              Tudo em ordem para sua equipe cuidar melhor.
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-white/80">
-              Organize o atendimento veterinário em uma experiência limpa e prática.
+            <p className="mt-3 text-base leading-relaxed text-white/80">
+              Menos tempo procurando informações e mais clareza para organizar a rotina da clínica.
             </p>
             <div className="mt-8 space-y-3">
-              {[
-                'Agenda e histórico do paciente em um só lugar',
-                'Rotina integrada para recepção e veterinários',
-                'Acompanhamento dos atendimentos da clínica',
-              ].map((feature) => (
-                <div
-                  key={feature}
-                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3.5 backdrop-blur-sm"
-                >
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#6bfcb8]/20 text-[#6bfcb8]">
-                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                      check
+              {HIGHLIGHTS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.title}
+                    className="flex items-start gap-3.5 rounded-2xl border border-white/12 bg-white/8 p-4 backdrop-blur-sm"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-400/20 text-brand-200">
+                      <Icon size={20} weight="duotone" aria-hidden="true" />
                     </span>
+                    <div>
+                      <p className="font-display text-sm font-bold text-white">{item.title}</p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-white/75">
+                        {item.description}
+                      </p>
+                    </div>
                   </div>
-                  <span className="text-xs font-medium text-white/90">{feature}</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
-          <div className="relative z-10 flex items-center justify-between border-t border-white/15 pt-4 text-xs text-white/70">
-            <span>Gestão Veterinária</span>
-            <span className="font-mono text-[11px] tracking-wider">VetCare</span>
+          <div className="relative z-10 flex items-center justify-between border-t border-white/15 pt-4 text-xs text-white/75">
+            <span className="inline-flex items-center gap-1.5">
+              <Check size={14} weight="bold" className="text-brand-200" aria-hidden="true" />
+              Pronto para desktop e mobile
+            </span>
+            <Link href="/funcionalidades" className="font-semibold text-white hover:underline">
+              Ver funcionalidades
+            </Link>
           </div>
         </section>
       </div>

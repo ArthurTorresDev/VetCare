@@ -58,9 +58,24 @@
       text-wrap: balance;
     }
 
-    /* Smooth anchor scrolling for editorial pages */
+    /* Smooth scrolling global com compensação do header fixo */
     html {
       scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--vc-web-header-height) + 1rem);
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: none;
+    }
+
+    /* Barra de progresso de rolagem sutil */
+    .vc-scroll-progress {
+      transition: transform 90ms linear;
+      will-change: transform;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .vc-scroll-progress {
+        display: none;
+      }
     }
 
     /* ==========================================================================
@@ -239,16 +254,24 @@
     @keyframes route-enter {
       from {
         opacity: 0;
+        transform: translate3d(0, 10px, 0);
       }
 
       to {
         opacity: 1;
+        transform: translate3d(0, 0, 0);
       }
     }
 
     @keyframes route-exit {
+      from {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+
       to {
         opacity: 0;
+        transform: translate3d(0, -6px, 0);
       }
     }
 
@@ -267,16 +290,29 @@
     .route-transition {
       min-height: 100vh;
       min-height: 100dvh;
-      animation: route-enter 280ms ease-out both;
+      will-change: opacity, transform;
+      animation: route-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     .route-transition-exit {
       pointer-events: none;
-      animation: route-exit 210ms cubic-bezier(0.4, 0, 1, 1) both;
+      will-change: opacity, transform;
+      animation: route-exit 120ms cubic-bezier(0.4, 0, 1, 1) both;
     }
 
     .screen-content-transition {
-      animation: content-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      will-change: opacity, transform;
+      animation: content-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .route-transition,
+      .route-transition-exit,
+      .screen-content-transition,
+      .view-mode-transition {
+        animation: none !important;
+        transition: none !important;
+      }
     }
 
     @keyframes view-mode-enter {
@@ -482,23 +518,75 @@
       }
     }
 
-    /* Scrollbar estilizada */
+    /* Scrollbar estilizada e suave */
     ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+      width: 8px;
+      height: 8px;
     }
 
     ::-webkit-scrollbar-track {
-      background: #f1f5f9;
+      background: transparent;
     }
 
     ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 4px;
+      background-color: rgba(148, 163, 184, 0.55);
+      border-radius: 9999px;
+      border: 2px solid transparent;
+      background-clip: content-box;
     }
 
     ::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
+      background-color: rgba(100, 116, 139, 0.8);
+    }
+
+    html[data-theme='dark'] ::-webkit-scrollbar-thumb {
+      background-color: rgba(148, 163, 184, 0.35);
+    }
+
+    html[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
+      background-color: rgba(148, 163, 184, 0.58);
+    }
+
+    /* Scrollbar refinada para modais e painéis internos */
+    .vc-modal-scroll {
+      scroll-behavior: smooth;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(15, 122, 73, 0.32) transparent;
+      scrollbar-gutter: stable;
+    }
+
+    .vc-modal-scroll::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+
+    .vc-modal-scroll::-webkit-scrollbar-track {
+      background: transparent;
+      margin-block: 14px;
+    }
+
+    .vc-modal-scroll::-webkit-scrollbar-thumb {
+      background-color: rgba(15, 122, 73, 0.28);
+      border-radius: 9999px;
+      border: 3px solid transparent;
+      background-clip: content-box;
+    }
+
+    .vc-modal-scroll::-webkit-scrollbar-thumb:hover {
+      background-color: rgba(15, 122, 73, 0.52);
+    }
+
+    html[data-theme='dark'] .vc-modal-scroll {
+      scrollbar-color: rgba(69, 192, 139, 0.38) transparent;
+    }
+
+    html[data-theme='dark'] .vc-modal-scroll::-webkit-scrollbar-thumb {
+      background-color: rgba(69, 192, 139, 0.32);
+    }
+
+    html[data-theme='dark'] .vc-modal-scroll::-webkit-scrollbar-thumb:hover {
+      background-color: rgba(69, 192, 139, 0.55);
     }
 
     html[data-theme='dark'] body {

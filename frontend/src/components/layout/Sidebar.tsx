@@ -27,7 +27,11 @@ interface SidebarProps {
 interface NavItem {
   tab: TabType;
   label: string;
-  icon: React.ComponentType<{ size?: number; weight?: 'regular' | 'fill' | 'duotone'; className?: string }>;
+  icon: React.ComponentType<{
+    size?: number;
+    weight?: 'regular' | 'fill' | 'duotone';
+    className?: string;
+  }>;
   group: 'Operação' | 'Gestão' | 'Sistema';
 }
 
@@ -57,24 +61,24 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, featu
   return (
     <aside
       aria-label="Navegação principal"
-      className="sidebar fixed inset-y-0 left-0 bg-slate-950 text-white border-r border-slate-800/80 shadow-2xl flex flex-col justify-between py-5 overflow-hidden z-50"
+      className="sidebar fixed inset-y-0 left-0 z-50 flex flex-col justify-between overflow-hidden border-r border-brand-900/50 bg-[#0b261c] py-5 text-white shadow-2xl"
     >
-      <div className="flex flex-col min-h-0">
+      <div className="flex min-h-0 flex-col">
         <VetCareLogo
           size="sidebar"
           onDarkBackground
-          className="px-4 sm:px-5 mb-6"
-          wordmarkClassName="sidebar-text tracking-tight font-display"
+          className="mb-6 px-4 sm:px-5"
+          wordmarkClassName="sidebar-text font-display tracking-tight"
         />
 
-        <nav className="flex flex-col gap-4 px-2.5 overflow-y-auto no-scrollbar">
+        <nav className="no-scrollbar flex flex-col gap-4 overflow-y-auto px-2.5">
           {groups.map((group) => {
             const items = visibleItems.filter((item) => item.group === group);
             if (items.length === 0) return null;
 
             return (
               <div key={group} className="flex flex-col gap-1">
-                <span className="sidebar-text px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-0.5">
+                <span className="sidebar-text mb-0.5 px-3 text-[10px] font-bold uppercase tracking-wider text-brand-300/60">
                   {group}
                 </span>
                 {items.map(({ tab, icon: Icon, label }) => {
@@ -88,26 +92,28 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, featu
                       title={label}
                       aria-label={label}
                       aria-current={isActive ? 'page' : undefined}
-                      className={`group relative w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-all duration-150 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 ${
+                      className={`group relative flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/70 ${
                         isActive
-                          ? 'bg-emerald-500/15 text-emerald-300 font-semibold shadow-sm ring-1 ring-emerald-500/25'
-                          : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100 font-medium'
+                          ? 'bg-brand-500/20 font-bold text-brand-200 ring-1 ring-brand-400/30'
+                          : 'font-medium text-white/70 hover:bg-white/10 hover:text-white'
                       }`}
                     >
                       {isActive && (
                         <span
                           aria-hidden="true"
-                          className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-emerald-400"
+                          className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand-400"
                         />
                       )}
                       <Icon
                         size={20}
                         weight={isActive ? 'duotone' : 'regular'}
                         className={`shrink-0 transition-transform duration-150 group-hover:scale-105 ${
-                          isActive ? 'text-emerald-400' : 'text-slate-400 group-hover:text-slate-200'
+                          isActive ? 'text-brand-300' : 'text-white/65 group-hover:text-white'
                         }`}
                       />
-                      <span className="sidebar-text text-[13.5px] leading-none truncate">{label}</span>
+                      <span className="sidebar-text truncate text-[13.5px] leading-none">
+                        {label}
+                      </span>
                     </button>
                   );
                 })}
@@ -117,20 +123,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, featu
         </nav>
       </div>
 
-      <div className="px-3 pt-3 border-t border-slate-800/80">
+      <div className="border-t border-white/10 px-3 pt-3">
         <div
-          className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center gap-3"
+          className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-2.5"
           title="Sistema operacional"
           role="status"
           aria-label="Sistema operacional"
         >
           <span className="relative flex h-2.5 w-2.5 shrink-0">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]" />
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-400 opacity-60" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-brand-400 shadow-[0_0_8px_rgba(69,192,139,0.7)]" />
           </span>
-          <div className="sidebar-text flex flex-col min-w-0">
-            <span className="text-xs font-medium text-slate-200 truncate">Sistema online</span>
-            <span className="text-[10px] text-slate-500 truncate">Sincronizado</span>
+          <div className="sidebar-text flex min-w-0 flex-col">
+            <span className="truncate text-xs font-semibold text-white/90">Sistema online</span>
+            <span className="truncate text-[10px] text-white/55">Sincronizado</span>
           </div>
         </div>
       </div>

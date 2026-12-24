@@ -24,7 +24,7 @@ export function SiteFooter() {
               <li><Link href="/plataforma" className="hover:text-brand-text">Plataforma</Link></li>
               <li><Link href="/funcionalidades" className="hover:text-brand-text">Funcionalidades</Link></li>
               <li><Link href="/planos" className="hover:text-brand-text">Planos</Link></li>
-              <li><Link href="/blog" className="hover:text-brand-text">Blog</Link></li>
+              <li><Link href="/blog" className="hover:text-brand-text">Blogs</Link></li>
             </ul>
           </div>
 

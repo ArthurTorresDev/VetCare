@@ -10,45 +10,55 @@ export const DidacticTipBanner: React.FC = () => {
   const [isDismissed, setIsDismissed] = useState(false);
 
   useEffect(() => {
-    setIsDismissed(Boolean(user && sessionStorage.getItem(`${DISMISSED_KEY}.${user.id}`) === 'true'));
+    setIsDismissed(
+      Boolean(user && sessionStorage.getItem(`${DISMISSED_KEY}.${user.id}`) === 'true'),
+    );
   }, [user?.id]);
 
   if (isDismissed) return null;
 
   return (
-    <div className="bg-gradient-to-r from-emerald-50 via-teal-50 to-sky-50 border border-emerald-200/70 rounded-xl p-4 mb-6 shadow-sm flex items-start justify-between gap-4">
-      <div className="flex items-start gap-3">
-        <div className="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm shadow-emerald-500/30">
-          <i className="ph-fill ph-lightbulb text-lg"></i>
+    <div className="flex items-start justify-between gap-4 rounded-2xl border border-brand-border bg-brand-subtle p-4 shadow-card sm:p-5">
+      <div className="flex items-start gap-3.5">
+        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-primary text-white shadow-brand">
+          <i className="ph-fill ph-lightbulb text-lg" aria-hidden="true"></i>
         </div>
         <div>
-          <h4 className="text-sm font-bold text-slate-800">
+          <h4 className="font-display text-sm font-bold text-content-strong">
             Dica rápida para a Recepção & Atendimento
           </h4>
-          <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-            • <strong>Agendamento Rápido:</strong> Clique em qualquer horário vazio na visualização{' '}
-            <span className="font-semibold text-emerald-700">Grade</span> para abrir o formulário
-            com o dia e hora já preenchidos.
-            <br />• <strong>Remarcação por Arraste:</strong> Arraste um agendamento na{' '}
-            <span className="font-semibold text-emerald-700">Grade</span> para outro dia ou horário
-            para remarcar com confirmação.
-            <br />• <strong>Proteção de Conflito:</strong> O sistema detecta sobreposição de horários
-            e avisa antes de salvar para evitar atendimentos duplicados.
-          </p>
+          <ul className="mt-1.5 space-y-1 text-xs leading-relaxed text-content-secondary">
+            <li>
+              <strong className="text-content-strong">Agendamento Rápido:</strong> clique em qualquer
+              horário vazio na visualização{' '}
+              <span className="font-bold text-brand-text">Grade</span> para abrir o formulário já
+              preenchido.
+            </li>
+            <li>
+              <strong className="text-content-strong">Remarcação por Arraste:</strong> arraste um
+              atendimento na <span className="font-bold text-brand-text">Grade</span> para outro dia
+              ou horário.
+            </li>
+            <li>
+              <strong className="text-content-strong">Proteção de Conflito:</strong> o sistema detecta
+              sobreposição e avisa antes de salvar.
+            </li>
+          </ul>
         </div>
       </div>
 
       <button
+        type="button"
         onClick={() => {
           if (user) sessionStorage.setItem(`${DISMISSED_KEY}.${user.id}`, 'true');
           setIsDismissed(true);
         }}
-        className="text-slate-500 hover:text-slate-700 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-white transition-colors text-xs font-semibold cursor-pointer shrink-0"
+        className="vc-tactile shrink-0 cursor-pointer rounded-xl border border-brand-border bg-surface px-3 py-1.5 text-xs font-bold text-brand-text transition-colors hover:bg-surface-raised"
         title="Dispensar dica"
         aria-label="Dispensar dica"
       >
         <span className="flex items-center gap-1">
-          <i className="ph ph-check text-xs"></i>
+          <i className="ph ph-check text-xs" aria-hidden="true"></i>
           Entendido
         </span>
       </button>

@@ -23,7 +23,7 @@ export const ToastContainer: React.FC<ToastProps> = ({ toasts, onDismiss }) => {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-6 right-6 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"
+      className="pointer-events-none fixed bottom-6 right-6 z-[100] flex w-full max-w-sm flex-col gap-2.5"
     >
       {toasts.map((t) => {
         const isSuccess = t.type === 'success';
@@ -34,18 +34,18 @@ export const ToastContainer: React.FC<ToastProps> = ({ toasts, onDismiss }) => {
           <div
             key={t.id}
             role="alert"
-            className={`pointer-events-auto flex items-start gap-3 p-4 rounded-xl shadow-lg border backdrop-blur-md transition-all duration-300 animate-slideUp ${
+            className={`modal-panel-enter pointer-events-auto flex items-start gap-3 rounded-2xl border p-4 shadow-modal backdrop-blur-md transition-all duration-300 ${
               isSuccess
-                ? 'bg-emerald-900/95 border-emerald-700 text-white'
+                ? 'border-brand-700 bg-[#0b261c]/95 text-white'
                 : isError
-                ? 'bg-rose-900/95 border-rose-700 text-white'
-                : isWarning
-                ? 'bg-amber-900/95 border-amber-700 text-white'
-                : 'bg-slate-900/95 border-slate-700 text-white'
+                  ? 'border-rose-700 bg-rose-950/95 text-white'
+                  : isWarning
+                    ? 'border-amber-700 bg-amber-950/95 text-white'
+                    : 'border-slate-700 bg-slate-900/95 text-white'
             }`}
           >
-            <div className="shrink-0 mt-0.5">
-              {isSuccess && <CheckCircle size={20} weight="fill" className="text-emerald-400" />}
+            <div className="mt-0.5 shrink-0">
+              {isSuccess && <CheckCircle size={20} weight="fill" className="text-brand-300" />}
               {isError && <WarningCircle size={20} weight="fill" className="text-rose-400" />}
               {isWarning && <Warning size={20} weight="fill" className="text-amber-400" />}
               {!isSuccess && !isError && !isWarning && (
@@ -53,14 +53,17 @@ export const ToastContainer: React.FC<ToastProps> = ({ toasts, onDismiss }) => {
               )}
             </div>
 
-            <div className="flex-1 min-w-0">
-              <h4 className="text-sm font-bold leading-tight">{t.title}</h4>
-              {t.message && <p className="text-xs text-slate-200 mt-1 leading-snug">{t.message}</p>}
+            <div className="min-w-0 flex-1">
+              <h4 className="font-display text-sm font-bold leading-tight">{t.title}</h4>
+              {t.message && (
+                <p className="mt-1 text-xs leading-snug text-white/80">{t.message}</p>
+              )}
             </div>
 
             <button
+              type="button"
               onClick={() => onDismiss(t.id)}
-              className="text-slate-400 hover:text-white p-1 rounded-md transition-colors"
+              className="cursor-pointer rounded-lg p-1 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
               aria-label="Fechar notificação"
             >
               <X size={14} weight="bold" />

@@ -15,8 +15,12 @@ const securityHeaders = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  compress: true,
   poweredByHeader: false,
   transpilePackages: ['@vetcare/shared', '@vetcare/ui'],
+  experimental: {
+    optimizePackageImports: ['@phosphor-icons/react', '@vetcare/shared', '@vetcare/ui', 'date-fns'],
+  },
   allowedDevOrigins: ['localhost', '127.0.0.1', '192.168.1.12'],
   images: {
     formats: ['image/avif', 'image/webp'],
@@ -39,6 +43,15 @@ const nextConfig = {
           {
             key: 'Cache-Control',
             value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
+        source: '/manifest.webmanifest',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400, stale-while-revalidate=604800',
           },
         ],
       },

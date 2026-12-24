@@ -22,91 +22,121 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
   canCreateServices = true,
   onGoToPlans,
 }) => {
+  const activeCount = services.filter((s) => s.isActive).length;
+
   return (
-    <div>
-      <div className="bg-white rounded-xl border border-slate-200/80 p-3 mb-3 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-2.5">
-        <div>
-          <h2 className="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
-            <i className="ph ph-stethoscope text-emerald-600 text-lg"></i>
-            Catálogo de Serviços da Clínica
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Administre procedimentos, durações padrão, valores, orientações e recursos necessários para o atendimento.
-          </p>
+    <div className="space-y-4">
+      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-6 md:flex-row md:items-center">
+        <div className="flex items-start gap-3.5">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-subtle text-brand-text">
+            <i className="ph ph-stethoscope text-xl" aria-hidden="true"></i>
+          </span>
+          <div>
+            <h2 className="font-display text-lg font-extrabold tracking-tight text-content-strong sm:text-xl">
+              Catálogo de Serviços Clínicos
+            </h2>
+            <p className="mt-0.5 text-xs text-content-secondary sm:text-sm">
+              Administre procedimentos, durações padrão, valores, orientações e recursos necessários.
+            </p>
+          </div>
         </div>
 
-        {canCreateServices ? (
-          <button
-            onClick={onOpenNewServiceModal}
-            className="bg-emerald-500 hover:bg-emerald-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm shadow-emerald-500/20 shrink-0"
-          >
-            <i className="ph ph-plus-circle text-base"></i> Novo Serviço Clínico
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onGoToPlans}
-            className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
-            title="No plano Free você pode editar os serviços padrão; criação liberada no Básico+."
-          >
-            <i className="ph ph-sparkle text-sm"></i>
-            Criar serviços: Plano Básico+
-          </button>
-        )}
-      </div>
+        <div className="flex items-center justify-between gap-4 sm:justify-end">
+          <div className="hidden text-right sm:block">
+            <span className="block font-display text-sm font-bold text-content-strong">
+              {services.length} {services.length === 1 ? 'serviço' : 'serviços'}
+            </span>
+            <span className="text-xs font-medium text-brand-text">
+              {activeCount} {activeCount === 1 ? 'ativo' : 'ativos'}
+            </span>
+          </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
+          {canCreateServices ? (
+            <button
+              type="button"
+              onClick={onOpenNewServiceModal}
+              className="vc-tactile flex shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-brand-primary px-4 py-2.5 text-xs font-bold text-white shadow-brand transition hover:-translate-y-0.5 hover:bg-brand-hover"
+            >
+              <i className="ph ph-plus-circle text-base" aria-hidden="true"></i>
+              Novo Serviço Clínico
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onGoToPlans}
+              className="vc-tactile flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-800 transition-colors hover:bg-amber-100"
+              title="No plano Free você pode editar os serviços padrão; criação liberada no Básico+."
+            >
+              <i className="ph ph-sparkle text-sm" aria-hidden="true"></i>
+              Criar serviços: Plano Básico+
+            </button>
+          )}
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {services.map((s) => (
-          <div
+          <article
             key={s.id}
-            className={`bg-white rounded-xl border p-3 shadow-sm flex flex-col justify-between transition-all hover:shadow-md ${s.isActive ? 'border-slate-200/90' : 'border-slate-200 opacity-60 bg-slate-50/60'
-              }`}
+            className={`vc-tactile flex flex-col justify-between rounded-2xl border p-5 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-card-hover ${
+              s.isActive
+                ? 'border-line bg-surface hover:border-brand-border'
+                : 'border-line bg-surface-muted opacity-65'
+            }`}
           >
             <div>
-              <div className="flex justify-between items-start mb-2">
-                <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 flex items-center gap-1.5">
+              <div className="mb-3.5 flex items-start justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-raised px-2.5 py-1 text-xs font-bold text-content-primary">
                   <span
-                    className="w-2 h-2 rounded-full"
-                    style={{ backgroundColor: s.colorHex || '#0284c7' }}
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: s.colorHex || '#15965b' }}
                   ></span>
                   {s.category}
                 </span>
 
                 <button
+                  type="button"
                   onClick={() => onToggleActive(s.id, s.isActive)}
-                  className={`text-xs font-bold px-2.5 py-0.5 rounded-full border transition-colors cursor-pointer ${s.isActive
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
-                      : 'bg-slate-100 border-slate-300 text-slate-600 hover:bg-slate-200'
-                    }`}
+                  className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-bold transition-colors ${
+                    s.isActive
+                      ? 'border-brand-border bg-brand-subtle text-brand-text hover:bg-brand-100'
+                      : 'border-line bg-surface-raised text-content-secondary hover:bg-surface'
+                  }`}
                   title="Clique para alternar situação ativo/inativo"
                 >
                   <span className="flex items-center gap-1">
-                    <i className={`ph ${s.isActive ? 'ph-check' : 'ph-x'} text-xs`}></i>
+                    <i className={`ph ${s.isActive ? 'ph-check' : 'ph-x'} text-xs`} aria-hidden="true"></i>
                     {s.isActive ? 'Ativo' : 'Inativo'}
                   </span>
                 </button>
               </div>
 
-              <h3 className="font-bold text-slate-800 text-sm mb-0.5">{s.name}</h3>
+              <h3 className="font-display text-base font-bold leading-snug text-content-strong">
+                {s.name}
+              </h3>
               {s.description && (
-                <p className="text-[11px] text-slate-500 mb-2 leading-snug line-clamp-2">{s.description}</p>
+                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-content-secondary">
+                  {s.description}
+                </p>
               )}
 
-              <div className="space-y-1 text-[11px] text-slate-600 border-t border-slate-100 pt-2">
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Duração Padrão:</span>
-                  <span className="font-semibold text-slate-700">
-                    {s.durationMinutes > 0 ? `${s.durationMinutes} minutos` : 'Sem duração fixa'}
+              <div className="mt-3.5 space-y-1.5 border-t border-line pt-3 text-xs text-content-secondary">
+                <div className="flex justify-between gap-2">
+                  <span className="text-content-muted">Duração padrão:</span>
+                  <span className="font-semibold text-content-primary">
+                    {s.durationMinutes > 0 ? `${s.durationMinutes} min` : 'Sem duração fixa'}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Valor Estimado:</span>
-                  <span className="font-bold text-slate-800">{formatCurrencyBRL(s.price)}</span>
+                <div className="flex justify-between gap-2">
+                  <span className="text-content-muted">Valor estimado:</span>
+                  <span className="font-display font-extrabold tabular-nums text-content-strong">
+                    {formatCurrencyBRL(s.price)}
+                  </span>
                 </div>
                 {s.requiredProfessional && (
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Profissional Necessário:</span>
-                    <span className="font-medium text-slate-700 truncate max-w-[170px]">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-content-muted">Profissional:</span>
+                    <span className="max-w-[170px] truncate font-medium text-content-primary">
                       {s.requiredProfessional}
                     </span>
                   </div>
@@ -114,43 +144,48 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
               </div>
 
               {s.instructions && (
-                <div className="mt-2 p-2 rounded-lg bg-slate-50 border border-slate-100 text-[11px] text-slate-500 leading-snug">
-                  <strong className="text-slate-700 block mb-0.5">Orientações de preparo:</strong>
+                <div className="mt-3 rounded-xl border border-line bg-surface-muted p-2.5 text-[11px] leading-snug text-content-secondary">
+                  <strong className="mb-0.5 block text-content-primary">
+                    Orientações de preparo:
+                  </strong>
                   <span className="line-clamp-2">{s.instructions}</span>
                 </div>
               )}
             </div>
 
-            <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
-              <span className="text-[11px] text-slate-400">ID: {s.id}</span>
-              <div className="flex items-center gap-2">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+              <span className="text-[11px] font-medium text-content-muted">ID: {s.id}</span>
+              <div className="flex items-center gap-1.5">
                 {onEditService && (
                   <button
+                    type="button"
                     onClick={() => onEditService(s)}
-                    className="text-xs text-slate-600 hover:text-emerald-600 font-semibold px-2 py-1 rounded hover:bg-emerald-50 transition-colors cursor-pointer inline-flex items-center gap-1"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-content-secondary transition-colors hover:bg-brand-subtle hover:text-brand-text"
                     title="Editar serviço"
                   >
-                    <i className="ph ph-pencil-simple text-xs"></i>
+                    <i className="ph ph-pencil-simple text-xs" aria-hidden="true"></i>
                     Editar
                   </button>
                 )}
                 {onDeleteService && canCreateServices && (
                   <button
+                    type="button"
                     onClick={() => onDeleteService(s.id, s.name)}
-                    className="text-xs text-rose-500 hover:text-rose-700 font-semibold px-2 py-1 rounded hover:bg-rose-50 transition-colors cursor-pointer"
+                    className="cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-50 hover:text-rose-700"
                   >
                     Excluir
                   </button>
                 )}
                 <button
+                  type="button"
                   onClick={() => onToggleActive(s.id, s.isActive)}
-                  className="text-xs font-semibold text-slate-600 hover:text-emerald-600 transition-colors cursor-pointer"
+                  className="cursor-pointer rounded-lg px-2 py-1.5 text-xs font-semibold text-content-secondary transition-colors hover:bg-surface-raised hover:text-brand-text"
                 >
-                  {s.isActive ? 'Pausar serviço' : 'Reativar serviço'}
+                  {s.isActive ? 'Pausar' : 'Reativar'}
                 </button>
               </div>
             </div>
-          </div>
+          </article>
         ))}
       </div>
     </div>

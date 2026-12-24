@@ -17,6 +17,8 @@ export function useRouteTransition() {
   return useContext(RouteTransitionContext);
 }
 
+const EXIT_DURATION_MS = 120;
+
 export function RouteTransition({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -35,9 +37,22 @@ export function RouteTransition({ children }: { children: ReactNode }) {
       else router.push(href);
     };
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced) {
       goToRoute();
       return;
+    }
+
+    // Inicia prefetch silencioso antes da transição de saída
+    if (typeof router.prefetch === 'function' && !href.startsWith('#')) {
+      try {
+        router.prefetch(href);
+      } catch {
+        // Ignora caso prefetch não esteja disponível em rota dinâmica
+      }
     }
 
     exitPath.current = pathname;
@@ -45,7 +60,7 @@ export function RouteTransition({ children }: { children: ReactNode }) {
     navigationTimer.current = window.setTimeout(() => {
       navigationTimer.current = null;
       goToRoute();
-    }, 210);
+    }, EXIT_DURATION_MS);
   }, [router, pathname]);
 
   useEffect(() => {
@@ -73,7 +88,21 @@ export function RouteTransition({ children }: { children: ReactNode }) {
     if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
 
     const destination = new URL(link.href);
-    if (destination.origin !== window.location.origin || destination.pathname === pathname) return;
+    if (destination.origin !== window.location.origin) return;
+
+    // Âncora na mesma página: scroll suave com compensação do header fixo (scroll-padding-top)
+    if (destination.pathname === pathname && destination.hash) {
+      const targetEl = document.getElementById(destination.hash.slice(1));
+      if (targetEl) {
+        event.preventDefault();
+        const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        targetEl.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
+        window.history.replaceState(null, '', `${destination.pathname}${destination.search}${destination.hash}`);
+      }
+      return;
+    }
+
+    if (destination.pathname === pathname) return;
 
     event.preventDefault();
     navigate(`${destination.pathname}${destination.search}${destination.hash}`, 'push');

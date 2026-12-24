@@ -71,21 +71,21 @@ class DatabaseConnection {
     const pool = new Pool({
       connectionString: databaseUrl,
       ssl: sslConfig,
-      max: 15,
-      min: 2,
+      max: env.isProduction ? 15 : 8,
+      min: 0,
       keepAlive: true,
       keepAliveInitialDelayMillis: 10000,
-      idleTimeoutMillis: 30000,
+      idleTimeoutMillis: 20000,
       connectionTimeoutMillis: 10000,
     });
 
     pool.on('error', (err) => {
-      console.error('[Database] Erro inesperado em cliente ocioso do pool PostgreSQL:', err.message);
+      console.warn('[Database] Cliente ocioso desconectado do pool PostgreSQL:', err.message);
     });
 
     pool.on('connect', (client) => {
       client.on('error', (err) => {
-        console.error('[Database] Erro de conexão em cliente PostgreSQL:', err.message);
+        console.warn('[Database] Conexão reiniciada no cliente PostgreSQL:', err.message);
       });
     });
 

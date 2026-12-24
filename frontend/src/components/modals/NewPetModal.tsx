@@ -104,56 +104,90 @@ export const NewPetModal: React.FC<NewPetModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedTutor?.id, isEditing]);
 
+  useEffect(() => {
+    if (!selectedTutor) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !submitting) onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedTutor, submitting, onClose]);
+
   if (!selectedTutor) return null;
+
+  const fieldClass =
+    'mt-1 w-full rounded-xl border border-line bg-surface-muted px-3.5 py-2.5 text-sm text-content-primary placeholder:text-content-muted transition-colors hover:border-line-strong focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/25';
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fadeIn"
+      aria-labelledby="pet-modal-title"
+      className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm modal-backdrop-enter"
     >
-      <div className="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-100 max-h-[90dvh] overflow-y-auto">
-        <div className="flex justify-between items-center mb-4">
-          <div>
-            <h3 className="text-lg font-bold text-slate-800">
-              {isEditing ? 'Editar Dados do Pet' : 'Cadastrar Novo Pet'}
-            </h3>
-            <p className="text-xs text-slate-400">
-              Tutor responsável: <strong className="text-slate-700">{selectedTutor.name}</strong>
-            </p>
+      <div className="my-auto max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-line bg-surface p-6 shadow-modal sm:p-7 modal-panel-enter">
+        <div className="mb-5 flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-subtle text-brand-text border border-brand-border/60">
+              <i className="ph-fill ph-paw-print text-xl" aria-hidden="true" />
+            </div>
+            <div>
+              <h3
+                id="pet-modal-title"
+                className="font-display text-lg font-extrabold tracking-tight text-content-strong"
+              >
+                {isEditing ? 'Editar Dados do Pet' : 'Cadastrar Novo Pet'}
+              </h3>
+              <p className="text-xs text-content-secondary">
+                Tutor: <strong className="font-semibold text-content-primary">{selectedTutor.name}</strong>
+              </p>
+            </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center cursor-pointer transition-colors"
+            disabled={submitting}
+            aria-label="Fechar formulário"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface-muted text-content-muted transition-colors hover:bg-surface-raised hover:text-content-primary disabled:opacity-50"
           >
-            <i className="ph ph-x text-base"></i>
+            <i className="ph ph-x text-base" aria-hidden="true" />
           </button>
         </div>
 
         {error && (
-          <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs p-3 rounded-lg mb-3 flex items-center gap-1.5">
-            <i className="ph ph-warning-circle text-base text-rose-500 shrink-0"></i>
+          <div
+            role="alert"
+            className="mb-4 flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs text-rose-700"
+          >
+            <i className="ph-fill ph-warning-circle shrink-0 text-base text-rose-500" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={onSubmit} className="space-y-3">
+        <form onSubmit={onSubmit} className="space-y-4">
           <div>
-            <label className="text-xs font-semibold text-slate-700">Nome do Animal:</label>
+            <label htmlFor="pet-name" className="text-xs font-semibold text-content-secondary">
+              Nome do Animal <span className="text-rose-500">*</span>
+            </label>
             <input
+              id="pet-name"
               type="text"
               required
+              autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ex: Rex, Thor, Mel..."
-              className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
+              className={fieldClass}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold text-slate-700">Espécie:</label>
+              <label htmlFor="pet-species" className="text-xs font-semibold text-content-secondary">
+                Espécie
+              </label>
               <select
+                id="pet-species"
                 value={speciesSelectValue}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -169,7 +203,7 @@ export const NewPetModal: React.FC<NewPetModalProps> = ({
                     setBreed('');
                   }
                 }}
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
+                className={fieldClass}
               >
                 {STANDARD_SPECIES.map((item) => (
                   <option key={item} value={item}>
@@ -181,11 +215,14 @@ export const NewPetModal: React.FC<NewPetModalProps> = ({
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-700">Sexo:</label>
+              <label htmlFor="pet-sex" className="text-xs font-semibold text-content-secondary">
+                Sexo
+              </label>
               <select
+                id="pet-sex"
                 value={sex}
                 onChange={(e) => setSex(e.target.value as 'Macho' | 'Fêmea')}
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
+                className={fieldClass}
               >
                 <option value="Macho">Macho</option>
                 <option value="Fêmea">Fêmea</option>
@@ -195,8 +232,11 @@ export const NewPetModal: React.FC<NewPetModalProps> = ({
 
           {speciesSelectValue === CUSTOM_SPECIES_OPTION && (
             <div>
-              <label className="text-xs font-semibold text-slate-700">Qual espécie?</label>
+              <label htmlFor="pet-species-custom" className="text-xs font-semibold text-content-secondary">
+                Qual espécie? <span className="text-rose-500">*</span>
+              </label>
               <input
+                id="pet-species-custom"
                 type="text"
                 required
                 maxLength={50}
@@ -204,14 +244,17 @@ export const NewPetModal: React.FC<NewPetModalProps> = ({
                 onChange={(e) => setSpecies(e.target.value)}
                 placeholder="Ex: Ouriço, Mini Vaca, Arara..."
                 autoFocus
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
+                className={fieldClass}
               />
             </div>
           )}
 
           <div>
-            <label className="text-xs font-semibold text-slate-700">Raça:</label>
+            <label htmlFor="pet-breed" className="text-xs font-semibold text-content-secondary">
+              Raça
+            </label>
             <select
+              id="pet-breed"
               value={breedSelectValue}
               onChange={(e) => {
                 const val = e.target.value;
@@ -223,7 +266,7 @@ export const NewPetModal: React.FC<NewPetModalProps> = ({
                   setBreed(val);
                 }
               }}
-              className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
+              className={fieldClass}
             >
               <option value="">Selecione uma raça...</option>
               {breedSuggestions.map((item) => (
@@ -241,59 +284,70 @@ export const NewPetModal: React.FC<NewPetModalProps> = ({
                 onChange={(e) => setBreed(e.target.value)}
                 placeholder="Digite a raça manualmente..."
                 autoFocus
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-2"
+                className={`${fieldClass} mt-2`}
               />
             )}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold text-slate-700">Nascimento:</label>
+              <label htmlFor="pet-birthdate" className="text-xs font-semibold text-content-secondary">
+                Nascimento
+              </label>
               <input
+                id="pet-birthdate"
                 type="date"
                 value={birthDate}
                 onChange={(e) => setBirthDate(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
+                className={`${fieldClass} tabular-nums`}
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-700">Peso (kg):</label>
+              <label htmlFor="pet-weight" className="text-xs font-semibold text-content-secondary">
+                Peso (kg)
+              </label>
               <input
+                id="pet-weight"
                 type="number"
                 step="0.1"
                 min="0"
                 value={weightKg}
                 onChange={(e) => setWeightKg(e.target.value)}
                 placeholder="Ex: 12.5"
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
+                className={`${fieldClass} tabular-nums`}
               />
             </div>
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-slate-700">Observações Clínicas:</label>
+            <label htmlFor="pet-notes" className="text-xs font-semibold text-content-secondary">
+              Observações Clínicas
+            </label>
             <textarea
+              id="pet-notes"
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Alergias, temperamento, restrições..."
-              className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
-            ></textarea>
+              className={fieldClass}
+            />
           </div>
 
-          <div className="flex justify-end gap-2 pt-3">
+          <div className="flex justify-end gap-2.5 border-t border-line pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 text-xs font-medium cursor-pointer hover:bg-slate-50"
+              disabled={submitting}
+              className="cursor-pointer rounded-xl border border-line bg-surface px-4 py-2.5 text-xs font-bold text-content-secondary transition-colors hover:bg-surface-raised disabled:opacity-50"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="bg-emerald-500 hover:bg-emerald-600 text-white font-medium text-xs px-5 py-2 rounded-lg cursor-pointer disabled:opacity-60 transition-colors"
+              className="vc-tactile inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-primary px-5 py-2.5 text-xs font-bold text-white shadow-brand transition-colors hover:bg-brand-hover disabled:cursor-wait disabled:opacity-60"
             >
+              {submitting && <i className="ph ph-spinner animate-spin text-sm" aria-hidden="true" />}
               {submitting ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Salvar Pet do Tutor'}
             </button>
           </div>

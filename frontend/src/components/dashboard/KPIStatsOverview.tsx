@@ -16,88 +16,107 @@ interface KPIStatsOverviewProps {
 }
 
 export const KPIStatsOverview: React.FC<KPIStatsOverviewProps> = ({ stats, periodFilter }) => {
-  const periodLabel = periodFilter === 'HOJE' ? 'hoje' : periodFilter === 'SEMANA' ? 'na semana' : periodFilter === 'MES' ? 'no mês' : 'no ano';
-  const periodTitle = periodFilter === 'HOJE' ? 'Previsto hoje' : periodFilter === 'SEMANA' ? 'Previsto na semana' : periodFilter === 'MES' ? 'Previsto no mês' : 'Previsto no ano';
+  const periodLabel =
+    periodFilter === 'HOJE'
+      ? 'hoje'
+      : periodFilter === 'SEMANA'
+        ? 'na semana'
+        : periodFilter === 'MES'
+          ? 'no mês'
+          : 'no ano';
+  const periodTitle =
+    periodFilter === 'HOJE'
+      ? 'Previsto hoje'
+      : periodFilter === 'SEMANA'
+        ? 'Previsto na semana'
+        : periodFilter === 'MES'
+          ? 'Previsto no mês'
+          : 'Previsto no ano';
+
+  const items = [
+    {
+      label: 'Hoje',
+      value: String(stats.totalToday),
+      caption: 'Consultas agendadas',
+      icon: CalendarCheck,
+      iconClass: 'bg-sky-50 text-sky-600 ring-1 ring-sky-200/70',
+      pulse: false,
+      captionClass: 'text-content-muted',
+      spanClass: '',
+    },
+    {
+      label: 'No Consultório',
+      value: String(stats.inProgress),
+      caption: 'Em atendimento agora',
+      icon: Stethoscope,
+      iconClass: 'bg-amber-50 text-amber-600 ring-1 ring-amber-200/70',
+      pulse: stats.inProgress > 0,
+      captionClass: 'text-content-muted',
+      spanClass: '',
+    },
+    {
+      label: 'Confirmados',
+      value: String(stats.confirmed),
+      caption: 'Presença confirmada',
+      icon: CheckCircle,
+      iconClass: 'bg-brand-subtle text-brand-text ring-1 ring-brand-border',
+      pulse: false,
+      captionClass: 'text-content-muted',
+      spanClass: '',
+    },
+    {
+      label: 'Finalizados',
+      value: String(stats.completed),
+      caption: 'Atendimentos concluídos',
+      icon: SealCheck,
+      iconClass: 'bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200/70',
+      pulse: false,
+      captionClass: 'text-content-muted',
+      spanClass: '',
+    },
+    {
+      label: periodTitle,
+      value: formatCurrencyBRL(stats.revenueProjected),
+      caption: `${stats.occupancyRatePct}% de ocupação ${periodLabel}`,
+      icon: CurrencyCircleDollar,
+      iconClass: 'bg-brand-subtle text-brand-text ring-1 ring-brand-border',
+      pulse: false,
+      captionClass: 'text-brand-text font-semibold',
+      spanClass: 'col-span-2 sm:col-span-1',
+    },
+  ];
+
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-      {/* 1. Hoje */}
-      <div className="bg-white rounded-xl border border-slate-200/80 p-2.5 sm:p-3 shadow-sm hover:border-slate-300 transition-colors">
-        <div className="flex items-center justify-between mb-1">
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-            Hoje
-          </span>
-          <span className="w-7 h-7 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center ring-1 ring-sky-200/60">
-            <CalendarCheck size={16} weight="duotone" />
-          </span>
-        </div>
-        <p className="text-xl font-bold text-slate-800 leading-tight">{stats.totalToday}</p>
-        <p className="text-[11px] text-slate-400 mt-0.5 truncate">Consultas agendadas p/ hoje</p>
-      </div>
-
-      {/* 2. Em Atendimento */}
-      <div className="bg-white rounded-xl border border-slate-200/80 p-2.5 sm:p-3 shadow-sm hover:border-slate-300 transition-colors">
-        <div className="flex items-center justify-between mb-1">
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-            No Consultório
-          </span>
-          <span className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center ring-1 ring-amber-200/60">
-            <Stethoscope size={16} weight="duotone" />
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <p className="text-xl font-bold text-slate-800 leading-tight">{stats.inProgress}</p>
-          {stats.inProgress > 0 && (
-            <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
-          )}
-        </div>
-        <p className="text-[11px] text-slate-400 mt-0.5 truncate">Em atendimento no momento</p>
-      </div>
-
-      {/* 3. Confirmados */}
-      <div className="bg-white rounded-xl border border-slate-200/80 p-2.5 sm:p-3 shadow-sm hover:border-slate-300 transition-colors">
-        <div className="flex items-center justify-between mb-1">
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-            Confirmados
-          </span>
-          <span className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center ring-1 ring-emerald-200/60">
-            <CheckCircle size={16} weight="duotone" />
-          </span>
-        </div>
-        <p className="text-xl font-bold text-slate-800 leading-tight">{stats.confirmed}</p>
-        <p className="text-[11px] text-slate-400 mt-0.5 truncate">Presença confirmada</p>
-      </div>
-
-      {/* 4. Concluídos */}
-      <div className="bg-white rounded-xl border border-slate-200/80 p-2.5 sm:p-3 shadow-sm hover:border-slate-300 transition-colors">
-        <div className="flex items-center justify-between mb-1">
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-            Finalizados
-          </span>
-          <span className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center ring-1 ring-indigo-200/60">
-            <SealCheck size={16} weight="duotone" />
-          </span>
-        </div>
-        <p className="text-xl font-bold text-slate-800 leading-tight">{stats.completed}</p>
-        <p className="text-[11px] text-slate-400 mt-0.5 truncate">Atendimentos concluídos</p>
-      </div>
-
-      {/* 5. Previsão de Faturamento */}
-      <div className="bg-white rounded-xl border border-slate-200/80 p-2.5 sm:p-3 shadow-sm hover:border-slate-300 transition-colors col-span-2 sm:col-span-1">
-        <div className="flex items-center justify-between mb-1">
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider truncate">
-            {periodTitle}
-          </span>
-          <span className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center ring-1 ring-emerald-200/60 shrink-0">
-            <CurrencyCircleDollar size={16} weight="duotone" />
-          </span>
-        </div>
-        <p className="text-lg font-bold text-slate-800 leading-tight">
-          {formatCurrencyBRL(stats.revenueProjected)}
-        </p>
-        <p className="text-[11px] text-emerald-600 font-medium mt-0.5 truncate">
-          {stats.occupancyRatePct}% de ocupação {periodLabel}
-        </p>
-      </div>
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      {items.map((item) => {
+        const Icon = item.icon;
+        return (
+          <div
+            key={item.label}
+            className={`rounded-2xl border border-line bg-surface p-4 shadow-card transition-all hover:border-brand-border hover:shadow-card-hover ${item.spanClass}`}
+          >
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="truncate text-[11px] font-bold uppercase tracking-wider text-content-muted">
+                {item.label}
+              </span>
+              <span
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${item.iconClass}`}
+              >
+                <Icon size={18} weight="duotone" aria-hidden="true" />
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <p className="font-display text-2xl font-extrabold leading-tight tracking-tight text-content-strong tabular-nums">
+                {item.value}
+              </p>
+              {item.pulse && (
+                <span className="h-2 w-2 rounded-full bg-amber-500 animate-ping" aria-hidden="true" />
+              )}
+            </div>
+            <p className={`mt-1 truncate text-xs ${item.captionClass}`}>{item.caption}</p>
+          </div>
+        );
+      })}
     </div>
   );
 };

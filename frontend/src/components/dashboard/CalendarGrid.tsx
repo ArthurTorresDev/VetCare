@@ -95,16 +95,18 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
     });
 
     return (
-      <div className="flex-1 min-h-0 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
         {/* Barra de título do Mês */}
-        <div className="px-4 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between shrink-0">
+        <div className="flex shrink-0 items-center justify-between border-b border-line bg-surface-muted px-4 py-2.5">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center shrink-0">
-              <i className="ph-fill ph-calendar-blank text-sm"></i>
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-brand-border/60 bg-brand-subtle text-brand-text">
+              <i className="ph-fill ph-calendar-blank text-sm" aria-hidden="true" />
             </div>
             <div className="flex flex-wrap items-baseline gap-x-3">
-              <h3 className="text-sm font-bold text-slate-800 capitalize">{monthLabel}</h3>
-              <p className="text-[11px] text-slate-500 hidden sm:block">
+              <h3 className="font-display text-sm font-extrabold capitalize tracking-tight text-content-strong">
+                {monthLabel}
+              </h3>
+              <p className="hidden text-[11px] text-content-secondary sm:block">
                 Clique em um dia para agendar ou arraste um atendimento para remarcar.
               </p>
             </div>
@@ -112,11 +114,11 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
         </div>
 
         {/* Cabeçalho dos dias da semana */}
-        <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50/90 text-center shrink-0">
+        <div className="grid shrink-0 grid-cols-7 border-b border-line bg-surface-muted text-center">
           {WEEKDAY_HEADERS.map((wd) => (
             <div
               key={wd}
-              className="py-1.5 text-[11px] font-bold tracking-wider text-slate-500 border-r border-slate-200 last:border-r-0"
+              className="border-r border-line py-2 text-[11px] font-bold tracking-wider text-content-muted last:border-r-0"
             >
               {wd}
             </div>
@@ -125,13 +127,13 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
 
         {/* Células do calendário mensal */}
         <div
-          className="flex-1 min-h-0 grid grid-cols-7 overflow-hidden"
+          className="grid min-h-0 flex-1 grid-cols-7 overflow-hidden"
           style={{ gridTemplateRows: `repeat(${weekCount}, minmax(0, 1fr))` }}
         >
           {Array.from({ length: leadingEmptyCount }).map((_, idx) => (
             <div
               key={`lead-${idx}`}
-              className="min-h-0 border-b border-r border-slate-100 bg-slate-50/40"
+              className="min-h-0 border-b border-r border-line-subtle bg-surface-muted/60"
             />
           ))}
 
@@ -183,14 +185,15 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                   const origHour = `${String(orig.getHours()).padStart(2, '0')}:00`;
                   onRequestReschedule(dropped, dateIso, origHour);
                 }}
-                className={`min-h-0 border-b border-r border-slate-100 p-1.5 transition-all cursor-pointer flex flex-col gap-1 overflow-hidden group ${isDragOver && !isOriginDay
-                  ? 'bg-emerald-50/90 ring-2 ring-inset ring-emerald-500'
-                  : holiday
-                    ? 'bg-amber-50/40 hover:bg-amber-50/80'
-                    : isToday
-                      ? 'bg-emerald-50/30 hover:bg-emerald-50/60'
-                      : 'bg-white hover:bg-slate-50/80'
-                  }`}
+                className={`group flex min-h-0 cursor-pointer flex-col gap-1 overflow-hidden border-b border-r border-line-subtle p-1.5 transition-all ${
+                  isDragOver && !isOriginDay
+                    ? 'bg-brand-subtle ring-2 ring-inset ring-brand-primary'
+                    : holiday
+                      ? 'bg-amber-50/40 hover:bg-amber-50/80'
+                      : isToday
+                        ? 'bg-brand-subtle/40 hover:bg-brand-subtle/70'
+                        : 'bg-surface hover:bg-surface-muted'
+                }`}
                 title={
                   holiday
                     ? `Feriado Nacional: ${holiday.name} - Clique para agendar`
@@ -200,44 +203,45 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                 {/* Topo da célula do dia */}
                 <div className="flex items-center justify-between gap-1">
                   <span
-                    className={`inline-flex items-center justify-center text-xs font-bold ${isToday
-                      ? 'bg-emerald-500 text-white w-6 h-6 rounded-full shadow-sm shadow-emerald-500/30'
-                      : 'text-slate-700 px-1'
-                      }`}
+                    className={`inline-flex items-center justify-center text-xs font-bold tabular-nums ${
+                      isToday
+                        ? 'h-6 w-6 rounded-full bg-brand-primary text-white shadow-brand'
+                        : 'px-1 text-content-primary'
+                    }`}
                   >
                     {d.getDate()}
                   </span>
 
                   <div className="flex items-center gap-1">
                     {dayAppts.length > 0 && (
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                      <span className="rounded-full bg-surface-raised px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-content-secondary">
                         {dayAppts.length}
                       </span>
                     )}
-                    <span className="opacity-0 group-hover:opacity-100 transition-opacity text-emerald-600 text-xs">
-                      <i className="ph-bold ph-plus"></i>
+                    <span className="text-xs text-brand-text opacity-0 transition-opacity group-hover:opacity-100">
+                      <i className="ph-bold ph-plus" aria-hidden="true" />
                     </span>
                   </div>
                 </div>
 
                 {holiday && (
                   <div
-                    className="inline-flex items-center gap-1 text-[9px] font-bold text-amber-800 bg-amber-200/70 px-1.5 py-0.5 rounded truncate"
+                    className="inline-flex items-center gap-1 truncate rounded-lg bg-amber-200/70 px-1.5 py-0.5 text-[9px] font-bold text-amber-800"
                     title={holiday.name}
                   >
-                    <i className="ph-fill ph-flag-banner text-[10px] text-amber-600 shrink-0"></i>
+                    <i className="ph-fill ph-flag-banner shrink-0 text-[10px] text-amber-600" aria-hidden="true" />
                     <span className="truncate">{holiday.name}</span>
                   </div>
                 )}
 
                 {isDragOver && !isOriginDay && (
-                  <div className="rounded-md border border-dashed border-emerald-500 bg-emerald-100/70 px-2 py-1 text-[10px] font-bold text-emerald-700 text-center pointer-events-none">
+                  <div className="pointer-events-none rounded-lg border border-dashed border-brand-primary bg-brand-subtle px-2 py-1 text-center text-[10px] font-bold text-brand-text">
                     Soltar neste dia
                   </div>
                 )}
 
                 {/* Lista de agendamentos evidentes do dia */}
-                <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-1 pr-0.5">
+                <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-0.5">
                   {dayAppts.map((a) => {
                     const style = getServiceStyleClass(a.serviceCategory);
                     const isCancelled = a.status === 'CANCELADO';
@@ -265,25 +269,27 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                           onSelectAppointment(a);
                         }}
                         title={`${formatTimeBR(a.startTime)} • ${a.petName} (${a.serviceName}) - Tutor: ${a.clientName}${isCancelled ? ' [CANCELADO]' : ''}`}
-                        className={`rounded-lg px-2 py-1.5 text-[11px] border-l-4 border ${isCancelled
-                            ? 'bg-rose-50/70 border-rose-200 border-l-rose-400 text-rose-800 opacity-75'
+                        className={`rounded-xl border border-l-4 px-2 py-1.5 text-[11px] ${
+                          isCancelled
+                            ? 'border-rose-200 border-l-rose-400 bg-rose-50/70 text-rose-800 opacity-75'
                             : style.bannerBg
-                          } shadow-xs hover:shadow-md transition-all ${isDraggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
-                          } ${isBeingDragged ? 'opacity-45 scale-[0.98]' : ''}`}
+                        } shadow-xs transition-all hover:shadow-card-hover ${
+                          isDraggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+                        } ${isBeingDragged ? 'scale-[0.98] opacity-45' : ''}`}
                       >
                         <div className="flex items-center justify-between gap-1 font-bold">
-                          <span className="flex items-center gap-1 min-w-0">
-                            <i className={`ph-fill ${getPetIcon(a.petSpecies)} text-[11px] shrink-0`}></i>
+                          <span className="flex min-w-0 items-center gap-1">
+                            <i className={`ph-fill ${getPetIcon(a.petSpecies)} shrink-0 text-[11px]`} aria-hidden="true" />
                             <span className={`truncate ${isCancelled ? 'line-through' : ''}`}>{a.petName}</span>
                           </span>
-                          <span className="text-[10px] font-extrabold shrink-0 opacity-90">
+                          <span className="shrink-0 text-[10px] font-extrabold tabular-nums opacity-90">
                             {formatTimeBR(a.startTime)}
                           </span>
                         </div>
-                        <div className="text-[10px] truncate opacity-85 font-medium flex items-center justify-between gap-1">
+                        <div className="flex items-center justify-between gap-1 truncate text-[10px] font-medium opacity-85">
                           <span className="truncate">{a.serviceName}</span>
                           {isCancelled && (
-                            <span className="text-[9px] font-bold uppercase text-rose-600 shrink-0">
+                            <span className="shrink-0 text-[9px] font-bold uppercase text-rose-600">
                               Cancelado
                             </span>
                           )}
@@ -299,7 +305,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
           {Array.from({ length: trailingEmptyCount }).map((_, idx) => (
             <div
               key={`trail-${idx}`}
-              className="min-h-0 border-b border-r border-slate-100 bg-slate-50/40"
+              className="min-h-0 border-b border-r border-line-subtle bg-surface-muted/60"
             />
           ))}
         </div>
@@ -309,15 +315,15 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
 
   // ─── VISUALIZAÇÕES HOJE / SEMANA / ANO ─────────────────────────────────────
   return (
-    <div className="flex-1 min-h-0 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-      <div className="flex-1 min-h-0 flex flex-col overflow-x-auto overflow-y-hidden">
-        <div className="flex-1 min-h-0 flex flex-col min-w-full w-fit sm:w-full">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
+      <div className="flex min-h-0 flex-1 flex-col overflow-x-auto overflow-y-hidden">
+        <div className="flex min-h-0 w-fit min-w-full flex-1 flex-col sm:w-full">
           {/* Cabeçalho de dias */}
           <div
-            className="grid border-b border-slate-200 bg-slate-50/80 text-center shrink-0"
+            className="grid shrink-0 border-b border-line bg-surface-muted text-center"
             style={{ gridTemplateColumns: gridCols }}
           >
-            <div className="py-2 text-[10px] font-bold tracking-wider text-slate-400 border-r border-slate-200 flex items-center justify-center">
+            <div className="flex items-center justify-center border-r border-line py-2.5 text-[10px] font-bold tracking-wider text-content-muted">
               HORA
             </div>
             {gridDays.map((d, i) => {
@@ -341,27 +347,31 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                       setSelectedDate(dateIso);
                     }
                   }}
-                  className={`${isDayView ? 'py-2 px-3' : 'py-1.5 px-2'} border-r border-slate-200 last:border-r-0 relative transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500 ${holiday
-                    ? 'bg-amber-100/40 hover:bg-amber-100/60'
-                    : isToday
-                      ? 'bg-emerald-500/10'
-                      : ''
-                    }`}
+                  className={`${
+                    isDayView ? 'px-3 py-2.5' : 'px-2 py-2'
+                  } relative cursor-pointer border-r border-line transition-colors last:border-r-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand ${
+                    holiday
+                      ? 'bg-amber-100/40 hover:bg-amber-100/60'
+                      : isToday
+                        ? 'bg-brand-subtle/70'
+                        : 'hover:bg-surface-raised/60'
+                  }`}
                   title={holiday ? `Feriado Nacional: ${holiday.name}` : undefined}
                 >
                   {isDayView ? (
-                    <div className="flex items-center justify-between gap-3 text-left max-w-4xl mx-auto">
+                    <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 text-left">
                       <div className="flex items-center gap-2.5">
                         <span
-                          className={`inline-flex items-center justify-center text-sm font-bold w-8 h-8 rounded-full shrink-0 ${isToday
-                            ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/30'
-                            : 'bg-slate-200 text-slate-700'
-                            }`}
+                          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl font-display text-sm font-extrabold tabular-nums ${
+                            isToday
+                              ? 'bg-brand-primary text-white shadow-brand'
+                              : 'bg-surface-raised text-content-primary'
+                          }`}
                         >
                           {d.getDate()}
                         </span>
                         <div>
-                          <span className="block text-xs sm:text-sm font-bold text-slate-800 capitalize leading-tight">
+                          <span className="block font-display text-xs font-extrabold capitalize leading-tight text-content-strong sm:text-sm">
                             {d.toLocaleDateString('pt-BR', {
                               weekday: 'long',
                               day: '2-digit',
@@ -369,7 +379,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                               year: 'numeric',
                             })}
                           </span>
-                          <span className="text-[11px] text-slate-500">
+                          <span className="text-[11px] text-content-secondary">
                             {isToday ? 'Agenda de hoje' : 'Visualização diária'} •{' '}
                             {dayCount === 0
                               ? 'Nenhum agendamento'
@@ -378,8 +388,8 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                         </div>
                       </div>
                       {holiday && (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-200/70 px-2.5 py-0.5 rounded-full">
-                          <i className="ph-fill ph-flag-banner text-amber-600"></i>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-200/70 px-2.5 py-0.5 text-xs font-bold text-amber-800">
+                          <i className="ph-fill ph-flag-banner text-amber-600" aria-hidden="true" />
                           {holiday.name}
                         </span>
                       )}
@@ -387,32 +397,33 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                   ) : (
                     <div className="flex flex-col items-center justify-center leading-tight">
                       <div className="flex items-center justify-center gap-1.5">
-                        <span className="text-[10px] font-bold text-slate-500 uppercase">
+                        <span className="text-[10px] font-bold uppercase text-content-muted">
                           {periodFilter === 'ANO'
                             ? d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')
                             : d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}
                         </span>
                         {periodFilter !== 'ANO' && (
                           <span
-                            className={`inline-flex items-center justify-center text-xs font-bold ${isToday
-                              ? 'bg-emerald-500 text-white w-5 h-5 rounded-full shadow-xs'
-                              : 'text-slate-800'
-                              }`}
+                            className={`inline-flex items-center justify-center text-xs font-bold tabular-nums ${
+                              isToday
+                                ? 'h-5 w-5 rounded-full bg-brand-primary text-white shadow-brand'
+                                : 'font-display font-extrabold text-content-strong'
+                            }`}
                           >
                             {d.getDate()}
                           </span>
                         )}
                       </div>
-                      <span className="text-[10px] text-slate-400 font-medium mt-0.5">
+                      <span className="mt-0.5 text-[10px] font-medium tabular-nums text-content-muted">
                         {periodFilter === 'ANO' ? d.getFullYear() : formatDateBR(d)}
                       </span>
                       {holiday && (
-                        <div className="mt-0.5 px-1 max-w-full">
+                        <div className="mt-0.5 max-w-full px-1">
                           <span
-                            className="inline-flex items-center gap-1 text-[9px] font-bold text-amber-800 bg-amber-200/70 px-1.5 py-0.2 rounded truncate max-w-full"
+                            className="inline-flex max-w-full items-center gap-1 truncate rounded-md bg-amber-200/70 px-1.5 py-0.5 text-[9px] font-bold text-amber-800"
                             title={holiday.name}
                           >
-                            <i className="ph-fill ph-flag-banner text-[9px] text-amber-600"></i>
+                            <i className="ph-fill ph-flag-banner text-[9px] text-amber-600" aria-hidden="true" />
                             <span className="truncate">{holiday.name}</span>
                           </span>
                         </div>
@@ -426,7 +437,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
 
           {/* Grade de horários com slots interativos — altura 100% controlada pelo espaço disponível, sem scroll vertical */}
           <div
-            className="grid flex-1 min-h-0 overflow-hidden"
+            className="grid min-h-0 flex-1 overflow-hidden"
             style={{
               gridTemplateRows: `repeat(${CLINIC_HOURS.length}, minmax(0, 1fr))`,
             }}
@@ -436,10 +447,10 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
               return (
                 <div
                   key={hour}
-                  className="grid min-h-0 border-b border-slate-100 last:border-b-0"
+                  className="grid min-h-0 border-b border-line-subtle last:border-b-0"
                   style={{ gridTemplateColumns: gridCols }}
                 >
-                  <div className="px-2 py-0.5 border-r border-slate-200 text-right text-[11px] font-semibold tabular-nums text-slate-400 bg-slate-50/40 flex items-center justify-end select-none">
+                  <div className="flex select-none items-center justify-end border-r border-line bg-surface-muted/60 px-2 py-0.5 text-right text-[11px] font-semibold tabular-nums text-content-muted">
                     {hour}
                   </div>
                   {gridDays.map((d, colIdx) => {
@@ -493,12 +504,13 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
 
                           onRequestReschedule(dropped, dateIso, hour);
                         }}
-                        className={`border-r border-slate-100 last:border-r-0 p-0.5 sm:p-1 transition-all cursor-pointer relative group min-h-0 flex flex-col justify-center overflow-hidden ${isDragOver && !isOriginSlot
-                          ? 'bg-emerald-50/90 ring-2 ring-inset ring-emerald-500/80'
-                          : holiday
-                            ? 'bg-amber-50/30 hover:bg-amber-100/50'
-                            : 'hover:bg-emerald-50/40'
-                          }`}
+                        className={`group relative flex min-h-0 cursor-pointer flex-col justify-center overflow-hidden border-r border-line-subtle p-0.5 transition-all last:border-r-0 sm:p-1 ${
+                          isDragOver && !isOriginSlot
+                            ? 'bg-brand-subtle ring-2 ring-inset ring-brand-primary/80'
+                            : holiday
+                              ? 'bg-amber-50/30 hover:bg-amber-100/50'
+                              : 'hover:bg-brand-subtle/40'
+                        }`}
                         title={
                           holiday
                             ? `Feriado Nacional: ${holiday.name} - Clique para agendar`
@@ -506,15 +518,15 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                         }
                       >
                         {isDragOver && !isOriginSlot && (
-                          <div className="rounded border border-dashed border-emerald-500 bg-emerald-100/70 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 text-center pointer-events-none truncate">
+                          <div className="pointer-events-none truncate rounded-lg border border-dashed border-brand-primary bg-brand-subtle px-1.5 py-0.5 text-center text-[10px] font-bold text-brand-text">
                             Soltar ({hour})
                           </div>
                         )}
 
                         {isDayView && cellAppts.length === 0 && !isDragOver && (
-                          <div className="h-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                            <span className="text-[11px] font-medium text-emerald-600/80 flex items-center gap-1">
-                              <i className="ph-bold ph-plus-circle"></i>
+                          <div className="pointer-events-none flex h-full items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
+                            <span className="flex items-center gap-1 text-[11px] font-semibold text-brand-text">
+                              <i className="ph-bold ph-plus-circle" aria-hidden="true" />
                               Agendar às {hour}
                             </span>
                           </div>
@@ -563,42 +575,42 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                                         ? ' [CANCELADO]'
                                         : '')
                                   }
-                                  className={`flex-1 min-w-0 min-h-0 flex flex-col justify-center rounded-md ${
+                                  className={`flex min-h-0 min-w-0 flex-1 flex-col justify-center rounded-lg ${
                                     isDayView ? 'px-2.5 py-0.5' : 'px-1.5 py-0.5'
-                                  } text-xs border border-l-[3px] overflow-hidden ${
+                                  } overflow-hidden border border-l-[3px] text-xs ${
                                     isCancelled
-                                      ? 'bg-rose-50/70 border-rose-200 border-l-rose-400 text-rose-800 opacity-75'
+                                      ? 'border-rose-200 border-l-rose-400 bg-rose-50/70 text-rose-800 opacity-75'
                                       : style.bannerBg
-                                  } shadow-xs hover:shadow-sm transition-all ${
+                                  } shadow-xs transition-all hover:shadow-card-hover ${
                                     isDraggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
-                                  } ${isBeingDragged ? 'opacity-45 scale-[0.98]' : ''}`}
+                                  } ${isBeingDragged ? 'scale-[0.98] opacity-45' : ''}`}
                                 >
                                   {isDayView ? (
-                                    <div className="flex items-center justify-between gap-2 min-w-0">
-                                      <div className="flex items-center gap-2 min-w-0">
+                                    <div className="flex min-w-0 items-center justify-between gap-2">
+                                      <div className="flex min-w-0 items-center gap-2">
                                         {isDraggable && (
                                           <i
-                                            className="ph ph-dots-six-vertical text-xs opacity-60 shrink-0"
+                                            className="ph ph-dots-six-vertical shrink-0 text-xs opacity-60"
                                             aria-hidden="true"
-                                          ></i>
+                                          />
                                         )}
-                                        <div className="w-6 h-6 rounded-full bg-white/80 flex items-center justify-center text-xs shrink-0">
-                                          <i className={`ph-fill ${getPetIcon(a.petSpecies)}`}></i>
+                                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/80 text-xs">
+                                          <i className={`ph-fill ${getPetIcon(a.petSpecies)}`} aria-hidden="true" />
                                         </div>
-                                        <span className={`font-bold text-xs truncate ${isCancelled ? 'line-through' : ''}`}>
+                                        <span className={`truncate font-display text-xs font-extrabold ${isCancelled ? 'line-through' : ''}`}>
                                           {a.petName}
                                         </span>
-                                        <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-white/75 truncate hidden sm:inline">
+                                        <span className="hidden truncate rounded-full bg-white/75 px-2 py-0.5 text-[10px] font-semibold sm:inline">
                                           {a.serviceName}
                                         </span>
-                                        <span className="text-[11px] opacity-80 truncate hidden md:inline">
+                                        <span className="hidden truncate text-[11px] opacity-80 md:inline">
                                           • {a.clientName} ({a.veterinarianName})
                                         </span>
                                       </div>
 
-                                      <div className="flex items-center gap-1.5 shrink-0">
+                                      <div className="flex shrink-0 items-center gap-1.5">
                                         <span
-                                          className="text-[10px] font-bold px-2 py-0.2 rounded-full border"
+                                          className="rounded-full border px-2 py-0.5 text-[10px] font-bold"
                                           style={{
                                             backgroundColor: statusCfg.bg,
                                             color: statusCfg.text,
@@ -607,28 +619,28 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                                         >
                                           {statusCfg.label}
                                         </span>
-                                        <span className="text-[11px] font-extrabold bg-white/80 px-2 py-0.2 rounded tabular-nums">
+                                        <span className="rounded-md bg-white/80 px-2 py-0.5 text-[11px] font-extrabold tabular-nums">
                                           {formatTimeBR(a.startTime)}–{formatTimeBR(a.endTime)}
                                         </span>
                                       </div>
                                     </div>
                                   ) : (
                                     <div className="min-w-0 leading-tight">
-                                      <div className="font-bold flex items-center justify-between gap-1 min-w-0">
-                                        <span className="flex items-center gap-1 min-w-0">
-                                          <i className={`ph-fill ${getPetIcon(a.petSpecies)} text-[10px] shrink-0`}></i>
+                                      <div className="flex min-w-0 items-center justify-between gap-1 font-bold">
+                                        <span className="flex min-w-0 items-center gap-1">
+                                          <i className={`ph-fill ${getPetIcon(a.petSpecies)} shrink-0 text-[10px]`} aria-hidden="true" />
                                           <span className={`truncate text-[11px] ${isCancelled ? 'line-through' : ''}`}>
                                             {a.petName}
                                           </span>
                                         </span>
-                                        <span className="text-[9.5px] font-bold opacity-85 tabular-nums shrink-0">
+                                        <span className="shrink-0 text-[9.5px] font-bold tabular-nums opacity-85">
                                           {formatTimeBR(a.startTime)}
                                         </span>
                                       </div>
-                                      <div className="text-[9.5px] truncate opacity-85 font-medium flex items-center justify-between gap-1">
+                                      <div className="flex items-center justify-between gap-1 truncate text-[9.5px] font-medium opacity-85">
                                         <span className="truncate">{a.serviceName}</span>
                                         {isCancelled && (
-                                          <span className="text-[8.5px] font-bold uppercase text-rose-600 shrink-0">
+                                          <span className="shrink-0 text-[8.5px] font-bold uppercase text-rose-600">
                                             Canc.
                                           </span>
                                         )}

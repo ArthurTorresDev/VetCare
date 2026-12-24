@@ -47,6 +47,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, profile, onC
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !saving) onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, saving, onClose]);
+
   if (!isOpen) return null;
 
   const handleFotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -94,60 +103,75 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, profile, onC
     }
   };
 
+  const fieldClass =
+    'mt-1 w-full rounded-xl border border-line bg-surface-muted px-3.5 py-2.5 text-sm text-content-primary placeholder:text-content-muted transition-colors hover:border-line-strong focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/25';
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="profile-modal-title"
-      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+      className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm modal-backdrop-enter"
     >
-      <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
-
+      <div className="my-auto max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-line bg-surface p-6 shadow-modal sm:p-7 modal-panel-enter">
         {/* Cabeçalho */}
-        <div className="flex justify-between items-center mb-4">
-          <h2 id="profile-modal-title" className="text-lg font-bold text-slate-800">
-            Meu perfil
-          </h2>
+        <div className="mb-5 flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-brand-border/60 bg-brand-subtle text-brand-text">
+              <i className="ph-fill ph-user-circle text-xl" aria-hidden="true" />
+            </div>
+            <div>
+              <h2
+                id="profile-modal-title"
+                className="font-display text-lg font-extrabold tracking-tight text-content-strong"
+              >
+                Meu perfil
+              </h2>
+              <p className="text-xs text-content-secondary">
+                Gerencie sua foto e dados de contato na clínica.
+              </p>
+            </div>
+          </div>
 
           <button
             type="button"
             onClick={onClose}
+            disabled={saving}
             aria-label="Fechar perfil"
-            className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center cursor-pointer transition-colors"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface-muted text-content-muted transition-colors hover:bg-surface-raised hover:text-content-primary disabled:opacity-50"
           >
-            <i className="ph ph-x text-base" />
+            <i className="ph ph-x text-base" aria-hidden="true" />
           </button>
         </div>
 
-        <p className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg p-3 mb-4">
+        <p className="mb-4 rounded-2xl border border-brand-border bg-brand-subtle p-3 text-xs font-medium text-brand-text">
           Suas alterações são salvas diretamente no perfil do usuário no servidor.
         </p>
 
-        <form onSubmit={handleSubmit} className="space-y-3">
-
+        <form onSubmit={handleSubmit} className="space-y-4">
           {/* FOTO DE PERFIL */}
-          <div className="flex flex-col items-center py-3">
+          <div className="flex flex-col items-center py-2">
             <label
               htmlFor="profile-photo"
-              className="relative cursor-pointer group"
+              className="group relative cursor-pointer"
               aria-label="Clique para alterar sua foto de perfil"
             >
-              <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-emerald-100 bg-slate-100 flex items-center justify-center">
+              <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-brand-subtle bg-surface-raised ring-1 ring-line">
                 {fotoLoading ? (
-                  <i className="ph ph-spinner-gap text-3xl text-slate-400 animate-spin" />
+                  <i className="ph ph-spinner-gap animate-spin text-3xl text-content-muted" aria-hidden="true" />
                 ) : fotoPerfil ? (
                   <img
                     src={fotoPerfil}
                     alt="Foto de perfil"
-                    className="w-full h-full object-cover"
+                    className="h-full w-full object-cover"
                   />
                 ) : (
-                  <i className="ph ph-user text-4xl text-slate-400" />
+                  <i className="ph ph-user text-4xl text-content-muted" aria-hidden="true" />
                 )}
               </div>
 
-              <div className="absolute bottom-0 right-0 w-8 h-8 bg-emerald-500 rounded-full flex items-center justify-center text-white border-2 border-white group-hover:bg-emerald-600 transition-colors">
-                <i className="ph ph-camera text-sm" />
+              <div className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-surface bg-brand-primary text-white shadow-brand transition-colors group-hover:bg-brand-hover">
+                <i className="ph ph-camera text-sm" aria-hidden="true" />
               </div>
             </label>
 
@@ -160,8 +184,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, profile, onC
               className="hidden"
             />
 
-            <p className="text-xs font-semibold text-slate-700 mt-2">Foto de perfil</p>
-            <p className="text-[10px] text-slate-400">Clique na foto para alterar (máx. 2 MB)</p>
+            <p className="mt-2.5 text-xs font-semibold text-content-primary">Foto de perfil</p>
+            <p className="text-[11px] text-content-muted">Clique na foto para alterar (máx. 2 MB)</p>
 
             {/* Botão remover foto */}
             {fotoPerfil && !fotoLoading && (
@@ -171,7 +195,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, profile, onC
                   setFotoPerfil(null);
                   if (fileInputRef.current) fileInputRef.current.value = '';
                 }}
-                className="mt-1 text-[10px] text-red-500 hover:text-red-700 underline cursor-pointer transition-colors"
+                className="mt-1 cursor-pointer text-[11px] font-medium text-rose-500 underline transition-colors hover:text-rose-700"
               >
                 Remover foto
               </button>
@@ -179,7 +203,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, profile, onC
 
             {/* Erro de foto */}
             {fotoError && (
-              <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-1 mt-2 text-center">
+              <p
+                role="alert"
+                className="mt-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-center text-xs text-rose-600"
+              >
                 {fotoError}
               </p>
             )}
@@ -187,7 +214,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, profile, onC
 
           {/* Nome */}
           <div>
-            <label htmlFor="profile-name" className="text-xs font-semibold text-slate-700">
+            <label htmlFor="profile-name" className="text-xs font-semibold text-content-secondary">
               Nome
             </label>
             <input
@@ -196,13 +223,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, profile, onC
               required
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
+              className={fieldClass}
             />
           </div>
 
           {/* E-mail */}
           <div>
-            <label htmlFor="profile-email" className="text-xs font-semibold text-slate-700">
+            <label htmlFor="profile-email" className="text-xs font-semibold text-content-secondary">
               E-mail
             </label>
             <input
@@ -211,13 +238,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, profile, onC
               required
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
+              className={fieldClass}
             />
           </div>
 
           {/* Telefone */}
           <div>
-            <label htmlFor="profile-phone" className="text-xs font-semibold text-slate-700">
+            <label htmlFor="profile-phone" className="text-xs font-semibold text-content-secondary">
               Telefone
             </label>
             <input
@@ -227,13 +254,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, profile, onC
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: formatPhoneBR(e.target.value) })}
               placeholder="(11) 98765-4321"
-              className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mt-1"
+              className={`${fieldClass} tabular-nums`}
             />
           </div>
 
           {/* Cargo (somente leitura) */}
           <div>
-            <label htmlFor="profile-role" className="text-xs font-semibold text-slate-700">
+            <label htmlFor="profile-role" className="text-xs font-semibold text-content-secondary">
               Cargo
             </label>
             <input
@@ -241,17 +268,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, profile, onC
               type="text"
               readOnly
               value={form.role}
-              className="w-full bg-slate-100 border border-slate-200 rounded-lg p-2.5 text-sm text-slate-500 mt-1 cursor-not-allowed"
+              className="mt-1 w-full cursor-not-allowed rounded-xl border border-line bg-surface-raised px-3.5 py-2.5 text-sm text-content-muted"
             />
           </div>
 
           {/* Ações */}
-          <div className="flex justify-end gap-2 pt-3">
+          <div className="flex justify-end gap-2.5 border-t border-line pt-4">
             <button
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 text-xs font-medium cursor-pointer hover:bg-slate-50 disabled:opacity-50"
+              className="cursor-pointer rounded-xl border border-line bg-surface px-4 py-2.5 text-xs font-bold text-content-secondary transition-colors hover:bg-surface-raised disabled:opacity-50"
             >
               Cancelar
             </button>
@@ -259,13 +286,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, profile, onC
             <button
               type="submit"
               disabled={saving || fotoLoading}
-              className="bg-emerald-500 hover:bg-emerald-600 disabled:bg-emerald-300 text-white font-medium text-xs px-5 py-2 rounded-lg cursor-pointer transition-colors flex items-center gap-1.5"
+              className="vc-tactile flex cursor-pointer items-center gap-1.5 rounded-xl bg-brand-primary px-5 py-2.5 text-xs font-bold text-white shadow-brand transition-colors hover:bg-brand-hover disabled:opacity-60"
             >
-              {saving && <i className="ph ph-spinner-gap animate-spin text-sm" />}
+              {saving && <i className="ph ph-spinner-gap animate-spin text-sm" aria-hidden="true" />}
               {saving ? 'Salvando...' : 'Salvar perfil'}
             </button>
           </div>
-
         </form>
       </div>
     </div>

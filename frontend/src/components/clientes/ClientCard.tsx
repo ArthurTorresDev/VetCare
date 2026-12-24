@@ -30,19 +30,19 @@ export const ClientCard: React.FC<ClientCardProps> = ({
     : null;
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm flex flex-col justify-between hover:border-slate-300 hover:shadow-md transition-all group">
+    <article className="vc-tactile group flex flex-col justify-between rounded-2xl border border-line bg-surface p-5 shadow-card transition-all hover:-translate-y-0.5 hover:border-brand-border hover:shadow-card-hover">
       <div>
-        <div className="flex items-start justify-between gap-2.5 mb-2.5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-sm border border-emerald-100 shrink-0">
+        <div className="mb-3 flex items-start justify-between gap-2.5">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-brand-border bg-brand-subtle font-display text-base font-extrabold text-brand-text">
               {client.name[0]}
             </div>
             <div className="min-w-0">
-              <h4 className="font-bold text-slate-800 text-sm leading-tight group-hover:text-emerald-700 transition-colors truncate">
+              <h4 className="truncate font-display text-sm font-bold leading-tight text-content-strong transition-colors group-hover:text-brand-text">
                 {client.name}
               </h4>
-              <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
-                <i className="ph ph-phone text-slate-400"></i>
+              <p className="mt-0.5 flex items-center gap-1.5 text-xs text-content-secondary">
+                <i className="ph ph-phone text-content-muted" aria-hidden="true"></i>
                 <span>{client.phone}</span>
                 {whatsappUrl && (
                   <a
@@ -51,68 +51,71 @@ export const ClientCard: React.FC<ClientCardProps> = ({
                     rel="noopener noreferrer"
                     title="Abrir conversa no WhatsApp"
                     aria-label={`Conversar com ${client.name} no WhatsApp`}
-                    className="inline-flex items-center text-[#16A34A] hover:text-[#15803D] transition-colors"
+                    className="inline-flex items-center text-brand-text transition-colors hover:opacity-80"
                   >
-                    <i className="ph-fill ph-whatsapp-logo text-sm"></i>
+                    <i className="ph-fill ph-whatsapp-logo text-sm" aria-hidden="true"></i>
                   </a>
                 )}
               </p>
-              <p className="text-[11px] text-slate-400 truncate">
-                {client.email}
-              </p>
+              <p className="truncate text-[11px] text-content-muted">{client.email}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
+          <div className="flex items-center gap-1 opacity-75 transition-opacity group-hover:opacity-100">
             {onEditClient && (
               <button
+                type="button"
                 onClick={() => onEditClient(client)}
-                className="w-7 h-7 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 flex items-center justify-center transition-colors cursor-pointer"
+                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-content-muted transition-colors hover:bg-brand-subtle hover:text-brand-text"
                 title="Editar dados do tutor"
                 aria-label={`Editar tutor ${client.name}`}
               >
-                <i className="ph ph-pencil-simple text-sm"></i>
+                <i className="ph ph-pencil-simple text-sm" aria-hidden="true"></i>
               </button>
             )}
             {onDeleteClient && (
               <button
+                type="button"
                 onClick={() => onDeleteClient(client.id, client.name)}
-                className="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
+                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-content-muted transition-colors hover:bg-rose-50 hover:text-rose-600"
                 title="Excluir tutor"
                 aria-label={`Excluir tutor ${client.name}`}
               >
-                <i className="ph ph-trash text-sm"></i>
+                <i className="ph ph-trash text-sm" aria-hidden="true"></i>
               </button>
             )}
           </div>
         </div>
 
         {client.cpf && (
-          <p className="text-[11px] text-slate-400 mb-3 bg-slate-50 px-2 py-0.5 rounded w-fit border border-slate-100">
+          <p className="mb-3 w-fit rounded-lg border border-line bg-surface-muted px-2.5 py-0.5 text-[11px] font-medium text-content-secondary">
             CPF: {client.cpf}
           </p>
         )}
 
-        <div className="pt-2.5 border-t border-slate-100">
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-              <i className="ph ph-paw-print text-emerald-500"></i>
+        <div className="border-t border-line pt-3">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-content-muted">
+              <i className="ph ph-paw-print text-brand" aria-hidden="true"></i>
               Animais ({client.pets.length})
             </span>
             <button
+              type="button"
               onClick={() => onAddPet(client)}
-              className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1 cursor-pointer hover:underline"
+              className="flex cursor-pointer items-center gap-1 text-xs font-bold text-brand-text hover:underline"
             >
-              <i className="ph ph-plus-circle"></i> + Adicionar Pet
+              <i className="ph ph-plus-circle" aria-hidden="true"></i>
+              Adicionar Pet
             </button>
           </div>
 
           {client.pets.length === 0 ? (
-            <div className="p-3 bg-slate-50 border border-slate-100 border-dashed rounded-lg text-center">
-              <p className="text-xs text-slate-400 italic">Nenhum animal vinculado.</p>
+            <div className="rounded-xl border border-dashed border-line bg-surface-muted p-3 text-center">
+              <p className="text-xs italic text-content-muted">Nenhum animal vinculado.</p>
               <button
+                type="button"
                 onClick={() => onAddPet(client)}
-                className="text-xs text-emerald-600 font-semibold mt-1 hover:underline cursor-pointer"
+                className="mt-1 cursor-pointer text-xs font-bold text-brand-text hover:underline"
               >
                 Cadastrar primeiro pet
               </button>
@@ -122,34 +125,37 @@ export const ClientCard: React.FC<ClientCardProps> = ({
               {client.pets.map((p) => (
                 <div
                   key={p.id}
-                  className="bg-slate-50/80 border border-slate-200/60 rounded-lg p-2 flex items-center justify-between text-xs hover:bg-slate-100/60 transition-colors"
+                  className="flex items-center justify-between rounded-xl border border-line bg-surface-muted p-2.5 text-xs transition-colors hover:bg-surface-raised"
                 >
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-md bg-white text-emerald-600 flex items-center justify-center border border-slate-200 shrink-0">
-                      <i className={`ph-fill ${getPetIcon(p.species)} text-xs`}></i>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-brand-text">
+                      <i className={`ph-fill ${getPetIcon(p.species)} text-xs`} aria-hidden="true"></i>
                     </div>
-                    <div>
-                      <span className="font-bold text-slate-800">{p.name}</span>
-                      <span className="text-[10px] text-slate-400 ml-1.5">
+                    <div className="min-w-0 truncate">
+                      <span className="font-bold text-content-strong">{p.name}</span>
+                      <span className="ml-1.5 text-[10px] text-content-muted">
                         {p.species} &bull; {p.breed}
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 text-[10px] text-slate-400">
+                  <div className="flex shrink-0 items-center gap-1 text-[10px] text-content-muted">
                     {p.sex && (
-                      <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-medium flex items-center gap-1">
-                        <i className={`ph ${p.sex === 'Macho' ? 'ph-gender-male' : 'ph-gender-female'} text-xs`}></i>
+                      <span className="flex items-center gap-0.5 rounded-md border border-line bg-surface px-1.5 py-0.5 font-semibold text-content-secondary">
+                        <i
+                          className={`ph ${p.sex === 'Macho' ? 'ph-gender-male' : 'ph-gender-female'} text-xs`}
+                          aria-hidden="true"
+                        ></i>
                         {p.sex === 'Macho' ? 'M' : 'F'}
                       </span>
                     )}
                     {p.weightKg && (
-                      <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-medium">
+                      <span className="rounded-md border border-line bg-surface px-1.5 py-0.5 font-semibold text-content-secondary">
                         {p.weightKg} kg
                       </span>
                     )}
                     {p.birthDate && (
-                      <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-medium">
+                      <span className="hidden rounded-md border border-line bg-surface px-1.5 py-0.5 font-semibold text-content-secondary sm:inline-block">
                         {calculateAgeDescription(p.birthDate)}
                       </span>
                     )}
@@ -157,22 +163,22 @@ export const ClientCard: React.FC<ClientCardProps> = ({
                       <button
                         type="button"
                         onClick={() => onEditPet(client, p)}
-                        className="w-6 h-6 rounded text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 flex items-center justify-center transition-colors cursor-pointer ml-0.5"
+                        className="ml-0.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-content-muted transition-colors hover:bg-brand-subtle hover:text-brand-text"
                         title={`Editar pet ${p.name}`}
                         aria-label={`Editar pet ${p.name}`}
                       >
-                        <i className="ph ph-pencil-simple text-xs"></i>
+                        <i className="ph ph-pencil-simple text-xs" aria-hidden="true"></i>
                       </button>
                     )}
                     {onDeletePet && (
                       <button
                         type="button"
                         onClick={() => onDeletePet(client, p)}
-                        className="w-6 h-6 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
+                        className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-content-muted transition-colors hover:bg-rose-50 hover:text-rose-600"
                         title={`Excluir pet ${p.name}`}
                         aria-label={`Excluir pet ${p.name}`}
                       >
-                        <i className="ph ph-trash text-xs"></i>
+                        <i className="ph ph-trash text-xs" aria-hidden="true"></i>
                       </button>
                     )}
                   </div>
@@ -183,17 +189,19 @@ export const ClientCard: React.FC<ClientCardProps> = ({
         </div>
       </div>
 
-      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-        <span className="text-[11px] text-slate-400">
-          Cadastrado em {new Date(client.createdAt).toLocaleDateString('pt-BR')}
+      <div className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3">
+        <span className="text-[11px] text-content-muted">
+          Desde {new Date(client.createdAt).toLocaleDateString('pt-BR')}
         </span>
         <button
+          type="button"
           onClick={() => onScheduleForClient(client)}
-          className="text-xs font-bold text-slate-700 hover:text-emerald-600 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-emerald-50 transition-colors cursor-pointer"
+          className="flex cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold text-brand-text transition-colors hover:bg-brand-subtle"
         >
-          <i className="ph ph-calendar-plus text-sm text-emerald-600"></i> Agendar Atendimento
+          <i className="ph ph-calendar-plus text-sm" aria-hidden="true"></i>
+          Agendar
         </button>
       </div>
-    </div>
+    </article>
   );
 };

@@ -29,6 +29,9 @@ const ALL_COLUMNS = [
   { key: 'observacoes', label: 'Observações' },
 ];
 
+const FIELD_CLASS =
+  'w-full rounded-xl border border-line bg-surface-muted px-3 py-2 text-xs font-semibold text-content-primary transition-colors hover:border-line-strong focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/25';
+
 export const ReportsTab: React.FC<ReportsTabProps> = ({
   appointments = [],
   services = [],
@@ -110,29 +113,29 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
 
   if (!canExportReports) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 max-w-2xl shadow-sm">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-4">
-          <i className="ph ph-sparkle"></i>
+      <div className="max-w-3xl rounded-3xl bg-gradient-to-br from-[#0F7A49] to-[#0B5031] p-7 text-white shadow-card-hover sm:p-10">
+        <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-bold text-brand-100">
+          <i className="ph ph-sparkle" aria-hidden="true"></i>
           Recurso do Plano Plus e Premium
-        </div>
-        <h2 className="text-xl font-bold text-slate-800">
-          Relatórios em XML & CSV com Filtros Personalizados
+        </span>
+        <h2 className="mt-4 font-display text-2xl font-extrabold leading-tight sm:text-3xl">
+          Relatórios em XML, Excel & CSV com filtros personalizados
         </h2>
-        <p className="text-slate-600 text-sm mt-2 leading-relaxed">
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-emerald-100">
           Exporte dados estruturados por período, veterinário, serviço e situação do agendamento,
-          personalize colunas para planilhas CSV e acompanhe o resumo mensal completo da clínica.
+          personalize colunas para planilhas e acompanhe o resumo mensal completo da clínica.
         </p>
-        <ul className="mt-4 space-y-2 text-xs sm:text-sm text-slate-600">
+        <ul className="mt-5 space-y-2 text-xs text-white/90 sm:text-sm">
           <li className="flex items-center gap-2">
-            <i className="ph ph-check-circle text-emerald-500 text-base"></i>
-            Exportação XML estruturada e CSV compatível com Excel
+            <i className="ph ph-check-circle text-base text-brand-200" aria-hidden="true"></i>
+            Exportação XML, Excel (.xlsx) e CSV compatível com planilhas
           </li>
           <li className="flex items-center gap-2">
-            <i className="ph ph-check-circle text-emerald-500 text-base"></i>
+            <i className="ph ph-check-circle text-base text-brand-200" aria-hidden="true"></i>
             Filtros por período, veterinário, serviço e status
           </li>
           <li className="flex items-center gap-2">
-            <i className="ph ph-check-circle text-emerald-500 text-base"></i>
+            <i className="ph ph-check-circle text-base text-brand-200" aria-hidden="true"></i>
             Resumo mensal de atendimentos e faturamento realizado
           </li>
         </ul>
@@ -140,9 +143,9 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           <button
             type="button"
             onClick={onGoToPlans}
-            className="mt-6 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-xl inline-flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
+            className="vc-tactile mt-7 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-[#0C643C] transition hover:bg-emerald-50"
           >
-            <i className="ph ph-arrow-up-right text-base"></i>
+            <i className="ph ph-arrow-up-right text-base" aria-hidden="true"></i>
             Conhecer Plano Plus
           </button>
         )}
@@ -151,105 +154,139 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
   }
 
   return (
-    <div className="space-y-4 max-w-4xl">
+    <div className="max-w-5xl space-y-5">
       {/* Resumo Mensal de Atividades */}
-      <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm">
-        <h2 className="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2 mb-3">
-          <i className="ph ph-chart-bar text-emerald-600 text-lg"></i>
-          Resumo de Atividades do Mês
-        </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">
-            <span className="text-[11px] font-semibold text-slate-500 uppercase">Total no Mês</span>
-            <p className="text-lg font-bold text-slate-800 mt-0.5">{monthlySummary.total}</p>
+      <section className="rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-7">
+        <div className="mb-4 flex items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-subtle text-brand-text">
+            <i className="ph ph-chart-bar text-xl" aria-hidden="true"></i>
+          </span>
+          <div>
+            <h2 className="font-display text-lg font-extrabold tracking-tight text-content-strong sm:text-xl">
+              Resumo de Atividades do Mês
+            </h2>
+            <p className="text-xs text-content-secondary">
+              Indicadores consolidados dos atendimentos registrados no mês atual.
+            </p>
           </div>
-          <div className="p-3 rounded-lg bg-emerald-50/60 border border-emerald-100">
-            <span className="text-[11px] font-semibold text-emerald-700 uppercase">Realizados</span>
-            <p className="text-lg font-bold text-emerald-800 mt-0.5">{monthlySummary.completed}</p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="rounded-2xl border border-line bg-surface-muted p-4">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-content-muted">
+              Total no Mês
+            </span>
+            <p className="mt-1 font-display text-2xl font-extrabold tabular-nums text-content-strong">
+              {monthlySummary.total}
+            </p>
           </div>
-          <div className="p-3 rounded-lg bg-sky-50/60 border border-sky-100">
-            <span className="text-[11px] font-semibold text-sky-700 uppercase">Pendentes</span>
-            <p className="text-lg font-bold text-sky-800 mt-0.5">{monthlySummary.pending}</p>
+          <div className="rounded-2xl border border-brand-border bg-brand-subtle p-4">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-brand-text">
+              Realizados
+            </span>
+            <p className="mt-1 font-display text-2xl font-extrabold tabular-nums text-brand-text">
+              {monthlySummary.completed}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
+              Pendentes
+            </span>
+            <p className="mt-1 font-display text-2xl font-extrabold tabular-nums text-sky-800">
+              {monthlySummary.pending}
+            </p>
           </div>
           <div
-            className={`p-3 rounded-lg border ${
+            className={`rounded-2xl border p-4 ${
               monthlySummary.noShowRatePct >= 15
-                ? 'bg-amber-50/70 border-amber-200'
-                : 'bg-purple-50/60 border-purple-100'
+                ? 'border-amber-200 bg-amber-50'
+                : 'border-purple-200 bg-purple-50'
             }`}
           >
             <span
-              className={`text-[11px] font-semibold uppercase ${
+              className={`text-[11px] font-bold uppercase tracking-wider ${
                 monthlySummary.noShowRatePct >= 15 ? 'text-amber-800' : 'text-purple-700'
               }`}
             >
-              Faltas (No-show)
+              Faltas
             </span>
             <p
-              className={`text-lg font-bold mt-0.5 ${
+              className={`mt-1 font-display text-2xl font-extrabold tabular-nums ${
                 monthlySummary.noShowRatePct >= 15 ? 'text-amber-900' : 'text-purple-800'
               }`}
             >
               {monthlySummary.noShow}
-              <span className="text-xs font-semibold ml-1.5 opacity-80">
+              <span className="ml-1 text-xs font-bold opacity-80">
                 ({monthlySummary.noShowRatePct}%)
               </span>
             </p>
           </div>
-          <div className="p-3 rounded-lg bg-rose-50/60 border border-rose-100">
-            <span className="text-[11px] font-semibold text-rose-700 uppercase">Cancelados</span>
-            <p className="text-lg font-bold text-rose-800 mt-0.5">{monthlySummary.cancelled}</p>
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-rose-700">
+              Cancelados
+            </span>
+            <p className="mt-1 font-display text-2xl font-extrabold tabular-nums text-rose-800">
+              {monthlySummary.cancelled}
+            </p>
           </div>
-          <div className="p-3 rounded-lg bg-indigo-50/60 border border-indigo-100 col-span-2 sm:col-span-1">
-            <span className="text-[11px] font-semibold text-indigo-700 uppercase">Realizado</span>
-            <p className="text-lg font-bold text-indigo-800 mt-0.5">
+          <div className="col-span-2 rounded-2xl border border-brand-border bg-brand-subtle/60 p-4 sm:col-span-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-brand-text">
+              Realizado
+            </span>
+            <p className="mt-1 font-display text-xl font-extrabold tabular-nums text-content-strong">
               {formatCurrencyBRL(monthlySummary.revenue)}
             </p>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Filtros e Exportação */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-sm">
-        <div className="flex items-start gap-3 mb-4">
-          <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-            <i className="ph ph-file-xml text-xl"></i>
+      <section className="rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-7">
+        <div className="mb-5 flex items-start gap-3.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-subtle text-brand-text">
+            <i className="ph ph-file-xml text-xl" aria-hidden="true"></i>
           </div>
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-800">
+            <h2 className="font-display text-lg font-extrabold tracking-tight text-content-strong sm:text-xl">
               Exportação Personalizada (XML, Excel & CSV)
             </h2>
-            <p className="text-slate-500 text-xs sm:text-sm mt-0.5">
+            <p className="mt-0.5 text-xs text-content-secondary sm:text-sm">
               Filtre os agendamentos desejados e gere relatórios sob demanda sem ocupar espaço adicional.
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
+        <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">Data inicial</label>
+            <label className="mb-1.5 block text-xs font-semibold text-content-secondary">
+              Data inicial
+            </label>
             <input
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700"
+              className={FIELD_CLASS}
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">Data final</label>
+            <label className="mb-1.5 block text-xs font-semibold text-content-secondary">
+              Data final
+            </label>
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700"
+              className={FIELD_CLASS}
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">Veterinário</label>
+            <label className="mb-1.5 block text-xs font-semibold text-content-secondary">
+              Veterinário
+            </label>
             <select
               value={veterinarian}
               onChange={(e) => setVeterinarian(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700"
+              className={FIELD_CLASS}
             >
               <option value="TODOS">Todos</option>
               {veterinarios.map((v) => (
@@ -260,11 +297,13 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">Serviço</label>
+            <label className="mb-1.5 block text-xs font-semibold text-content-secondary">
+              Serviço
+            </label>
             <select
               value={serviceId}
               onChange={(e) => setServiceId(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700"
+              className={FIELD_CLASS}
             >
               <option value="TODOS">Todos</option>
               {services.map((s) => (
@@ -275,11 +314,13 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">Situação</label>
+            <label className="mb-1.5 block text-xs font-semibold text-content-secondary">
+              Situação
+            </label>
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value as AppointmentStatus | 'TODOS')}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700"
+              className={FIELD_CLASS}
             >
               <option value="TODOS">Todas</option>
               <option value="AGENDADO">Agendado</option>
@@ -293,8 +334,8 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
         </div>
 
         {/* Colunas CSV */}
-        <div className="mb-5">
-          <p className="text-xs font-semibold text-slate-700 mb-2">
+        <div className="mb-6">
+          <p className="mb-2 text-xs font-bold text-content-primary">
             Colunas exibidas na exportação CSV:
           </p>
           <div className="flex flex-wrap gap-2">
@@ -303,17 +344,17 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
               return (
                 <label
                   key={col.key}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs cursor-pointer transition-colors ${
+                  className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
                     checked
-                      ? 'bg-emerald-50 border-emerald-300 text-emerald-800 font-medium'
-                      : 'bg-slate-50 border-slate-200 text-slate-500'
+                      ? 'border-brand-border bg-brand-subtle text-brand-text'
+                      : 'border-line bg-surface-muted text-content-secondary hover:border-line-strong'
                   }`}
                 >
                   <input
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleColumn(col.key)}
-                    className="accent-emerald-600"
+                    className="h-3.5 w-3.5 accent-[#0f7a49]"
                   />
                   {col.label}
                 </label>
@@ -323,7 +364,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
         </div>
 
         {errorMsg && (
-          <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+          <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700">
             {errorMsg}
           </div>
         )}
@@ -333,9 +374,9 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
             type="button"
             disabled={downloading !== null}
             onClick={() => handleDownload('xml')}
-            className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-xl flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
+            className="vc-tactile flex cursor-pointer items-center gap-2 rounded-xl bg-brand-primary px-5 py-2.5 text-xs font-bold text-white shadow-brand transition hover:bg-brand-hover disabled:opacity-50 sm:text-sm"
           >
-            <i className="ph ph-file-xml text-lg"></i>
+            <i className="ph ph-file-xml text-lg" aria-hidden="true"></i>
             {downloading === 'xml' ? 'Gerando XML...' : 'Baixar Relatório XML'}
           </button>
 
@@ -343,9 +384,9 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
             type="button"
             disabled={downloading !== null}
             onClick={() => handleDownload('xlsx')}
-            className="bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-xl flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
+            className="vc-tactile flex cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface-inverse px-5 py-2.5 text-xs font-bold text-content-inverse shadow-card transition hover:opacity-90 disabled:opacity-50 sm:text-sm"
           >
-            <i className="ph ph-file-xls text-lg"></i>
+            <i className="ph ph-file-xls text-lg" aria-hidden="true"></i>
             {downloading === 'xlsx' ? 'Gerando Excel...' : 'Baixar Planilha Excel (.xlsx)'}
           </button>
 
@@ -353,13 +394,13 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
             type="button"
             disabled={downloading !== null}
             onClick={() => handleDownload('csv')}
-            className="bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-700 font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center gap-2 transition-colors cursor-pointer"
+            className="vc-tactile flex cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface-raised px-5 py-2.5 text-xs font-bold text-content-primary transition hover:bg-surface disabled:opacity-50 sm:text-sm"
           >
-            <i className="ph ph-file-csv text-lg"></i>
-            {downloading === 'csv' ? 'Gerando CSV...' : 'CSV'}
+            <i className="ph ph-file-csv text-lg" aria-hidden="true"></i>
+            {downloading === 'csv' ? 'Gerando CSV...' : 'Baixar CSV'}
           </button>
         </div>
-      </div>
+      </section>
     </div>
   );
 };
